@@ -74,7 +74,7 @@ namespace Villages
             const float r = 2.4f, h = 3.4f;
             var apex = new Vector3(0, h, 0);
             for (int i = 0; i < 10; i++)
-                Beam(p, Item.Log, 0, "post", Dir(i * 36 + 18) * r, apex + Dir(i * 36 + 198) * 0.25f, 0.13f);
+                Beam(p, Item.Log, 0, "post", Dir(i * 36) * r, apex + Dir(i * 36 + 180) * 0.25f, 0.13f);
             float len = apex.magnitude * 0.5f * Mathf.Sqrt(1 + r * r / (h * h));
             for (int i = 0; i < 10; i++)
                 if (i != 2) Cover(Dir(i * 36 + 18), 0.03f, 1.55f);   // 90° (Norden, zum Feuer) bleibt als Eingang offen

@@ -1,0 +1,91 @@
+using System;
+using System.Collections;
+using System.IO;
+using UnityEngine;
+
+namespace Villages
+{
+    /// <summary>
+    /// Unattended check: start the game with -shots [folder]. It builds the village by the real rules, lets the
+    /// villagers work, takes pictures, writes bericht.txt and quits. It never touches the player's save.
+    /// </summary>
+    public class ShotRun : MonoBehaviour
+    {
+        static readonly string[] args = Environment.GetCommandLineArgs();
+        public static bool Requested => Array.IndexOf(args, "-shots") >= 0;
+        string dir; int errors;
+        readonly System.Text.StringBuilder report = new System.Text.StringBuilder();
+
+        void Awake()
+        {
+            int i = Array.IndexOf(args, "-shots") + 1;
+            dir = i < args.Length ? args[i] : ".";
+            Directory.CreateDirectory(dir);
+            Application.runInBackground = true;
+            Application.logMessageReceived += (msg, stack, type) => { if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert) { errors++; report.AppendLine(type + ": " + msg + "\n" + stack); } };
+            StartCoroutine(Run());
+        }
+
+        IEnumerator Run()
+        {
+            var g = Game.I; var v = g.V;
+            yield return new WaitForSeconds(1);
+            yield return Shot("01_start", new Vector3(0, 0.1f, 3.2f), 180, 5, 0.4f);
+            var open = v.FindOpen(Item.Log, Vector3.zero, out int first);
+            for (int i = 0; i < 6; i++) { var s = v.FindOpen(Item.Log, open.ToWorld(open.plan.slots[first].pos), out int k); v.Place(s, k); }
+            yield return Shot("02_geruest", new Vector3(-3, 0.1f, -3), 215, -2, 0.42f);
+            Finish(0);
+            yield return Shot("03_lager_fertig", new Vector3(1, 0.1f, 6), 185, 3, 0.45f);
+
+            // Bewohner müssen das Langhaus allein voranbringen
+            v.Assign(0, 4); g.SyncVillagers();
+            int before = v.Placed; Time.timeScale = 8;
+            for (float t = 0; t < 240; t += Time.deltaTime) yield return null;
+            Time.timeScale = 1;
+            report.AppendLine("Bewohner setzten in 240 s Spielzeit: " + (v.Placed - before) + " Teile");
+            if (v.Placed == before) errors++;
+            yield return Shot("04_bewohner_bauen", new Vector3(-6, 0.1f, -4), 325, 0, 0.5f);
+            Finish(1);
+            yield return Shot("05_bauern", new Vector3(3, 0.1f, -5), 330, 0, 0.55f);
+            Finish(2);
+            yield return Shot("06_dorf", new Vector3(3, 0.1f, -14), 350, -2, 0.6f);
+            Finish(3);
+            yield return Shot("07_dorf_oben", new Vector3(-30, 27, -46), 32, 30, 0.42f);
+            yield return Shot("08_abend", new Vector3(4, 0.1f, -9), 345, -2, 0.76f);
+            yield return Shot("09_nacht", new Vector3(4, 0.1f, -9), 345, -2, 0.95f);
+            g.hud.ToggleVillage();
+            yield return Shot("10_dorffenster", new Vector3(4, 0.1f, -9), 345, -2, 0.5f);
+            if (!v.Won || v.Placed != v.Total) { errors++; report.AppendLine("Dorf nicht vollständig: " + v.Placed + "/" + v.Total); }
+            report.AppendLine("Teile " + v.Placed + "/" + v.Total + ", Bewohner " + v.Population + ", Muscheln " + v.Shells + ", Fehler " + errors);
+            float sum = 0; g.hud.ToggleVillage(); QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
+            for (int i = 0; i < 120; i++) { yield return null; sum += Time.unscaledDeltaTime; }
+            report.AppendLine("Bilder pro Sekunde im fertigen Dorf: " + Mathf.RoundToInt(120 / sum));
+            File.WriteAllText(Path.Combine(dir, "bericht.txt"), report.ToString());
+            Application.Quit(errors == 0 ? 0 : 1);
+        }
+
+        static void Finish(int epoch)
+        {
+            var v = Game.I.V;
+            foreach (var s in v.sites)
+                if (s.plan.epoch == epoch)
+                    while (!s.Complete) for (int i = 0; i < s.done.Length; i++) v.Place(s, i);
+        }
+
+        IEnumerator Shot(string name, Vector3 pos, float yaw, float pitch, float time)
+        {
+            var p = Game.I.player;
+            p.enabled = pos.y < 1;   // Luftbild: sonst fällt der Spieler herunter
+            p.Teleport(pos, yaw);
+            Game.I.SetTime(time);
+            yield return new WaitForSeconds(0.7f);
+            p.enabled = false;
+            p.cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
+            yield return new WaitForSeconds(0.3f);
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(dir, name + ".png"));
+            yield return null; yield return null;
+            p.enabled = true;
+        }
+    }
+}

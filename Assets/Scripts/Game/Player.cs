@@ -1,0 +1,163 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
+
+namespace Villages
+{
+    /// <summary>First person control, carrying and placing parts.</summary>
+    public class Player : MonoBehaviour
+    {
+        public const string Full = "Du kannst nicht mehr tragen";
+
+        public Camera cam;
+        public string prompt;
+        public float cold;
+        CharacterController body;
+        float yaw, pitch, fall, bob, placeWait, swing;
+        Transform axe, hand; Transform pile; int shown = -1;
+
+        static Village V => Game.I.V;
+
+        void Awake()
+        {
+            body = gameObject.AddComponent<CharacterController>();
+            body.height = 1.75f; body.center = new Vector3(0, 0.9f, 0); body.radius = 0.3f; body.stepOffset = 0.35f;
+            cam = new GameObject("Kamera").AddComponent<Camera>();
+            cam.transform.SetParent(transform, false); cam.transform.localPosition = new Vector3(0, 1.65f, 0);
+            cam.fieldOfView = 72; cam.nearClipPlane = 0.05f; cam.farClipPlane = 300; cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.gameObject.AddComponent<AudioListener>();
+            cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+            axe = new GameObject("Werkzeug").transform; axe.SetParent(cam.transform, false);
+            Art.Make("axe", axe, Vector3.zero); hand = Art.Make("hand", axe, new Vector3(0, 0, 0), 0).transform;
+            hand.localRotation = Quaternion.Euler(20, 0, 0);
+            pile = new GameObject("Last").transform; pile.SetParent(cam.transform, false); pile.localPosition = new Vector3(-0.42f, -0.42f, 0.8f);
+        }
+
+        /// <summary>Moves the player to a point; also used after fainting and to get unstuck.</summary>
+        public void Teleport(Vector3 pos, float newYaw)
+        {
+            body.enabled = false; transform.position = pos; body.enabled = true;
+            yaw = newYaw; pitch = 0; fall = 0;
+            transform.rotation = Quaternion.Euler(0, yaw, 0);
+        }
+
+        /// <summary>Swings the tool; 1 is one full blow.</summary>
+        public void Swing(float t) => swing = Mathf.Clamp01(t);
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            prompt = null;
+            var mouse = Mouse.current; var keys = Keyboard.current;
+            bool free = !Game.I.Blocked && mouse != null && keys != null;
+            var move = Vector3.zero;
+            if (free)
+            {
+                var look = mouse.delta.ReadValue() * Game.I.sensitivity * 0.1f;
+                yaw += look.x; pitch = Mathf.Clamp(pitch - look.y, -85, 85);
+                move = new Vector3((keys.dKey.isPressed ? 1 : 0) - (keys.aKey.isPressed ? 1 : 0), 0, (keys.wKey.isPressed ? 1 : 0) - (keys.sKey.isPressed ? 1 : 0)).normalized;
+                if (keys.qKey.wasPressedThisFrame && V.Carried > 0) { V.DropAll(); Game.I.hud.Toast("Last abgelegt"); Sfx.Play("soft"); }
+            }
+            transform.rotation = Quaternion.Euler(0, yaw, 0); cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
+            if (body.isGrounded) fall = free && keys.spaceKey.wasPressedThisFrame ? Mathf.Sqrt(2 * 18 * V.B.jumpHeight) : -2; else fall -= 18 * dt;
+            body.Move((transform.rotation * move * V.WalkSpeed + Vector3.up * fall) * dt);
+            var p = transform.position;
+            var flat = Vector3.ClampMagnitude(new Vector3(p.x, 0, Mathf.Max(p.z, World.ShoreZ - 2)), World.Border);
+            if (p.y < -5) Teleport(Game.Spawn, yaw); else if (flat.x != p.x || flat.z != p.z) body.Move(new Vector3(flat.x - p.x, 0, flat.z - p.z));
+            bob += move.magnitude * dt * 9;
+            cam.transform.localPosition = new Vector3(0, 1.65f + Mathf.Sin(bob) * 0.03f, 0);
+
+            swing = Mathf.MoveTowards(swing, 0, dt * 3);
+            if (free) Work(dt, mouse.leftButton.isPressed, mouse.rightButton.isPressed);
+            axe.localPosition = new Vector3(0.36f, -0.34f + Mathf.Sin(bob) * 0.012f, 0.62f);
+            axe.localRotation = Quaternion.Euler(-12 + 75 * Mathf.Sin(swing * Mathf.PI), -18, 6);
+            ShowPile();
+            Freeze(dt);
+        }
+
+        void Work(float dt, bool use, bool help)
+        {
+            placeWait -= dt;
+            var ray = new Ray(cam.transform.position, cam.transform.forward);
+            if (Physics.Raycast(ray, out var hit, V.B.useReach, ~0, QueryTriggerInteraction.Collide) && hit.collider.GetComponentInParent<IUse>() is IUse target && target.Prompt != null)
+            {
+                prompt = target.Prompt;
+                if (use) target.Use(dt);
+                if (help) target.Help(dt);
+                return;
+            }
+            var site = Aim(ray, out int slot);
+            if (site == null) return;
+            var item = site.plan.slots[slot].item;
+            bool have = V.carry[(int)item] > 0;
+            prompt = have ? Names.Of(item) + " einsetzen · " + site.plan.phases[site.Phase] : site.plan.name + " braucht: " + Names.Of(item);
+            Game.I.Highlight(site, slot);
+            if (!have || !use || placeWait > 0) return;
+            placeWait = 0.22f;
+            for (int n = 0; n < V.PartsPerClick && V.carry[(int)item] > 0; n++)
+            {
+                if (n > 0)
+                {
+                    var next = V.FindOpen(item, site.ToWorld(site.plan.slots[slot].Center), out int s2);
+                    if (next != site) break;
+                    slot = s2;
+                }
+                if (!V.Place(site, slot)) break;
+                V.carry[(int)item]--;
+            }
+            Sfx.Play(item == Item.Log || item == Item.Post || item == Item.Rods ? "wood" : "soft");
+            Swing(0.6f);
+        }
+
+        /// <summary>Open part closest to the line of sight, preferring goods the player carries.</summary>
+        static Site Aim(Ray ray, out int slot)
+        {
+            Site best = null; slot = -1; float bestScore = float.MaxValue;
+            foreach (var s in V.sites)
+            {
+                if (!V.Active(s) || s.Complete) continue;
+                int phase = s.Phase;
+                for (int i = 0; i < s.done.Length; i++)
+                {
+                    var part = s.plan.slots[i];
+                    if (s.done[i] || part.phase != phase) continue;
+                    var d = s.ToWorld(part.Center) - ray.origin;
+                    float along = Vector3.Dot(d, ray.direction);
+                    if (along < 0 || d.magnitude > V.B.placeReach) continue;
+                    float off = (d - ray.direction * along).magnitude;
+                    if (off > 1.4f) continue;
+                    float score = off + along * 0.15f + (V.carry[(int)part.item] > 0 ? 0 : 5);
+                    if (score < bestScore) { bestScore = score; best = s; slot = i; }
+                }
+            }
+            return best;
+        }
+
+        void ShowPile()
+        {
+            int key = 0; foreach (int c in V.carry) key = key * 31 + c;
+            if (key == shown) return;
+            shown = key;
+            foreach (Transform c in pile) Destroy(c.gameObject);
+            int n = 0;
+            for (int i = 0; i < V.carry.Length; i++)
+                for (int k = 0; k < V.carry[i] && n < 12; k++, n++)
+                    Art.Make(Names.Model((Item)i), pile, new Vector3((n % 3) * 0.13f - 0.13f, n / 3 * 0.1f, 0), Quaternion.Euler(4, 62, 0), Vector3.one * 0.42f);
+        }
+
+        void Freeze(float dt)
+        {
+            if (Game.I.Blocked) return;
+            bool warm = transform.position.magnitude < V.B.warmRadius;
+            foreach (var s in V.sites)
+            {
+                if (!s.Complete || s.plan.villagers == 0) continue;
+                var l = Quaternion.Euler(0, -s.plan.yaw, 0) * (transform.position - s.plan.pos);
+                if (Mathf.Abs(l.x) < s.plan.half.x && Mathf.Abs(l.z) < s.plan.half.y) warm = true;
+            }
+            cold = Mathf.Clamp01(cold + (warm ? -dt / V.B.warmSeconds : dt / V.B.coldSeconds * Mathf.Lerp(1, V.B.nightColdFactor, Game.I.world.Night)));
+            if (cold >= 1) Game.I.Faint();
+        }
+    }
+}

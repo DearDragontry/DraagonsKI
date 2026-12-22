@@ -1,0 +1,77 @@
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UIElements;
+
+namespace Villages
+{
+    /// <summary>Creates the scene and project assets from code and builds the Windows game.</summary>
+    public static class Setup
+    {
+        const string ScenePath = "Assets/Scenes/Village.unity", Res = "Assets/Resources/";
+
+        [MenuItem("Villages/1 Projekt einrichten")]
+        public static void Create()
+        {
+            Directory.CreateDirectory("Assets/Scenes"); Directory.CreateDirectory("Assets/Settings");
+            PlayerSettings.companyName = "DearDragontry"; PlayerSettings.productName = "How they build the Villages";
+            PlayerSettings.colorSpace = ColorSpace.Linear;
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+            var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
+            var input = settings.FindProperty("activeInputHandler");
+            if (input != null) { input.intValue = 1; settings.ApplyModifiedPropertiesWithoutUndo(); }
+
+            const string pipe = "Assets/Settings/Pipeline.asset";
+            var urp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(pipe);
+            if (urp == null)
+            {
+                var data = ScriptableObject.CreateInstance<UniversalRendererData>();
+                data.renderingMode = RenderingMode.ForwardPlus;
+                data.postProcessData = AssetDatabase.LoadAssetAtPath<PostProcessData>("Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset");
+                AssetDatabase.CreateAsset(data, "Assets/Settings/Renderer.asset");
+                urp = UniversalRenderPipelineAsset.Create(data);
+                urp.shadowDistance = 85; urp.msaaSampleCount = 4; urp.supportsHDR = true;
+                AssetDatabase.CreateAsset(urp, pipe);
+            }
+            GraphicsSettings.defaultRenderPipeline = urp;
+            for (int i = 0; i < QualitySettings.names.Length; i++) { QualitySettings.SetQualityLevel(i, false); QualitySettings.renderPipeline = urp; }
+
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            if (!File.Exists(Res + "Lit.mat")) AssetDatabase.CreateAsset(new Material(lit) { enableInstancing = true }, Res + "Lit.mat");
+            if (!File.Exists(Res + "Glow.mat")) { var m = new Material(lit); m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; AssetDatabase.CreateAsset(m, Res + "Glow.mat"); }
+            if (!File.Exists(Res + "Ghost.mat"))
+            {
+                var m = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { renderQueue = 3000 };
+                m.SetFloat("_Surface", 1); m.SetFloat("_ZWrite", 0); m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                m.SetOverrideTag("RenderType", "Transparent"); m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                var c = Art.Col("ember"); c.a = 0.24f; m.SetColor("_BaseColor", c);
+                AssetDatabase.CreateAsset(m, Res + "Ghost.mat");
+            }
+            if (!File.Exists(Res + "Panel.asset"))
+            {
+                var p = ScriptableObject.CreateInstance<PanelSettings>();
+                p.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(Res + "Theme.tss");
+                p.scaleMode = PanelScaleMode.ScaleWithScreenSize; p.referenceResolution = new Vector2Int(1920, 1080);
+                AssetDatabase.CreateAsset(p, Res + "Panel.asset");
+            }
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            new GameObject("Game").AddComponent<Game>();
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            AssetDatabase.SaveAssets();
+        }
+
+        [MenuItem("Villages/2 Windows-Spiel bauen")]
+        public static void Build()
+        {
+            var report = BuildPipeline.BuildPlayer(new[] { ScenePath }, "Builds/Windows/HowTheyBuildTheVillages.exe", BuildTarget.StandaloneWindows64, BuildOptions.None);
+            Debug.Log("Build: " + report.summary.result + ", " + report.summary.totalSize / 1048576 + " MB");
+            if (Application.isBatchMode && report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+    }
+}

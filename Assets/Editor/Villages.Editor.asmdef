@@ -1,0 +1,1 @@
+{ "name": "Villages.Editor", "rootNamespace": "Villages", "references": ["Villages", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"], "includePlatforms": ["Editor"] }
