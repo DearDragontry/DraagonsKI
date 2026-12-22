@@ -185,3 +185,5 @@ $RECYCLE.BIN/
 *.sln
 *.slnx
 *.blend1
+/BlenderWork/
+/Builds/

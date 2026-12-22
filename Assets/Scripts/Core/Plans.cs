@@ -25,6 +25,13 @@ namespace Villages
         public Vector2 half;
         public string[] phases;
         public List<Slot> slots = new List<Slot>();
+
+        /// <summary>True when a world position lies on the footprint.</summary>
+        public bool Covers(Vector3 world)
+        {
+            var l = Quaternion.Euler(0, -yaw, 0) * (world - pos);
+            return Mathf.Abs(l.x) < half.x && Mathf.Abs(l.z) < half.y;
+        }
     }
 
     /// <summary>The four epochs and the layout of every building. Sources: design/game-brief.md.</summary>

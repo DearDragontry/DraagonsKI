@@ -28,7 +28,7 @@ namespace Villages
             cam.fieldOfView = 72; cam.nearClipPlane = 0.05f; cam.farClipPlane = 300; cam.clearFlags = CameraClearFlags.SolidColor;
             cam.gameObject.AddComponent<AudioListener>();
             cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
-            axe = new GameObject("Werkzeug").transform; axe.SetParent(cam.transform, false);
+            axe = new GameObject("Werkzeug").transform; axe.SetParent(cam.transform, false); axe.localScale = Vector3.one * 0.6f;
             Art.Make("axe", axe, Vector3.zero); hand = Art.Make("hand", axe, new Vector3(0, 0, 0), 0).transform;
             hand.localRotation = Quaternion.Euler(20, 0, 0);
             pile = new GameObject("Last").transform; pile.SetParent(cam.transform, false); pile.localPosition = new Vector3(-0.42f, -0.42f, 0.8f);
@@ -150,12 +150,7 @@ namespace Villages
         {
             if (Game.I.Blocked) return;
             bool warm = transform.position.magnitude < V.B.warmRadius;
-            foreach (var s in V.sites)
-            {
-                if (!s.Complete || s.plan.villagers == 0) continue;
-                var l = Quaternion.Euler(0, -s.plan.yaw, 0) * (transform.position - s.plan.pos);
-                if (Mathf.Abs(l.x) < s.plan.half.x && Mathf.Abs(l.z) < s.plan.half.y) warm = true;
-            }
+            foreach (var s in V.sites) if (s.Complete && s.plan.villagers > 0 && s.plan.Covers(transform.position)) warm = true;
             cold = Mathf.Clamp01(cold + (warm ? -dt / V.B.warmSeconds : dt / V.B.coldSeconds * Mathf.Lerp(1, V.B.nightColdFactor, Game.I.world.Night)));
             if (cold >= 1) Game.I.Faint();
         }

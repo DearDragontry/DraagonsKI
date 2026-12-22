@@ -13,6 +13,7 @@ namespace Villages
         Item item; int count;
 
         static Village V => Game.I.V;
+        static readonly Plan Fire = new Plan { half = new Vector2(1.2f, 1.2f) };
         float Pace => V.VillagerPace;
 
         public static Villager Create(Transform parent, Vector3 pos)
@@ -36,8 +37,10 @@ namespace Villages
             {
                 if (job < 0)
                 {
-                    var c = Random.insideUnitCircle * 9;
-                    yield return Walk(new Vector3(c.x, 0, c.y - 3), 0.2f, 0.5f);
+                    Vector3 spot;
+                    do { var c = Random.insideUnitCircle * 20; spot = new Vector3(c.x, 0, c.y + 2); }
+                    while (Fire.Covers(spot) || V.sites.Exists(s => s.DoneCount > 0 && s.plan.Covers(spot)));
+                    yield return Walk(spot, 0.2f, 0.5f);
                     yield return new WaitForSeconds(Random.Range(2, 7f));
                     continue;
                 }
@@ -115,7 +118,7 @@ namespace Villages
 
         IEnumerator Walk(Vector3 to, float stop, float factor = 1)
         {
-            var obstacles = new List<Plan>(); bool palisade = false;
+            var obstacles = new List<Plan> { Fire }; bool palisade = false;
             foreach (var s in V.sites)
             {
                 if (s.DoneCount == 0) continue;

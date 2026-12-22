@@ -28,13 +28,13 @@ namespace Villages
             root.style.color = Art.Col("white"); root.style.fontSize = 20;
             root.style.flexGrow = 1;
 
-            var left = Box(root); left.style.left = 24; left.style.top = 24; left.style.width = 330;
+            var left = Box(root); left.style.left = 24; left.style.top = 24; left.style.width = 400;
             epoch = Text(left, 24, true); count = Text(left, 18);
             var bar = new VisualElement(); bar.style.height = 12; bar.style.marginTop = 6; bar.style.marginBottom = 6; bar.style.backgroundColor = Dark(0.8f); Round(bar, 6); left.Add(bar);
             barFill = new VisualElement(); barFill.style.height = 12; barFill.style.backgroundColor = Art.Col("ember"); Round(barFill, 6); bar.Add(barFill);
             purse = Text(left, 18);
 
-            var right = Box(root); right.style.right = 24; right.style.top = 24; right.style.width = 340;
+            var right = Box(root); right.style.right = 24; right.style.top = 24; right.style.width = 400;
             tasks = Text(right, 18);
 
             var bottom = new VisualElement { pickingMode = PickingMode.Ignore }; bottom.style.position = Position.Absolute; bottom.style.left = 0; bottom.style.right = 0; bottom.style.bottom = 28; bottom.style.alignItems = Align.Center; root.Add(bottom);
