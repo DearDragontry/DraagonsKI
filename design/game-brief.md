@@ -56,12 +56,12 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 6. https://www.universiteitleiden.nl/en/research-dossiers/making-and-creating-with-ages-old-knowledge/reconstructing-houses-from-the-stone-age
 
 ## Features
-- [ ] Ernten, Verarbeiten, Tragen, Setzen mit sichtbarem Bauplan
-- [ ] Vier Epochen mit acht Bauten und Palisade
-- [ ] Muscheln, Meilensteine, sieben Verbesserungen, Kraft steigt durch Arbeit
-- [ ] Bewohner mit Aufgaben
-- [ ] Kälte, Tag und Nacht
-- [ ] Speichern, Startmenü
+- [x] Ernten, Verarbeiten, Tragen, Setzen mit sichtbarem Bauplan
+- [x] Vier Epochen mit acht Bauten und Palisade
+- [x] Muscheln, Meilensteine, sieben Verbesserungen, Kraft steigt durch Arbeit
+- [x] Bewohner mit Aufgaben
+- [x] Kälte, Tag und Nacht
+- [x] Speichern, Startmenü
 
 ## Out of scope
 - Förderbänder, Antriebsnetz, Fernbau, Händler, Minispiele, Koop, mehrere Spielstände: erst nach dem ersten Spielen
