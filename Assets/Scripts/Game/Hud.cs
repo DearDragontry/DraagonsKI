@@ -10,7 +10,7 @@ namespace Villages
     {
         static readonly string[] JobNames = { "Holz: fällen, spalten, Pfosten setzen", "Ruten: schneiden und flechten", "Lehm: stechen, stampfen, verputzen", "Schilf: schneiden, trocknen, decken" };
 
-        Game game; VisualElement root, menu, village, black, barFill, coldFill, coldBox;
+        Game game; VisualElement root, menu, village, black, barFill, coldFill, coldBox, banner;
         Label epoch, count, purse, tasks, load, promptText, cross, toast, bannerTitle, bannerText;
         float toastTime, bannerTime; bool confirmNew;
 
@@ -45,8 +45,10 @@ namespace Villages
             cross = Text(root, 26); Center(cross, 50); cross.text = "+";
             promptText = Text(root, 22); Center(promptText, 57);
             toast = Text(root, 22); Center(toast, 74);
-            bannerTitle = Text(root, 44, true); Center(bannerTitle, 20); bannerText = Text(root, 22); Center(bannerText, 27);
-            foreach (var l in new[] { promptText, toast, bannerTitle, bannerText, cross }) { l.style.textShadow = new TextShadow { color = Dark(0.9f), offset = new Vector2(1, 2), blurRadius = 4 }; }
+            var top = new VisualElement { pickingMode = PickingMode.Ignore }; top.style.position = Position.Absolute; top.style.left = top.style.right = 0; top.style.top = Length.Percent(14); top.style.alignItems = Align.Center; root.Add(top);
+            banner = Box(top); banner.style.position = Position.Relative; banner.style.maxWidth = 960; banner.style.alignItems = Align.Center; banner.style.opacity = 0;
+            bannerTitle = Text(banner, 44, true); bannerText = Text(banner, 22); bannerTitle.style.unityTextAlign = bannerText.style.unityTextAlign = TextAnchor.UpperCenter;
+            foreach (var l in new[] { promptText, toast, cross }) { l.style.textShadow = new TextShadow { color = Dark(0.9f), offset = new Vector2(1, 2), blurRadius = 4 }; }
 
             village = Screen(); menu = Screen(); village.style.display = DisplayStyle.None;
             black = new VisualElement { pickingMode = PickingMode.Ignore }; black.style.position = Position.Absolute; black.style.left = black.style.right = black.style.top = black.style.bottom = 0; root.Add(black);
@@ -188,7 +190,7 @@ namespace Villages
 
         // ---------- laufende Anzeige ----------
         public void Toast(string text) { toast.text = text; toastTime = 4; }
-        public void Banner(string title, string text, float seconds = 6) { bannerTitle.text = title; bannerText.text = text; bannerTime = seconds; }
+        public void Banner(string title, string text, float seconds = 6) { bannerTitle.text = title; bannerText.text = text; bannerText.style.display = text == "" ? DisplayStyle.None : DisplayStyle.Flex; bannerTime = seconds; }
         public void Fade(float a) { black.style.backgroundColor = Dark(a); }
 
         void Update()
@@ -209,7 +211,7 @@ namespace Villages
             promptText.text = Open ? "" : game.player.prompt ?? (game.player.cold > 0.75f ? "Dir ist sehr kalt. Geh ans Feuer oder in ein fertiges Haus." : "");
             cross.style.visibility = Open ? Visibility.Hidden : Visibility.Visible;
             toastTime -= Time.unscaledDeltaTime; bannerTime -= Time.unscaledDeltaTime;
-            toast.style.opacity = Mathf.Clamp01(toastTime); bannerTitle.style.opacity = bannerText.style.opacity = Mathf.Clamp01(bannerTime);
+            toast.style.opacity = Mathf.Clamp01(toastTime); banner.style.opacity = Open ? 0 : Mathf.Clamp01(bannerTime);
         }
 
         static string Tasks(Village v)

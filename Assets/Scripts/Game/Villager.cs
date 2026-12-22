@@ -28,6 +28,15 @@ namespace Villages
             return v;
         }
 
+        /// <summary>Random place in the village outside the fire and all buildings.</summary>
+        public static Vector3 FreeSpot()
+        {
+            Vector3 spot;
+            do { var c = Random.insideUnitCircle * 20; spot = new Vector3(c.x, 0, c.y + 2); }
+            while (Fire.Covers(spot) || V.sites.Exists(s => s.DoneCount > 0 && s.plan.Covers(spot)));
+            return spot;
+        }
+
         void OnEnable() => StartCoroutine(Live());
 
         IEnumerator Live()
@@ -37,10 +46,7 @@ namespace Villages
             {
                 if (job < 0)
                 {
-                    Vector3 spot;
-                    do { var c = Random.insideUnitCircle * 20; spot = new Vector3(c.x, 0, c.y + 2); }
-                    while (Fire.Covers(spot) || V.sites.Exists(s => s.DoneCount > 0 && s.plan.Covers(spot)));
-                    yield return Walk(spot, 0.2f, 0.5f);
+                    yield return Walk(FreeSpot(), 0.2f, 0.5f);
                     yield return new WaitForSeconds(Random.Range(2, 7f));
                     continue;
                 }

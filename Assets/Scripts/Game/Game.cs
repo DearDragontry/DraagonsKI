@@ -80,7 +80,7 @@ namespace Villages
         /// <summary>Creates missing villagers and hands out the tasks chosen in the village window.</summary>
         public void SyncVillagers()
         {
-            while (villagers.Count < V.Population) villagers.Add(Villager.Create(world.transform, new Vector3(UnityEngine.Random.Range(-4f, 4f), 0, UnityEngine.Random.Range(-14f, -4f))));
+            while (villagers.Count < V.Population) villagers.Add(Villager.Create(world.transform, Villager.FreeSpot()));
             var left = (int[])V.jobs.Clone();
             foreach (var v in villagers) if (v.job >= 0) { if (left[v.job] > 0) left[v.job]--; else v.job = -1; }
             foreach (var v in villagers)
