@@ -1,0 +1,21 @@
+{
+  "baseCarry": 4, "carryPerStrength": 2, "carryPerBasket": 3,
+  "walkSpeed": 4.5, "jumpHeight": 1.1, "placeReach": 6.5, "useReach": 3.5,
+  "chopHits": 4, "chopSeconds": 0.6, "logsPerTree": 2, "treeRegrowSeconds": 60, "gatherSeconds": 0.7,
+  "processSeconds": 20, "helpFactor": 2.5, "stationSlots": 4, "slotsPerUpgrade": 4,
+  "coldSeconds": 600, "nightColdFactor": 1.5, "warmSeconds": 10, "warmRadius": 6,
+  "daySeconds": 480, "autosaveSeconds": 60,
+  "villagerSpeed": 2.2, "villagerGatherSeconds": 5, "villagerCarry": 2,
+  "xpPerGather": 6, "epochRewardShare": 1.0, "priceGrowth": 2.5,
+  "milestones": [10, 25, 50, 100, 200, 300, 400, 500, 600, 700, 800],
+  "values": [1, 2, 1, 1, 2, 1, 2],
+  "upgrades": [
+    { "id": "axe", "name": "Geschliffenes Beil", "text": "Ernten 35 % schneller", "max": 4, "price": 25, "unlock": 0, "step": 0.35 },
+    { "id": "basket", "name": "Tragekorb", "text": "3 Teile mehr tragen", "max": 5, "price": 20, "unlock": 0, "step": 3 },
+    { "id": "shoes", "name": "Fellschuhe", "text": "10 % schneller laufen", "max": 3, "price": 40, "unlock": 10, "step": 0.1 },
+    { "id": "slots", "name": "Größere Werkplätze", "text": "4 Plätze mehr je Werkplatz", "max": 3, "price": 60, "unlock": 48, "step": 4 },
+    { "id": "lore", "name": "Wissen der Alten", "text": "Werkplätze 25 % schneller", "max": 4, "price": 80, "unlock": 48, "step": 0.25 },
+    { "id": "hands", "name": "Geübte Hände", "text": "1 Teil mehr pro Klick setzen", "max": 3, "price": 100, "unlock": 100, "step": 1 },
+    { "id": "songs", "name": "Arbeitslieder", "text": "Bewohner 25 % schneller", "max": 4, "price": 120, "unlock": 100, "step": 0.25 }
+  ]
+}

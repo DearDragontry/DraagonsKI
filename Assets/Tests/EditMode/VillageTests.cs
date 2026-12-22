@@ -1,0 +1,132 @@
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Villages.Tests
+{
+    public class VillageTests
+    {
+        static Balance LoadBalance() => JsonUtility.FromJson<Balance>(Resources.Load<TextAsset>("balance").text);
+        static Village New() => new Village(LoadBalance());
+
+        static void Finish(Village v, int epoch)
+        {
+            foreach (var s in v.sites)
+                if (s.plan.epoch == epoch)
+                    for (int phase = 0; phase < s.plan.phases.Length; phase++)
+                        for (int i = 0; i < s.done.Length; i++)
+                            if (s.plan.slots[i].phase == phase) Assert.IsTrue(v.Place(s, i), s.plan.id + " " + i);
+        }
+
+        [Test] public void EveryPhaseHasParts()
+        {
+            foreach (var s in New().sites)
+                for (int phase = 0; phase < s.plan.phases.Length; phase++)
+                    Assert.IsTrue(s.plan.slots.Exists(x => x.phase == phase), s.plan.id);
+        }
+
+        [Test] public void PartsFollowBuildingOrder()
+        {
+            var v = New(); var hut = v.sites[0];
+            int cover = hut.plan.slots.FindIndex(s => s.phase == 1);
+            Assert.IsFalse(v.Place(hut, cover));
+            Assert.IsTrue(v.Place(hut, 0));
+            Assert.IsFalse(v.Place(hut, 0));
+            Assert.AreEqual(1, v.Placed);
+        }
+
+        [Test] public void LaterEpochIsLocked() { var v = New(); Assert.IsFalse(v.Place(v.sites[2], 0)); }
+
+        [Test] public void WholeVillageCanBeBuilt()
+        {
+            var v = New();
+            for (int e = 0; e < Plans.EpochNames.Length; e++) { Assert.AreEqual(e, v.Epoch); Finish(v, e); }
+            Assert.IsTrue(v.Won);
+            Assert.AreEqual(v.Total, v.Placed);
+        }
+
+        [Test] public void HousesBringVillagers()
+        {
+            var v = New();
+            Assert.IsFalse(v.Assign(0, 1));
+            Finish(v, 0);
+            Assert.AreEqual(4, v.Population);
+            Assert.IsTrue(v.Assign(0, 4));
+            Assert.IsFalse(v.Assign(1, 1));
+            Assert.IsFalse(v.Assign(1, -1));
+        }
+
+        [Test] public void StationProcessesAndLimits()
+        {
+            var v = New(); var s = v.stations[0];
+            for (int i = 0; i < v.StationSlots; i++) Assert.IsTrue(s.Put());
+            Assert.IsFalse(s.Put());
+            s.Tick(v.B.processSeconds * 0.5f); Assert.IsFalse(s.Take());
+            s.Tick(v.B.processSeconds * 0.6f); Assert.IsTrue(s.Take());
+            Assert.IsTrue(s.Put());
+        }
+
+        [Test] public void CarryIsLimitedAndStrengthGrows()
+        {
+            var v = New();
+            v.Gather(Item.Log, 99);
+            Assert.AreEqual(v.B.baseCarry, v.Carried);
+            while (v.Strength == 1) v.Gather(Item.Log, 1);
+            Assert.AreEqual(v.B.baseCarry + v.B.carryPerStrength, v.Capacity);
+        }
+
+        [Test] public void UpgradesCostShells()
+        {
+            var v = New();
+            Assert.IsFalse(v.Buy(1));
+            Finish(v, 0);
+            int before = v.Shells, price = v.Price(1), cap = v.Capacity;
+            Assert.IsTrue(v.Buy(1));
+            Assert.AreEqual(before - price, v.Shells);
+            Assert.Greater(v.Capacity, cap);
+            Assert.Greater(v.Price(1), price);
+        }
+
+        [Test] public void SaveRoundTrip()
+        {
+            var v = New(); Finish(v, 0); v.Assign(2, 3); v.Gather(Item.Reed, 2); v.stations[1].Put();
+            var w = New(); w.Load(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(v.Save())));
+            Assert.AreEqual(v.Placed, w.Placed); Assert.AreEqual(v.Shells, w.Shells); Assert.AreEqual(1, w.Epoch);
+            Assert.AreEqual(3, w.jobs[2]); Assert.AreEqual(2, w.carry[(int)Item.Reed]); Assert.AreEqual(1, w.stations[1].data.working.Count);
+        }
+
+        [Test] public void BrokenSaveIsRejectedUntouched()
+        {
+            var v = New(); var d = New().Save(); d.buildings[1] = "1";
+            Assert.Throws<FormatException>(() => v.Load(d));
+            Assert.AreEqual(0, v.Placed);
+        }
+
+        [Test] public void RoutesAvoidHouses()
+        {
+            var all = Plans.All().FindAll(p => p.half.x > 0);
+            var a = new Vector3(-30, 0, 6); var b = new Vector3(0, 0, 4);
+            var path = Route.Find(a, b, all, false);
+            Assert.AreEqual(b, path[path.Count - 1]);
+            Assert.Greater(path.Count, 1);
+            var prev = a;
+            foreach (var q in path)
+            {
+                for (float t = 0; t <= 1; t += 0.02f)
+                    foreach (var o in all)
+                    {
+                        var l = Quaternion.Euler(0, -o.yaw, 0) * (Vector3.Lerp(prev, q, t) - o.pos);
+                        Assert.IsFalse(Mathf.Abs(l.x) < o.half.x - 0.01f && Mathf.Abs(l.z) < o.half.y - 0.01f, o.id);
+                    }
+                prev = q;
+            }
+        }
+
+        [Test] public void PalisadeRouteUsesGate()
+        {
+            var path = Route.Find(new Vector3(-38, 0, 20), Vector3.zero, new List<Plan>(), true);
+            Assert.AreEqual(Plans.GatePoint(0), path[0]);
+        }
+    }
+}
