@@ -105,7 +105,7 @@ namespace Villages
         public void Show(Page p, int settingsTab = 0)
         {
             page = p; tab = settingsTab; binding = clearing = -1;
-            if (p == Page.Title && !Title) { Title = true; game.player.ShowHands(false); }
+            if (p == Page.Title) { Title = true; game.player.ShowHands(false); }
             BuildMenu();
             village.style.display = DisplayStyle.None; menu.style.display = DisplayStyle.Flex;
             play.style.display = Title ? DisplayStyle.None : DisplayStyle.Flex;
@@ -194,7 +194,7 @@ namespace Villages
             for (int i = 0; i < names.Length; i++)
             {
                 int k = i; var b = Btn(tabs, names[i], () => { tab = k; binding = -1; BuildMenu(); });
-                b.style.flexGrow = 1; if (i == tab) { b.style.backgroundColor = Art.Col("ember"); b.style.color = Art.Col("black"); }
+                b.style.flexGrow = 1; b.style.flexBasis = 0; if (i == tab) { b.style.backgroundColor = Art.Col("ember"); b.style.color = Art.Col("black"); }
             }
             if (tab == 0)
             {
@@ -252,6 +252,7 @@ namespace Villages
         {
             var row = Row(parent, label);
             var s = new Slider(min, max) { value = value }; s.style.width = 300; row.Add(s);
+            s.style.height = s[0].style.height = s[0][0].style.height = 24;   // sonst ist die Fläche zum Klicken 0 hoch
             var number = Text(row, 20); number.text = show(value); number.style.width = 80; number.style.unityTextAlign = TextAnchor.MiddleRight;
             s.RegisterValueChangedCallback(e => { changed(e.newValue); number.text = show(e.newValue); });
         }
