@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.Rendering.Universal;
 
 namespace Villages
 {
@@ -25,9 +24,8 @@ namespace Villages
             body.height = 1.75f; body.center = new Vector3(0, 0.9f, 0); body.radius = 0.3f; body.stepOffset = 0.35f;
             cam = new GameObject("Kamera").AddComponent<Camera>();
             cam.transform.SetParent(transform, false); cam.transform.localPosition = new Vector3(0, 1.65f, 0);
-            cam.fieldOfView = 72; cam.nearClipPlane = 0.05f; cam.farClipPlane = 300; cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.nearClipPlane = 0.05f; cam.farClipPlane = 300; cam.clearFlags = CameraClearFlags.SolidColor;
             cam.gameObject.AddComponent<AudioListener>();
-            cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
             axe = new GameObject("Werkzeug").transform; axe.SetParent(cam.transform, false); axe.localScale = Vector3.one * 0.6f;
             Art.Make("axe", axe, Vector3.zero); hand = Art.Make("hand", axe, new Vector3(0, 0, 0), 0).transform;
             hand.localRotation = Quaternion.Euler(20, 0, 0);
@@ -42,6 +40,9 @@ namespace Villages
             transform.rotation = Quaternion.Euler(0, yaw, 0);
         }
 
+        /// <summary>Hides tool and load on the title screen.</summary>
+        public void ShowHands(bool on) { axe.gameObject.SetActive(on); pile.gameObject.SetActive(on); }
+
         /// <summary>Swings the tool; 1 is one full blow.</summary>
         public void Swing(float t) => swing = Mathf.Clamp01(t);
 
@@ -49,27 +50,29 @@ namespace Villages
         {
             float dt = Time.deltaTime;
             prompt = null;
-            var mouse = Mouse.current; var keys = Keyboard.current;
-            bool free = !Game.I.Blocked && mouse != null && keys != null;
+            var o = Options.I;
+            bool free = !Game.I.Blocked;
             var move = Vector3.zero;
             if (free)
             {
-                var look = mouse.delta.ReadValue() * Game.I.sensitivity * 0.1f;
+                var look = (Mouse.current?.delta.ReadValue() ?? Vector2.zero) * o.sensitivity * 0.1f;
+                if (o.invertY) look.y = -look.y;
                 yaw += look.x; pitch = Mathf.Clamp(pitch - look.y, -85, 85);
-                move = new Vector3((keys.dKey.isPressed ? 1 : 0) - (keys.aKey.isPressed ? 1 : 0), 0, (keys.wKey.isPressed ? 1 : 0) - (keys.sKey.isPressed ? 1 : 0)).normalized;
-                if (keys.qKey.wasPressedThisFrame && V.Carried > 0) { V.DropAll(); Game.I.hud.Toast("Last abgelegt"); Sfx.Play("soft"); }
+                move = new Vector3((Options.Held(Act.Right) ? 1 : 0) - (Options.Held(Act.Left) ? 1 : 0), 0, (Options.Held(Act.Forward) ? 1 : 0) - (Options.Held(Act.Back) ? 1 : 0)).normalized;
+                if (Options.Pressed(Act.Drop) && V.Carried > 0) { V.DropAll(); Game.I.hud.Toast("Last abgelegt"); Sfx.Play("soft"); }
             }
             transform.rotation = Quaternion.Euler(0, yaw, 0); cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
-            if (body.isGrounded) fall = free && keys.spaceKey.wasPressedThisFrame ? Mathf.Sqrt(2 * 18 * V.B.jumpHeight) : -2; else fall -= 18 * dt;
+            if (body.isGrounded) fall = free && Options.Pressed(Act.Jump) ? Mathf.Sqrt(2 * 18 * V.B.jumpHeight) : -2; else fall -= 18 * dt;
             body.Move((transform.rotation * move * V.WalkSpeed + Vector3.up * fall) * dt);
             var p = transform.position;
             var flat = Vector3.ClampMagnitude(new Vector3(p.x, 0, Mathf.Max(p.z, World.ShoreZ - 2)), World.Border);
             if (p.y < -5) Teleport(Game.Spawn, yaw); else if (flat.x != p.x || flat.z != p.z) body.Move(new Vector3(flat.x - p.x, 0, flat.z - p.z));
-            bob += move.magnitude * dt * 9;
-            cam.transform.localPosition = new Vector3(0, 1.65f + Mathf.Sin(bob) * 0.03f, 0);
+            float before = bob; bob += move.magnitude * dt * 9;
+            if (body.isGrounded && Mathf.Floor(bob / Mathf.PI) > Mathf.Floor(before / Mathf.PI)) Sfx.Play("step", 0.5f);
+            cam.transform.localPosition = new Vector3(0, 1.65f + (o.headBob ? Mathf.Sin(bob) * 0.03f : 0), 0);
 
             swing = Mathf.MoveTowards(swing, 0, dt * 3);
-            if (free) Work(dt, mouse.leftButton.isPressed, mouse.rightButton.isPressed);
+            if (free) Work(dt, Options.Held(Act.Use), Options.Held(Act.Help));
             axe.localPosition = new Vector3(0.36f, -0.34f + Mathf.Sin(bob) * 0.012f, 0.62f);
             axe.localRotation = Quaternion.Euler(-12 + 75 * Mathf.Sin(swing * Mathf.PI), -18, 6);
             ShowPile();

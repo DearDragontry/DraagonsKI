@@ -15,7 +15,7 @@ namespace Villages
     public class Tree : MonoBehaviour, IUse
     {
         GameObject crown, stump; CapsuleCollider body;
-        int hits; float swing, regrow, falling = -1; Vector3 fallAxis;
+        int hits; bool landed; float swing, regrow, falling = -1; Vector3 fallAxis;
 
         public static Tree Create(Transform parent, string model, Vector3 pos, float yaw, float scale)
         {
@@ -49,9 +49,9 @@ namespace Villages
         public void Fell(Vector3 axis)
         {
             if (!Standing) return;
-            hits = 0; falling = 0; fallAxis = axis; regrow = Game.I.V.B.treeRegrowSeconds; enabled = true; body.enabled = false;
+            hits = 0; falling = 0; landed = false; fallAxis = axis; regrow = Game.I.V.B.treeRegrowSeconds; enabled = true; body.enabled = false;
             stump.SetActive(true);
-            if ((transform.position - Game.I.player.transform.position).sqrMagnitude < 900) Sfx.Play("fall", 0.6f);
+            Sfx.At("creak", transform.position + Vector3.up, 0.8f);
         }
 
         void Update()
@@ -60,6 +60,7 @@ namespace Villages
             {
                 falling += Time.deltaTime / 1.1f;
                 crown.transform.RotateAround(transform.position, fallAxis, 85 * (Curve(falling) - Curve(falling - Time.deltaTime / 1.1f)));
+                if (falling >= 1 && !landed) { landed = true; Sfx.At("fall", transform.position); }
                 if (falling >= 1.3f) { falling = -1; crown.SetActive(false); }
                 return;
             }
@@ -114,7 +115,7 @@ namespace Villages
             get
             {
                 var v = Game.I.V;
-                string state = s.data.working.Count > 0 ? "\n[Rechte Maustaste] " + verb + " · " + Mathf.RoundToInt(Best() * 100) + " %" : "";
+                string state = s.data.working.Count > 0 ? "\n[" + Options.KeyName(Act.Help) + "] " + verb + " · " + Mathf.RoundToInt(Best() * 100) + " %" : "";
                 if (v.carry[(int)s.raw] > 0 && s.Free > 0) return Names.Of(s.raw) + " ablegen" + state;
                 if (s.data.ready > 0) return (v.Room > 0 ? Names.Of(s.product) + " nehmen (" + s.data.ready + ")" : Player.Full) + state;
                 return (s.data.working.Count > 0 ? Names.Of(s.product) + " in Arbeit" : "Hier wird " + Names.Of(s.raw) + " zu " + Names.Of(s.product)) + state;
@@ -180,7 +181,7 @@ namespace Villages
         {
             if ((wait -= Time.deltaTime) > 0) return;
             var d = target - transform.localPosition;
-            if (d.magnitude < 0.1f) { var c = Random.insideUnitCircle * radius; target = home + new Vector3(c.x, 0, c.y); wait = Random.Range(2, 9f); return; }
+            if (d.magnitude < 0.1f) { var c = Random.insideUnitCircle * radius; target = home + new Vector3(c.x, 0, c.y); wait = Random.Range(2, 9f); if (Random.value < 0.2f) Sfx.At("goat", transform.position, 0.5f); return; }
             transform.localPosition += d.normalized * Mathf.Min(0.7f * Time.deltaTime, d.magnitude);
             transform.localRotation = Quaternion.Slerp(transform.localRotation, Quaternion.LookRotation(d), Time.deltaTime * 4);
         }

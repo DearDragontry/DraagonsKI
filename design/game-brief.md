@@ -62,9 +62,12 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 - [x] Bewohner mit Aufgaben
 - [x] Kälte, Tag und Nacht
 - [x] Speichern, Startmenü
+- [ ] Titelbild, Pausenmenü, fünf Spielstände
+- [ ] Einstellungen: Grafik, Ton, Maus, freie Tastenbelegung
+- [ ] Leise Musik, die mit den Epochen wächst, und Naturgeräusche (im Code erzeugt, keine fremden Klänge)
 
 ## Out of scope
-- Förderbänder, Antriebsnetz, Fernbau, Händler, Minispiele, Koop, mehrere Spielstände: erst nach dem ersten Spielen
+- Förderbänder, Antriebsnetz, Fernbau, Händler, Minispiele, Koop, Gamepad, weitere Sprachen: erst nach dem ersten Spielen
 
 ## Build order
 1. Rundhütte von der Ernte bis zum letzten Teil

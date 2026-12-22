@@ -85,9 +85,11 @@ namespace Villages
             else foreach (var g in Game.I.world.gathers) if (g.item == raw) Try(g.transform, null);
             if (best == null) { yield return new WaitForSeconds(2); yield break; }
             yield return Walk(best.position, raw == Item.Clay ? 2.4f : 1.1f);
+            float blow = Mathf.PI / 6;
             for (float t = 0; t < V.B.villagerGatherSeconds; t += Time.deltaTime * Pace)
             {
                 limbs[2].localRotation = limbs[3].localRotation = Quaternion.Euler(-60 + 50 * Mathf.Sin(t * 9), 0, 0);
+                if (t >= blow) { blow += 2 * Mathf.PI / 9; Sfx.At(raw == Item.Log ? "chop" : raw == Item.Clay ? "soft" : "cut", transform.position, 0.45f); }
                 yield return null;
             }
             if (tree != null) tree.Fell(transform.right);
@@ -110,7 +112,7 @@ namespace Villages
                 var p = s.ToWorld(s.plan.slots[slot].Center); p.y = 0;
                 yield return Walk(p, 1.6f);
                 yield return new WaitForSeconds(0.6f / Pace);
-                if (V.Place(s, slot)) Hold(what, count - 1);   // war jemand schneller, sucht die Schleife das nächste Teil
+                if (V.Place(s, slot)) { Hold(what, count - 1); Sfx.At(what == Item.Log || what == Item.Post || what == Item.Rods ? "wood" : "soft", p, 0.6f); }   // war jemand schneller, sucht die Schleife das nächste Teil
             }
             Hold(what, 0);
         }

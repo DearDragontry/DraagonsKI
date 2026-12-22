@@ -70,7 +70,10 @@ namespace Villages
         [MenuItem("Villages/2 Windows-Spiel bauen")]
         public static void Build()
         {
-            var report = BuildPipeline.BuildPlayer(new[] { ScenePath }, "Builds/Windows/HowTheyBuildTheVillages.exe", BuildTarget.StandaloneWindows64, BuildOptions.None);
+            // "-to [folder]" baut woanders hin, damit eine laufende Fassung nicht gestört wird
+            var args = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(args, "-to") + 1;
+            string folder = i > 0 && i < args.Length ? args[i] : "Builds/Windows";
+            var report = BuildPipeline.BuildPlayer(new[] { ScenePath }, folder + "/HowTheyBuildTheVillages.exe", BuildTarget.StandaloneWindows64, BuildOptions.None);
             Debug.Log("Build: " + report.summary.result + ", " + report.summary.totalSize / 1048576 + " MB");
             if (Application.isBatchMode && report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
         }

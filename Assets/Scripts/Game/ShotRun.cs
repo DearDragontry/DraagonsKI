@@ -30,6 +30,14 @@ namespace Villages
         {
             var g = Game.I; var v = g.V;
             yield return new WaitForSeconds(1);
+            yield return new WaitForSeconds(1);
+            yield return Snap("00_titel");
+            for (int i = 0; i < 3; i++) { g.hud.Show(Page.Settings, i); yield return Snap("2" + i + "_einstellungen"); }
+            g.hud.Show(Page.Help); yield return Snap("23_hilfe");
+            g.hud.Show(Page.Saves); yield return Snap("25_spielstaende");
+            g.hud.Close();
+            g.hud.Show(Page.Pause); yield return Snap("24_pause");
+            g.hud.Close();
             yield return Shot("01_start", new Vector3(0, 0.1f, 3.2f), 180, 5, 0.4f);
             var open = v.FindOpen(Item.Log, Vector3.zero, out int first);
             for (int i = 0; i < 6; i++) { var s = v.FindOpen(Item.Log, open.ToWorld(open.plan.slots[first].pos), out int k); v.Place(s, k); }
@@ -57,7 +65,9 @@ namespace Villages
             yield return Shot("10_dorffenster", new Vector3(4, 0.1f, -9), 345, -2, 0.5f);
             if (!v.Won || v.Placed != v.Total) { errors++; report.AppendLine("Dorf nicht vollständig: " + v.Placed + "/" + v.Total); }
             report.AppendLine("Teile " + v.Placed + "/" + v.Total + ", Bewohner " + v.Population + ", Muscheln " + v.Shells + ", Fehler " + errors);
-            float sum = 0; g.hud.ToggleVillage(); QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
+            g.hud.Show(Page.Title); yield return new WaitForSeconds(1);
+            yield return Snap("11_titel_dorf");
+            float sum = 0; g.hud.Close(); QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
             for (int i = 0; i < 120; i++) { yield return null; sum += Time.unscaledDeltaTime; }
             report.AppendLine("Bilder pro Sekunde im fertigen Dorf: " + Mathf.RoundToInt(120 / sum));
             File.WriteAllText(Path.Combine(dir, "bericht.txt"), report.ToString());
@@ -82,10 +92,16 @@ namespace Villages
             p.enabled = false;
             p.cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
             yield return new WaitForSeconds(0.3f);
+            yield return Snap(name);
+            p.enabled = true;
+        }
+
+        IEnumerator Snap(string name)
+        {
+            yield return new WaitForSecondsRealtime(0.4f);   // auch in der Pause
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(dir, name + ".png"));
             yield return null; yield return null;
-            p.enabled = true;
         }
     }
 }

@@ -128,5 +128,32 @@ namespace Villages.Tests
             var path = Route.Find(new Vector3(-38, 0, 20), Vector3.zero, new List<Plan>(), true);
             Assert.AreEqual(Plans.GatePoint(0), path[0]);
         }
+
+        [Test] public void MusicStaysInScaleAndGrows()
+        {
+            int Voices(int epoch, bool night)
+            {
+                var voices = new HashSet<string>();
+                foreach (var n in Tones.Compose(new System.Random(3), epoch, night))
+                {
+                    voices.Add(n.voice);
+                    Assert.Contains((n.pitch % 12 + 12) % 12, Tones.Scale);
+                    Assert.That(n.time, Is.InRange(0f, 90f));
+                }
+                return voices.Count;
+            }
+            Assert.Less(Voices(0, false), Voices(1, false));
+            Assert.Less(Voices(1, false), Voices(2, false));
+            Assert.AreEqual(Voices(0, true), Voices(3, true));
+        }
+
+        [Test] public void SoundsAreCleanAndNotTooLoud()
+        {
+            foreach (var s in Tones.All())
+            {
+                float peak = 0; foreach (float v in s.Value) { Assert.IsFalse(float.IsNaN(v), s.Key); peak = Mathf.Max(peak, Mathf.Abs(v)); }
+                Assert.That(peak, Is.InRange(0.05f, 1f), s.Key);
+            }
+        }
     }
 }

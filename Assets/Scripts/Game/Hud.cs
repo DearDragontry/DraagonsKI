@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -5,14 +6,20 @@ using Cursor = UnityEngine.Cursor;
 
 namespace Villages
 {
-    /// <summary>Display, start and pause menu, and the village window with upgrades and tasks.</summary>
+    public enum Page { Title, Pause, Settings, Help, Saves }
+
+    /// <summary>Display, title and pause menu, settings, and the village window with upgrades and tasks.</summary>
     public class Hud : MonoBehaviour
     {
         static readonly string[] JobNames = { "Holz: fällen, spalten, Pfosten setzen", "Ruten: schneiden und flechten", "Lehm: stechen, stampfen, verputzen", "Schilf: schneiden, trocknen, decken" };
 
-        Game game; VisualElement root, menu, village, black, barFill, coldFill, coldBox, banner;
+        Game game; VisualElement root, play, menu, village, black, barFill, coldFill, coldBox, banner;
         Label epoch, count, purse, tasks, load, promptText, cross, toast, bannerTitle, bannerText;
-        float toastTime, bannerTime; bool confirmNew;
+        float toastTime, bannerTime; bool hasSave;
+        Page page; int tab, binding = -1, bindFrame, clearing = -1;
+
+        /// <summary>True until the player enters the village.</summary>
+        public bool Title { get; private set; } = true;
 
         public bool Paused => menu != null && menu.style.display == DisplayStyle.Flex;
         public bool Open => Paused || (village != null && village.style.display == DisplayStyle.Flex);
@@ -21,40 +28,40 @@ namespace Villages
 
         public void Init(Game g, bool loaded)
         {
-            game = g;
+            game = g; hasSave = loaded;
             var doc = gameObject.AddComponent<UIDocument>();
-            doc.panelSettings = Resources.Load<PanelSettings>("Panel");
+            doc.panelSettings = Instantiate(Resources.Load<PanelSettings>("Panel"));
             root = doc.rootVisualElement;
             root.style.color = Art.Col("white"); root.style.fontSize = 20;
             root.style.flexGrow = 1;
 
-            var left = Box(root); left.style.left = 24; left.style.top = 24; left.style.width = 400;
+            play = new VisualElement { pickingMode = PickingMode.Ignore }; play.style.position = Position.Absolute; play.style.left = play.style.right = play.style.top = play.style.bottom = 0; root.Add(play);
+            var left = Box(play); left.style.left = 24; left.style.top = 24; left.style.width = 400;
             epoch = Text(left, 24, true); count = Text(left, 18);
             var bar = new VisualElement(); bar.style.height = 12; bar.style.marginTop = 6; bar.style.marginBottom = 6; bar.style.backgroundColor = Dark(0.8f); Round(bar, 6); left.Add(bar);
             barFill = new VisualElement(); barFill.style.height = 12; barFill.style.backgroundColor = Art.Col("ember"); Round(barFill, 6); bar.Add(barFill);
             purse = Text(left, 18);
 
-            var right = Box(root); right.style.right = 24; right.style.top = 24; right.style.width = 400;
+            var right = Box(play); right.style.right = 24; right.style.top = 24; right.style.width = 400;
             tasks = Text(right, 18);
 
-            var bottom = new VisualElement { pickingMode = PickingMode.Ignore }; bottom.style.position = Position.Absolute; bottom.style.left = 0; bottom.style.right = 0; bottom.style.bottom = 28; bottom.style.alignItems = Align.Center; root.Add(bottom);
+            var bottom = new VisualElement { pickingMode = PickingMode.Ignore }; bottom.style.position = Position.Absolute; bottom.style.left = 0; bottom.style.right = 0; bottom.style.bottom = 28; bottom.style.alignItems = Align.Center; play.Add(bottom);
             coldBox = new VisualElement(); coldBox.style.width = 260; coldBox.style.height = 10; coldBox.style.marginBottom = 8; coldBox.style.backgroundColor = Dark(0.7f); Round(coldBox, 5); bottom.Add(coldBox);
             coldFill = new VisualElement(); coldFill.style.height = 10; coldFill.style.backgroundColor = Art.Col("day"); Round(coldFill, 5); coldBox.Add(coldFill);
             load = Text(bottom, 20); load.style.backgroundColor = Dark(0.6f); Pad(load, 8, 18); Round(load, 10);
 
-            cross = Text(root, 26); Center(cross, 50); cross.text = "+";
-            promptText = Text(root, 22); Center(promptText, 57);
-            toast = Text(root, 22); Center(toast, 74);
-            var top = new VisualElement { pickingMode = PickingMode.Ignore }; top.style.position = Position.Absolute; top.style.left = top.style.right = 0; top.style.top = Length.Percent(14); top.style.alignItems = Align.Center; root.Add(top);
+            cross = Text(play, 26); Center(cross, 50); cross.text = "+";
+            promptText = Text(play, 22); Center(promptText, 57);
+            toast = Text(play, 22); Center(toast, 74);
+            var top = new VisualElement { pickingMode = PickingMode.Ignore }; top.style.position = Position.Absolute; top.style.left = top.style.right = 0; top.style.top = Length.Percent(14); top.style.alignItems = Align.Center; play.Add(top);
             banner = Box(top); banner.style.position = Position.Relative; banner.style.maxWidth = 960; banner.style.alignItems = Align.Center; banner.style.opacity = 0;
             bannerTitle = Text(banner, 44, true); bannerText = Text(banner, 22); bannerTitle.style.unityTextAlign = bannerText.style.unityTextAlign = TextAnchor.UpperCenter;
             foreach (var l in new[] { promptText, toast, cross }) { l.style.textShadow = new TextShadow { color = Dark(0.9f), offset = new Vector2(1, 2), blurRadius = 4 }; }
 
             village = Screen(); menu = Screen(); village.style.display = DisplayStyle.None;
             black = new VisualElement { pickingMode = PickingMode.Ignore }; black.style.position = Position.Absolute; black.style.left = black.style.right = black.style.top = black.style.bottom = 0; root.Add(black);
-            BuildMenu(true, loaded);
-            SetCursor();
-            if (ShotRun.Requested) Close();
+            ScaleUi();
+            Show(Page.Title);
         }
 
         // ---------- Bausteine ----------
@@ -94,45 +101,178 @@ namespace Villages
         }
 
         // ---------- Menü ----------
-        void BuildMenu(bool start, bool canContinue)
+        /// <summary>Opens a menu page.</summary>
+        public void Show(Page p, int settingsTab = 0)
         {
-            var c = Card(menu, 620);
-            Text(c, 38, true).text = "How they build the Villages";
-            Text(c, 20).text = start ? "Baue ein Steinzeitdorf, Teil für Teil." : Plans.EpochNames[Mathf.Min(game.V.Epoch, 3)] + " · " + game.V.Placed + " von " + game.V.Total + " Teilen";
-            Btn(c, start && !canContinue ? "Spiel starten" : "Weiterspielen", Close);
-            if (!start || canContinue)
-                Btn(c, confirmNew ? "Wirklich neu anfangen? Das alte Dorf wird als Datei aufgehoben." : "Neues Dorf", () => { if (confirmNew) game.NewGame(); else { confirmNew = true; BuildMenu(start, canContinue); } });
-            if (!start)
-            {
-                Btn(c, "Festgesteckt? Zurück zum Feuer", () => { game.player.Teleport(Game.Spawn, 180); Close(); });
-                Btn(c, "Speichern", () => { game.Save(); Toast("Gespeichert"); Close(); });
-            }
-            Slider(c, "Mausempfindlichkeit", 0.2f, 3, game.sensitivity, v => { game.sensitivity = v; PlayerPrefs.SetFloat("sensitivity", v); });
-            Slider(c, "Lautstärke", 0, 1, AudioListener.volume, v => { AudioListener.volume = v; PlayerPrefs.SetFloat("volume", v); });
-            var help = Text(c, 18); help.style.marginTop = 14;
-            help.text = "WASD laufen · Leertaste springen\nLinke Maustaste halten: ernten, ablegen, nehmen, einsetzen\nRechte Maustaste halten: am Werkplatz mithelfen\nQ Last ablegen · Tab Dorf verwalten · Esc Menü";
-            Btn(c, "Beenden", Application.Quit);
-            menu.style.display = DisplayStyle.Flex;
-            Time.timeScale = 0;
+            page = p; tab = settingsTab; binding = clearing = -1;
+            if (p == Page.Title && !Title) { Title = true; game.player.ShowHands(false); }
+            BuildMenu();
+            village.style.display = DisplayStyle.None; menu.style.display = DisplayStyle.Flex;
+            play.style.display = Title ? DisplayStyle.None : DisplayStyle.Flex;
+            Time.timeScale = Title ? 1 : 0;
+            SetCursor();
         }
 
-        static void Slider(VisualElement parent, string label, float min, float max, float value, System.Action<float> changed)
+        void BuildMenu()
         {
-            var s = new Slider(label, min, max) { value = value };
-            s.style.marginTop = 12; s.labelElement.style.color = Art.Col("white"); s.labelElement.style.minWidth = 230;
-            s.RegisterValueChangedCallback(e => changed(e.newValue)); parent.Add(s);
+            menu.style.alignItems = page == Page.Title ? Align.FlexStart : Align.Center;
+            menu.style.paddingLeft = page == Page.Title ? 90 : 0;
+            menu.style.backgroundColor = Dark(page == Page.Title ? 0.1f : 0.55f);
+            var c = Card(menu, page == Page.Settings || page == Page.Saves ? 860 : 620);
+            if (page == Page.Title) TitlePage(c); else if (page == Page.Pause) PausePage(c); else if (page == Page.Help) HelpPage(c); else if (page == Page.Saves) SavesPage(c); else SettingsPage(c);
         }
+
+        string Progress => Plans.EpochNames[Mathf.Min(game.V.Epoch, 3)] + " · " + game.V.Placed + " von " + game.V.Total + " Teilen";
+
+        void TitlePage(VisualElement c)
+        {
+            Text(c, 40, true).text = "How they build the Villages";
+            Text(c, 20).text = hasSave ? Progress + "\n" + game.SaveNote : "Baue ein Steinzeitdorf, Teil für Teil.";
+            Btn(c, hasSave ? "Weiterspielen" : "Spiel starten", Close);
+            if (hasSave) Btn(c, "Neues Dorf", () => { int free = Game.FreeSlot(); if (free < 0) Show(Page.Saves); else game.Play(free); });
+            Btn(c, "Spielstände", () => Show(Page.Saves));
+            Btn(c, "Einstellungen", () => Show(Page.Settings));
+            Btn(c, "So wird gespielt", () => Show(Page.Help));
+            Btn(c, "Beenden", Application.Quit);
+        }
+
+        void PausePage(VisualElement c)
+        {
+            Text(c, 38, true).text = "Pause";
+            Text(c, 20).text = Progress + (game.SaveNote == "" ? "" : "\n" + game.SaveNote);
+            Btn(c, "Weiterspielen", Close);
+            Btn(c, "Speichern", () => { game.Save(); BuildMenu(); });
+            Btn(c, "Einstellungen", () => Show(Page.Settings));
+            Btn(c, "So wird gespielt", () => Show(Page.Help));
+            Btn(c, "Festgesteckt? Zurück zum Feuer", () => { game.player.Teleport(Game.Spawn, 180); Close(); });
+            Btn(c, "Speichern und zum Titelbild", game.ToTitle);
+            Btn(c, "Speichern und beenden", Application.Quit);
+        }
+
+        void SavesPage(VisualElement c)
+        {
+            Text(c, 34, true).text = "Spielstände";
+            Text(c, 18).text = Game.FreeSlot() < 0 ? "Alle Plätze sind belegt. Leere einen Platz für ein neues Dorf." : "Jedes Dorf hat seinen eigenen Platz und speichert dort von selbst.";
+            for (int i = 0; i < Game.Slots; i++)
+            {
+                int slot = i; string info = game.Describe(i);
+                var row = Row(c, "Platz " + (i + 1) + (i == Options.I.slot && info != null ? " (zuletzt gespielt)" : "") + "\n" + (info ?? "leer")); row.style.marginTop = 14;
+                Btn(row, info == null ? "Neues Dorf" : "Spielen", () => game.Play(slot)).style.marginTop = 0;
+                if (info == null) continue;
+                var b = Btn(row, clearing == i ? "Wirklich leeren?" : "Leeren", () =>
+                {
+                    if (clearing != slot) { clearing = slot; BuildMenu(); return; }
+                    game.Clear(slot); clearing = -1;
+                    if (slot == Options.I.slot) game.ToTitle(); else BuildMenu();
+                });
+                b.style.marginTop = 0; b.style.marginLeft = 8; if (clearing == i) b.style.backgroundColor = Art.Col("clay");
+            }
+            Text(c, 18).text = "Ein geleertes Dorf wird nicht gelöscht, sondern im Spielordner als „alt_dorf…“ aufgehoben.";
+            Btn(c, "Zurück", Back);
+        }
+
+        void HelpPage(VisualElement c)
+        {
+            string K(Act a) => Options.KeyName(a);
+            Text(c, 34, true).text = "So wird gespielt";
+            var t = Text(c, 20); t.style.marginTop = 10;
+            t.text = "1. Fälle Bäume und schneide Schilf: " + K(Act.Use) + " halten.\n"
+                + "2. Trage das Material zum leuchtenden Bauplan und setze es dort mit derselben Taste ein.\n"
+                + "3. Ab den ersten Bauern machst du an Werkplätzen Pfosten, Strohlehm und Reetbündel. Lege Material ab und hilf mit: " + K(Act.Help) + " halten.\n"
+                + "4. In fertige Häuser ziehen Bewohner ein. Gib ihnen Aufgaben und kaufe Verbesserungen: " + K(Act.Village) + ".\n"
+                + "5. Wird dir kalt, wärme dich am Feuer oder in einem fertigen Haus.\n\n"
+                + "Laufen: " + K(Act.Forward) + " " + K(Act.Left) + " " + K(Act.Back) + " " + K(Act.Right) + "   ·   Springen: " + K(Act.Jump) + "\nLast ablegen: " + K(Act.Drop) + "   ·   Menü: Esc";
+            Btn(c, "Zurück", Back);
+        }
+
+        void SettingsPage(VisualElement c)
+        {
+            var o = Options.I;
+            Text(c, 34, true).text = "Einstellungen";
+            var tabs = new VisualElement(); tabs.style.flexDirection = FlexDirection.Row; tabs.style.marginBottom = 8; c.Add(tabs);
+            string[] names = { "Grafik", "Ton", "Steuerung" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                int k = i; var b = Btn(tabs, names[i], () => { tab = k; binding = -1; BuildMenu(); });
+                b.style.flexGrow = 1; if (i == tab) { b.style.backgroundColor = Art.Col("ember"); b.style.color = Art.Col("black"); }
+            }
+            if (tab == 0)
+            {
+                var sizes = new List<Vector2Int> { Vector2Int.zero };
+                foreach (var r in UnityEngine.Screen.resolutions) { var s = new Vector2Int(r.width, r.height); if (!sizes.Contains(s)) sizes.Add(s); }
+                var own = new Vector2Int(o.width, o.height); if (!sizes.Contains(own)) sizes.Add(own);
+                Choice(c, "Anzeige", new[] { "Vollbild", "Fenster" }, o.window ? 1 : 0, i => { o.window = i == 1; Options.ApplyScreen(); });
+                Choice(c, "Auflösung", sizes.ConvertAll(s => s.x == 0 ? "Automatisch" : s.x + " × " + s.y).ToArray(), sizes.IndexOf(own), i => { o.width = sizes[i].x; o.height = sizes[i].y; Options.ApplyScreen(); });
+                Choice(c, "Qualität", Options.Qualities, o.quality, i => { o.quality = i; Options.Apply(); });
+                Switch(c, "VSync (kein Zerreißen)", o.vsync, v => { o.vsync = v; Options.Apply(); BuildMenu(); });
+                Choice(c, "Höchste Bildrate", o.vsync ? new[] { "wie Bildschirm" } : Options.FpsNames, o.vsync ? 0 : o.fps, i => { if (!o.vsync) { o.fps = i; Options.Apply(); } });
+                Slider(c, "Sichtfeld", 60, 100, o.fov, v => { o.fov = v; Options.Apply(); }, v => Mathf.RoundToInt(v) + "°");
+                Choice(c, "Größe der Anzeigen", Options.ScaleNames, o.uiScale, i => { o.uiScale = i; ScaleUi(); });
+            }
+            else if (tab == 1)
+            {
+                Slider(c, "Gesamtlautstärke", 0, 1, o.master, v => { o.master = v; Options.Apply(); }, Percent);
+                Slider(c, "Musik", 0, 1, o.music, v => o.music = v, Percent);
+                Slider(c, "Arbeit und Bewohner", 0, 1, o.effects, v => o.effects = v, Percent);
+                Slider(c, "Natur und Feuer", 0, 1, o.ambience, v => o.ambience = v, Percent);
+            }
+            else
+            {
+                Slider(c, "Mausempfindlichkeit", 0.2f, 3, o.sensitivity, v => o.sensitivity = v, v => v.ToString("0.0"));
+                Switch(c, "Maus hoch und runter umkehren", o.invertY, v => o.invertY = v);
+                Switch(c, "Kopfwackeln beim Laufen", o.headBob, v => o.headBob = v);
+                Text(c, 18).text = "Klicke auf eine Taste, um sie zu ändern. Ist die neue schon vergeben, tauschen beide.";
+                for (int i = 0; i < Options.ActNames.Length; i++)
+                {
+                    int act = i;
+                    var b = Btn(Row(c, Options.ActNames[i]), binding == i ? "Taste drücken …" : Options.KeyName((Act)i), () => { binding = act; bindFrame = Time.frameCount; BuildMenu(); });
+                    b.style.marginTop = 0; b.style.width = 260; b.focusable = false;   // sonst löst Leertaste den Knopf gleich wieder aus
+                    if (binding == i) { b.style.backgroundColor = Art.Col("ember"); b.style.color = Art.Col("black"); }
+                }
+            }
+            Btn(c, "Alles auf Standard", () => { Options.Reset(); ScaleUi(); BuildMenu(); }).style.marginTop = 18;
+            Btn(c, "Zurück", Back);
+        }
+
+        static string Percent(float v) => Mathf.RoundToInt(v * 100) + " %";
+        void ScaleUi() => GetComponent<UIDocument>().panelSettings.referenceResolution = Options.I.UiSize;
+
+        /// <summary>A value to step through with two arrows.</summary>
+        static void Choice(VisualElement parent, string label, string[] names, int index, System.Action<int> set)
+        {
+            var row = Row(parent, label); Label value = null;
+            void Step(int d) { index = (index + d + names.Length) % names.Length; value.text = names[index]; set(index); }
+            Btn(row, "<", () => Step(-1), names.Length > 1).style.marginTop = 0;
+            value = Text(row, 20); value.text = names[index]; value.style.width = 220; value.style.unityTextAlign = TextAnchor.MiddleCenter;
+            Btn(row, ">", () => Step(1), names.Length > 1).style.marginTop = 0;
+        }
+        static void Switch(VisualElement parent, string label, bool on, System.Action<bool> set) => Choice(parent, label, new[] { "Aus", "An" }, on ? 1 : 0, i => set(i == 1));
+
+        static void Slider(VisualElement parent, string label, float min, float max, float value, System.Action<float> changed, System.Func<float, string> show)
+        {
+            var row = Row(parent, label);
+            var s = new Slider(min, max) { value = value }; s.style.width = 300; row.Add(s);
+            var number = Text(row, 20); number.text = show(value); number.style.width = 80; number.style.unityTextAlign = TextAnchor.MiddleRight;
+            s.RegisterValueChangedCallback(e => { changed(e.newValue); number.text = show(e.newValue); });
+        }
+
+        /// <summary>Leaves settings or help and returns to the page before.</summary>
+        void Back() { Options.Save(); Show(Title ? Page.Title : Page.Pause); }
 
         public void Escape()
         {
-            if (village.style.display == DisplayStyle.Flex || Paused) Close();
-            else { confirmNew = false; BuildMenu(false, true); SetCursor(); }
+            if (binding >= 0) { binding = -1; BuildMenu(); }
+            else if (Paused && page != Page.Pause) { if (page != Page.Title) Back(); }
+            else if (Open) Close();
+            else Show(Page.Pause);
         }
 
-        void Close()
+        /// <summary>Closes every window and goes on playing.</summary>
+        public void Close()
         {
-            menu.style.display = village.style.display = DisplayStyle.None;
-            Time.timeScale = 1; confirmNew = false;
+            menu.style.display = village.style.display = DisplayStyle.None; play.style.display = DisplayStyle.Flex;
+            Time.timeScale = 1;
+            if (Title) { Title = false; game.Begin(); }
             SetCursor();
         }
 
@@ -141,7 +281,11 @@ namespace Villages
             Cursor.lockState = Open ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = Open;
         }
-        void OnApplicationFocus(bool focus) { if (focus && root != null) SetCursor(); }
+        void OnApplicationFocus(bool focus)
+        {
+            if (root == null) return;
+            if (focus) SetCursor(); else if (!Open && !ShotRun.Requested) Show(Page.Pause);
+        }
 
         // ---------- Dorf ----------
         public void ToggleVillage()
@@ -196,12 +340,17 @@ namespace Villages
         void Update()
         {
             if (game == null) return;
+            if (binding >= 0 && Time.frameCount > bindFrame)
+            {
+                int code = Options.AnyPressed();
+                if (code >= 0) { Options.I.Bind((Act)binding, code); binding = -1; BuildMenu(); }
+            }
             var v = game.V;
             int e = Mathf.Min(v.Epoch, Plans.EpochNames.Length - 1);
             epoch.text = Plans.EpochNames[e] + "\n" + Plans.EpochYears[e];
             count.text = v.Placed + " von " + v.Total + " Teilen (" + v.Placed * 100 / v.Total + " %)";
             barFill.style.width = Length.Percent(100f * v.Placed / v.Total);
-            purse.text = v.Shells + " Muscheln · " + v.Population + " Bewohner" + (v.Idle > 0 ? " · " + v.Idle + " frei [Tab]" : "");
+            purse.text = v.Shells + " Muscheln · " + v.Population + " Bewohner" + (v.Idle > 0 ? " · " + v.Idle + " frei [" + Options.KeyName(Act.Village) + "]" : "");
             if (Time.frameCount % 10 == 0) tasks.text = Tasks(v);
             var sb = new StringBuilder();
             for (int i = 0; i < v.carry.Length; i++) if (v.carry[i] > 0) sb.Append(sb.Length > 0 ? " · " : "").Append(v.carry[i]).Append(" ").Append(Names.Of((Item)i));
@@ -217,7 +366,9 @@ namespace Villages
         static string Tasks(Village v)
         {
             if (v.Won) return "Alle Bauten sind fertig.";
-            var sb = new StringBuilder("Als Nächstes:");
+            var sb = new StringBuilder();
+            if (v.Placed < 4) sb.Append("Fälle eine Birke (").Append(Options.KeyName(Act.Use)).Append(" halten) und trage die Stämme zum leuchtenden Bauplan.\n\n");
+            sb.Append("Als Nächstes:");
             foreach (var s in v.sites)
             {
                 if (!v.Active(s) || s.Complete) continue;
