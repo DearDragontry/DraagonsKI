@@ -32,7 +32,7 @@ Shader "Villages/Village"
             AlphaToMask [_AlphaToMask]
 
             HLSLPROGRAM
-            #pragma target 3.5
+            #pragma target 4.5
             #pragma shader_feature_local _ALPHATEST_ON
             #pragma vertex LitVertex
             #pragma fragment LitFragment

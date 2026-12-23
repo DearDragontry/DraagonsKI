@@ -3,6 +3,9 @@
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/SurfaceData.hlsl"
+#ifdef VILLAGE_FORWARD
+#include "SunShadow.hlsl"
+#endif
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/PackNormalsTexture.hlsl"
 #ifdef VILLAGE_FORWARD
@@ -244,6 +247,12 @@ half4 LitFragment(Varyings i) : SV_Target
     input.positionWS = i.positionWS;
     input.normalWS = normalize(i.normalWS);
     input.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.positionWS);
+    shadowPixel = i.positionCS.xy;
+    shadowFacet = input.normalWS;
+#ifdef _ALPHATEST_ON
+    shadowFacet = normalize(cross(ddx(i.positionWS), ddy(i.positionWS)));   // the card itself, on the side of the sun
+    shadowFacet *= dot(shadowFacet, _MainLightPosition.xyz) < 0 ? -1 : 1;
+#endif
 #if USE_VERTEX_SHADOW_COORD_INTERPOLATOR
     input.shadowCoord = i.shadowCoord;
 #else

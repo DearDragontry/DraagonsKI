@@ -95,11 +95,24 @@ namespace Villages
             var birch = Nearest("tree2", new Vector3(-20, 0, -14));
             yield return Shot("63_birke", birch + new Vector3(1.5f, 0.1f, 0.4f), 255, 0, 0.4f);
             yield return Shot("64_stein", Nearest("rock", new Vector3(-10, 0, -28)) + new Vector3(0.3f, 0.1f, 2), 188, 38, 0.45f);
-            var man = FindObjectsByType<Villager>().OrderBy(x => x.transform.position.magnitude).First(); man.enabled = false;
+            var man = FindObjectsByType<Villager>().OrderBy(x => x.transform.position.magnitude).First(); man.enabled = false; man.StopAllCoroutines();
             yield return Shot("65_bewohner", man.transform.position + man.transform.forward * 1.3f, man.transform.eulerAngles.y + 180, 10, 0.45f);
             man.enabled = true;
             yield return Shot("66_feuerplatz", new Vector3(0.5f, 0.1f, 5), 186, 28, 0.45f);
             yield return Shot("67_werkplatz", new Vector3(-9, 0.1f, -12.5f), 180, 26, 0.45f);
+            var man2 = man.transform; man.enabled = false; man.StopAllCoroutines(); man2.position = new Vector3(0.5f, World.Height(0.5f, -9), -9); man2.eulerAngles = new Vector3(0, 90, 0);
+            var others = FindObjectsByType<Villager>().Where(x => x != man).Select(x => x.gameObject).ToArray(); foreach (var o in others) o.SetActive(false);
+            yield return Look("72_fuesse", man2.position + new Vector3(1.7f, 0, 0.9f), man2.position + Vector3.up * 0.2f, 0.36f);
+            yield return Look("70_baumschatten", tree + new Vector3(-9, 0, -4), tree + new Vector3(-4, 0.8f, 2), 0.3f);
+            yield return Look("71_palisadenschatten", new Vector3(17, 0, -1), new Vector3(24, 0.4f, -5), 0.29f);
+            yield return Look("73_dachueberstand", new Vector3(-7.4f, 0, 4), new Vector3(-10.4f, 1.3f, 5.2f), 0.44f);
+            yield return Look("74_schilfufer", new Vector3(-11, 0, -29.3f), new Vector3(-13, 0, -33), 0.33f);
+            yield return Look("75_weite", new Vector3(-2, 0, -17), new Vector3(3, 0.6f, 20), 0.29f);
+            yield return Look("76_mondschatten", tree + new Vector3(-9, 0, -4), tree + new Vector3(-4, 0.8f, 2), 0.98f);
+            man2.position = new Vector3(1.6f, World.Height(1.6f, 1.3f), 1.3f);
+            yield return Look("77_feuerschatten", new Vector3(3, 0, 6.5f), new Vector3(1, 0.6f, 1), 0.95f);
+            foreach (var o in others) o.SetActive(true);
+            man.enabled = true;
             var board = Board();
             yield return Shot("68_muster", new Vector3(0, 101.8f, -5.2f), 0, 7, 0.4f);
             Shader.SetGlobalFloat("_PatternDetail", -1); yield return Shot("69_muster_ohne", new Vector3(0, 101.8f, -5.2f), 0, 7, 0.4f); Options.Apply();
@@ -198,11 +211,18 @@ namespace Villages
             p.enabled = false;
             p.cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
             yield return new WaitForSeconds(0.3f);
-            bool bare = name[0] >= '3' && name[0] <= '6';   // Grafikansichten ohne Anzeige und Werkzeug
+            bool bare = name[0] >= '3' && name[0] <= '7';   // Grafikansichten ohne Anzeige und Werkzeug
             Bare(bare);
             yield return Snap(name);
             Bare(false);
             p.enabled = true;
+        }
+
+        /// <summary>A picture from the ground here, with the eye on a target.</summary>
+        IEnumerator Look(string name, Vector3 from, Vector3 to, float time)
+        {
+            from.y = 0.1f; var d = to - from - Vector3.up * 1.65f;
+            return Shot(name, from, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg, time);
         }
 
         IEnumerator Snap(string name)

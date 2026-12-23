@@ -39,6 +39,7 @@ namespace Villages
             fire.AddComponent<CapsuleCollider>().radius = 0.9f;
             flame = Art.Make("flame", fire.transform, new Vector3(0, 0.1f, 0), 0, 1.3f).transform;
             fireLight = PointLight(fire.transform, new Vector3(0, 1.4f, 0), 14);
+            foreach (var r in flame.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
             for (int i = 0; i < 3; i++)
             {
                 float a = 30 + i * 120;
@@ -72,7 +73,8 @@ namespace Villages
             foreach (var go in byEpoch[2]) OnGround(go.transform);
 
             sun = new GameObject("Sonne").AddComponent<Light>();
-            sun.type = LightType.Directional; sun.shadows = LightShadows.Soft; sun.transform.SetParent(transform);
+            sun.type = LightType.Directional; sun.shadows = LightShadows.Hard;   // weich macht sie SunShadow.hlsl
+             sun.transform.SetParent(transform);
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 55; RenderSettings.fogEndDistance = 210;
             var volume = gameObject.AddComponent<Volume>();
@@ -366,6 +368,8 @@ namespace Villages
             RenderSettings.ambientSkyColor = Color.Lerp(Art.Col("night") * 1.5f, Art.Col("day") * 0.75f, light);
             RenderSettings.ambientEquatorColor = Color.Lerp(Art.Col("night"), Art.Col("linen") * 0.55f, light);
             RenderSettings.ambientGroundColor = Color.Lerp(Art.Col("night") * 0.6f, Art.Col("oak") * 0.5f, light);
+            Shader.SetGlobalFloat("_SunSize", Mathf.Lerp(0.018f, 0.03f, Night));
+            fireLight.shadows = Night > 0.1f && Options.I.quality > 0 ? LightShadows.Soft : LightShadows.None;
             float flicker = Mathf.PerlinNoise(Time.time * 6, 0.3f);
             fireLight.intensity = Mathf.Lerp(3, 22, Night) * (0.8f + 0.4f * flicker);
             flame.localScale = new Vector3(1.3f, 1.05f + 0.5f * flicker, 1.3f);

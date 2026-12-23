@@ -180,7 +180,7 @@ def daub():
     m = Model("daub")
     for i in range(3):
         for j in range(3):
-            m.box("daub", (-0.333 + i * 0.333, 0.167 + j * 0.333, 0), (0.345, 0.345, 0.2 + rnd.uniform(0, 0.03)))
+            m.box("daub", (-0.333 + i * 0.333, 0.167 + j * 0.333, 0), (0.345, 0.345, (rnd.random(), 0.2 + j * 0.012 + i % 2 * 0.006)[1]))   # the upper row stands out, so no bright ledge shows from above; the draw keeps the models below as they are
     for _ in range(5):
         m.box("thatch", (rnd.uniform(-.4, .4), rnd.uniform(.1, .9), 0.115), (0.12, 0.012, 0.01), (0, 0, rnd.uniform(0, 180)))
     return m.done()
