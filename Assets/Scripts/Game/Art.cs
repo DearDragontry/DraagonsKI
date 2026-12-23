@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace Villages
 {
+    /// <summary>Surface patterns of the village shader, in the order of Patterns.hlsl.</summary>
+    public enum Pattern { None, Grass, Bark, Birch, Wood, Straw, Clay, Stone, Hide, Linen, Hair, Leaf }
+
     /// <summary>Palette, materials and models. The names match Tools/blender/make_models.py.</summary>
     public static class Art
     {
@@ -12,6 +15,15 @@ namespace Villages
             { "cut", "D9B27C" }, { "thatch", "D8B45A" }, { "thatchDark", "B08C40" }, { "reed", "8FA653" }, { "clay", "9A6540" }, { "daub", "C08A5A" }, { "stone", "8C8F8A" },
             { "stoneDark", "63676A" }, { "water", "4FA3B5" }, { "skin", "D9A277" }, { "hair", "4A3020" }, { "hide", "A9794C" }, { "linen", "D9CBA8" }, { "ember", "F2B134" },
             { "flame", "F27A2B" }, { "white", "EFE9DC" }, { "wheat", "E3C35F" }, { "black", "2A2420" }, { "day", "A9D3E8" }, { "dusk", "E8A877" }, { "night", "1D2A44" }, { "sun", "FFF0D6" }
+        };
+
+        /// <summary>The pattern of every colour and how strong it is. A name like "white_birch" asks for another one. Colours that are not listed stay plain.</summary>
+        static readonly Dictionary<string, (Pattern kind, float strength)> Patterns = new Dictionary<string, (Pattern, float)>
+        {
+            { "grass", (Pattern.Grass, 0.08f) }, { "grass2", (Pattern.Grass, 0.08f) }, { "grass3", (Pattern.Grass, 0.08f) }, { "leaf", (Pattern.Leaf, 0.06f) }, { "leafLight", (Pattern.Leaf, 0.06f) },
+            { "oakDark", (Pattern.Bark, 0.26f) }, { "birch", (Pattern.Birch, 0.14f) }, { "oak", (Pattern.Wood, 0.2f) }, { "cut", (Pattern.Wood, 0.15f) }, { "wood", (Pattern.Wood, 0.16f) },
+            { "thatch", (Pattern.Straw, 0.17f) }, { "thatchDark", (Pattern.Straw, 0.17f) }, { "reed", (Pattern.Straw, 0.1f) }, { "daub", (Pattern.Clay, 0.12f) }, { "clay", (Pattern.Clay, 0.14f) },
+            { "stone", (Pattern.Stone, 0.17f) }, { "stoneDark", (Pattern.Stone, 0.17f) }, { "hide", (Pattern.Hide, 0.15f) }, { "linen", (Pattern.Linen, 0.1f) }, { "hair", (Pattern.Hair, 0.2f) }, { "fur", (Pattern.Hair, 0.07f) }
         };
 
         struct Part { public Mesh mesh; public Material[] mats; }
@@ -24,19 +36,27 @@ namespace Villages
         public static Material Mat(string name)
         {
             if (mats.TryGetValue(name, out var m) && m != null) return m;
-            int cut = name.IndexOf('_');   // "leaf_broad": Farbe leaf, ausgeschnitten mit der Maske broad
-            if (cut > 0) return mats[name] = Card(name, name.Substring(0, cut), name.Substring(cut + 1));
+            int cut = name.IndexOf('_');   // "leaf_broad": Farbe leaf, ausgeschnitten mit der Maske broad; "white_birch": Farbe white mit dem Muster birch
+            string color = cut > 0 ? name.Substring(0, cut) : name, extra = cut > 0 ? name.Substring(cut + 1) : name;
+            if (cut > 0 && !Patterns.ContainsKey(extra)) return mats[name] = Card(name, color, extra);
             bool glow = name == "flame" || name == "ember";
-            m = new Material(Resources.Load<Material>(glow ? "Glow" : "Lit")) { name = name, color = Col(name), enableInstancing = true };
+            m = new Material(Resources.Load<Material>(glow ? "Glow" : "Lit")) { name = name, color = Col(color), enableInstancing = true };
+            Surface(m, extra);
             m.SetFloat("_Smoothness", name == "water" ? 0.75f : 0.05f);
             if (glow) m.SetColor("_EmissionColor", Col(name) * 2.5f);
             return mats[name] = m;
         }
 
+        static void Surface(Material m, string pattern)
+        {
+            if (!Patterns.TryGetValue(pattern, out var p)) return;
+            m.SetFloat("_Pattern", (int)p.kind); m.SetFloat("_PatternStrength", p.strength);
+        }
+
         static Material Card(string name, string color, string mask)
         {
             var m = new Material(Resources.Load<Material>("Leaf")) { name = name, color = Col(color), enableInstancing = true };
-            m.SetTexture("_MaskMap", Masks.Get(mask));
+            m.SetTexture("_MaskMap", Masks.Get(mask)); m.SetFloat("_Pattern", (int)Pattern.Leaf); m.SetFloat("_PatternStrength", 0.06f);
             m.SetFloat("_Sway", mask == "broad" || mask == "needle" ? 0.03f : 0.06f);
             return m;
         }
@@ -63,6 +83,7 @@ namespace Villages
                 t.AddComponent<MeshFilter>().sharedMesh = parts[i].mesh;
                 var r = t.AddComponent<MeshRenderer>();
                 r.sharedMaterials = ghostly ? System.Array.ConvertAll(parts[i].mats, _ => Ghost) : parts[i].mats;
+                r.SetShaderUserValue((uint)(pos.GetHashCode() * 31 + model.Length));   // eigene Stelle im Muster und eigener Farbton
                 if (ghostly) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             return go;

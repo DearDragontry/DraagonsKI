@@ -7,6 +7,7 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/PackNormalsTexture.hlsl"
 #ifdef VILLAGE_FORWARD
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DistanceFog.hlsl"
+#include "Patterns.hlsl"
 #endif
 
 // the same in every pass, or the SRP batcher drops the shader
@@ -17,9 +18,13 @@ float4 _Waves;
 half _Smoothness;
 half _Displace;
 half _Sway;
+half _Pattern;
+half _PatternStrength;
+half4 _WornColor;
 CBUFFER_END
 
 TEXTURE2D(_HeightMap);
+TEXTURE2D(_WornMap);
 TEXTURE2D(_MaskMap);
 SAMPLER(sampler_MaskMap);
 
@@ -27,7 +32,7 @@ struct Attributes
 {
     float4 positionOS : POSITION;
     float3 normalOS : NORMAL;
-    float2 uv : TEXCOORD0;   // only on cut-out cards: v is 0 at the root and 1 at the free end
+    float2 uv : TEXCOORD0;   // cut-out cards: v is 0 at the root and 1 at the free end. Other models: the grain, see Grained
     float2 toB : TEXCOORD1;   // xz from this corner to the two others of its triangle, only on displaced meshes
     float2 toC : TEXCOORD2;
     UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -46,6 +51,11 @@ struct Varyings
 #endif
 #ifdef _ALPHATEST_ON
     float2 uv : TEXCOORD4;
+#endif
+#ifdef VILLAGE_FORWARD
+    float3 place : TEXCOORD5;   // on the part, in metres
+    float3 facet : TEXCOORD6;
+    float4 grain : TEXCOORD7;   // long direction, or on cut ends the place around the middle and w = 1
 #endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
@@ -153,9 +163,24 @@ Varyings ShadowVertex(Attributes v)
 
 // ---------- Forward ----------
 #ifdef VILLAGE_FORWARD
+// The models carry the long direction of every part in their uv: x and z of a vector whose parts add up to 1. Around 10 it is a cut end instead.
+void Grained(Attributes v, inout Varyings o)
+{
+    float4x4 m = GetObjectToWorldMatrix();
+    float3 size = float3(length(m._m00_m10_m20), length(m._m01_m11_m21), length(m._m02_m12_m22));
+    o.place = v.positionOS.xyz * size;
+    o.facet = v.normalOS / size;
+#ifndef _ALPHATEST_ON
+    float2 uv = v.uv;
+    if (uv.x > 5) o.grain = float4((uv - 10) * dot(size, 1 - abs(v.normalOS)) * 0.5, 0, 1);
+    else o.grain = float4(normalize(float3(uv.x, 1 - abs(uv.x) - abs(uv.y), uv.y) * size), 0);
+#endif
+}
+
 Varyings LitVertex(Attributes v)
 {
     Varyings o = Common(v);
+    Grained(v, o);
     o.positionCS = TransformWorldToHClip(o.positionWS);
 #if USE_VERTEX_SHADOW_COORD_INTERPOLATOR
     o.shadowCoord = TransformWorldToShadowCoord(o.positionWS);
@@ -166,6 +191,42 @@ Varyings LitVertex(Attributes v)
     return o;
 }
 
+half3 Albedo(Varyings i)
+{
+    half3 color = _BaseColor.rgb;
+    int kind = (int)(_Pattern + 0.5);
+    float3 dx = ddx(i.place), dy = ddy(i.place);
+    if (kind == 0 || _PatternDetail < 0) return color;
+
+    Spot s = (Spot)0;
+    s.size = max(length(dx), length(dy));
+    if (kind == PATTERN_GRASS)
+    {
+        s.p = i.positionWS;
+        float2 p = i.positionWS.xz;
+        float large = Steps(0.65 * Noise(p * 0.16, 1) + 0.35 * Noise(p * 0.5, 2), 4, s.size), small = Fade(s, 2) * Steps(Noise(p * 1.9, 3), 3, s.size * 2);
+        color *= 1 + _PatternStrength * (large + 0.45 * small + 0.35 * Layer(s, float3(p.x, 0, p.y) * 14, 14, 2, 4)) * half3(1.25, 1, 0.7);
+        half2 worn = SAMPLE_TEXTURE2D_LOD(_WornMap, sampler_LinearClamp, (p - _HeightArea.xy) * _HeightArea.z, 0).rg;
+        float bare = max(worn.r, worn.g * _WornColor.a);
+        if (bare > 0)
+        {
+            float edge = bare + 0.5 * (Noise(p * 1.3, 5) - 0.5) + 0.3 * Fade(s, 5) * (Noise(p * 4.7, 6) - 0.5);
+            half3 earth = _WornColor.rgb * (1 + _PatternStrength * (0.6 * small + Layer(s, float3(p.x, 0, p.y) * 9, 9, 3, 7)));
+            color = lerp(color, earth, 0.35 * Above(edge, 0.34, s.size) + 0.4 * Above(edge, 0.62, s.size));
+        }
+        return color;
+    }
+
+    s.seed = unity_RendererUserValue;
+    s.p = i.place;
+    s.n = normalize(i.facet);
+    s.end = i.grain.w > 0.5;
+    s.ring = i.grain.xy;
+    s.axis = s.end ? s.n : normalize(i.grain.xyz + float3(0, 1e-5, 0));
+    float tint = ((s.seed & 255) / 255.0 - 0.5) * 0.7;   // neighbours differ a little
+    return color * (1 + _PatternStrength * (PatternOf(s, kind) + tint));
+}
+
 // Cards bring the normal of their crown or of the ground below, the same for both sides, so a plant is lit as one body.
 half4 LitFragment(Varyings i) : SV_Target
 {
@@ -173,7 +234,7 @@ half4 LitFragment(Varyings i) : SV_Target
     half alpha = Cut(i);
 
     SurfaceData surface = (SurfaceData)0;
-    surface.albedo = _BaseColor.rgb;
+    surface.albedo = Albedo(i);
     surface.smoothness = _Smoothness;
     surface.normalTS = half3(0, 0, 1);
     surface.occlusion = 1;

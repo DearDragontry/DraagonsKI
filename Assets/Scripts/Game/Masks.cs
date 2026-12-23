@@ -109,7 +109,7 @@ namespace Villages
                     }
                     Blade(0.22f, 0.05f, 0.3f, 0.36f, 0.38f, 0.5f); Blade(0.78f, 0.05f, 0.7f, 0.3f, 0.62f, 0.42f);
                     break;
-                case "reed":
+                case "blade":
                     Blade(0.5f, 0.1f, 0.47f, 0.6f, 0.58f, 0.98f); Blade(0.36f, 0.1f, 0.25f, 0.5f, 0.06f, 0.8f); Blade(0.64f, 0.1f, 0.74f, 0.45f, 0.95f, 0.66f);
                     break;
                 default: throw new System.ArgumentException("Maske " + name);

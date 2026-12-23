@@ -89,6 +89,33 @@ namespace Villages
             yield return Shot("51_gras_schilf", new Vector3(-11, 0.1f, -29.3f), 200, 14, 0.4f);
             yield return Shot("52_weizen", new Vector3(16.6f, 0.1f, 14.6f), 40, 14, 0.4f);
             yield return Shot("53_wiese", new Vector3(28, 0.1f, 20), 60, 12, 0.36f);
+            yield return Shot("60_giebel", new Vector3(-10.5f, 0.1f, -3), 325, -4, 0.42f);
+            yield return Shot("61_dach", new Vector3(-7.4f, 0.1f, 4), 285, 2, 0.4f);
+            yield return Shot("62_palisade", new Vector3(24.2f, 0.1f, -8), 120, 4, 0.55f);
+            var birch = Nearest("tree2", new Vector3(-20, 0, -14));
+            yield return Shot("63_birke", birch + new Vector3(1.5f, 0.1f, 0.4f), 255, 0, 0.4f);
+            yield return Shot("64_stein", Nearest("rock", new Vector3(-10, 0, -28)) + new Vector3(0.3f, 0.1f, 2), 188, 38, 0.45f);
+            var man = FindObjectsByType<Villager>().OrderBy(x => x.transform.position.magnitude).First(); man.enabled = false;
+            yield return Shot("65_bewohner", man.transform.position + man.transform.forward * 1.3f, man.transform.eulerAngles.y + 180, 10, 0.45f);
+            man.enabled = true;
+            yield return Shot("66_feuerplatz", new Vector3(0.5f, 0.1f, 5), 186, 28, 0.45f);
+            yield return Shot("67_werkplatz", new Vector3(-9, 0.1f, -12.5f), 180, 26, 0.45f);
+            var board = Board();
+            yield return Shot("68_muster", new Vector3(0, 101.8f, -5.2f), 0, 7, 0.4f);
+            Shader.SetGlobalFloat("_PatternDetail", -1); yield return Shot("69_muster_ohne", new Vector3(0, 101.8f, -5.2f), 0, 7, 0.4f); Options.Apply();
+            Destroy(board);
+            // Flimmern: dasselbe Bild, die Kamera 4 cm weiter, mit und ohne Muster, alles andere steht still
+            foreach (var (view, from, yaw) in new[] { ("wiese", new Vector3(28, 0.1f, 20), 60f), ("dorf", new Vector3(-2, 0.1f, -14), 350f) })
+            {
+                yield return Shot("6_" + view + "_a", from, yaw, 2, 0.4f);
+                g.player.enabled = false; Bare(true); Time.timeScale = 0; var cam = g.player.cam.transform;
+                foreach (bool on in new[] { true, false })
+                {
+                    Shader.SetGlobalFloat("_PatternDetail", on ? 2 : -1); cam.localRotation = Quaternion.Euler(2, 0, 0);
+                    yield return Snap("6_" + view + (on ? "_a" : "_c")); cam.position += cam.right * 0.04f; yield return Snap("6_" + view + (on ? "_b" : "_d")); cam.position -= cam.right * 0.04f;
+                }
+                Time.timeScale = 1; Bare(false); Options.Apply(); g.player.enabled = true;
+            }
             g.hud.ToggleVillage();
             yield return Shot("10_dorffenster", new Vector3(4, 0.1f, -9), 345, -2, 0.5f);
             if (!v.Won || v.Placed != v.Total) { errors++; report.AppendLine("Dorf nicht vollständig: " + v.Placed + "/" + v.Total); }
@@ -142,6 +169,25 @@ namespace Villages
             return root;
         }
 
+        static Vector3 Nearest(string model, Vector3 to) => FindObjectsByType<MeshFilter>().Where(m => m.name.StartsWith(model)).OrderBy(m => (m.transform.position - to).sqrMagnitude).First().transform.position;
+
+        /// <summary>One cube of a metre for every pattern, and goods with cut ends in front, high above the world.</summary>
+        static GameObject Board()
+        {
+            var root = new GameObject("Muster"); root.transform.position = new Vector3(0, 101, 0);
+            var names = new[] { "oakDark", "white_birch", "oak", "cut", "thatch", "reed", "daub", "clay", "stone", "hide", "linen", "hair", "white_fur", "grass" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                var cube = GameObject.CreatePrimitive(PrimitiveType.Cube); cube.transform.SetParent(root.transform, false);
+                cube.transform.localPosition = new Vector3((i % 7 - 3) * 1.15f, i / 7 * 1.15f, 0);
+                var mesh = cube.GetComponent<MeshFilter>().mesh; mesh.uv = new Vector2[mesh.vertexCount];
+                var r = cube.GetComponent<MeshRenderer>(); r.sharedMaterial = Art.Mat(names[i]); r.SetShaderUserValue(127);   // mittlerer Farbton
+            }
+            string[] goods = { "stump", "i_log", "i_post", "plank", "pot", "goat" };
+            for (int i = 0; i < goods.Length; i++) Art.Make(goods[i], root.transform, new Vector3((i - 2.5f) * 0.9f, -0.5f, -1.6f), Quaternion.Euler(-25, 150, 0), Vector3.one);
+            return root;
+        }
+
         IEnumerator Shot(string name, Vector3 pos, float yaw, float pitch, float time)
         {
             var p = Game.I.player;
@@ -152,7 +198,7 @@ namespace Villages
             p.enabled = false;
             p.cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
             yield return new WaitForSeconds(0.3f);
-            bool bare = name[0] >= '3' && name[0] <= '5';   // Grafikansichten ohne Anzeige und Werkzeug
+            bool bare = name[0] >= '3' && name[0] <= '6';   // Grafikansichten ohne Anzeige und Werkzeug
             Bare(bare);
             yield return Snap(name);
             Bare(false);

@@ -245,7 +245,30 @@ namespace Villages
             map = new Texture2D(n, n, TextureFormat.RFloat, false, true) { name = "Höhenkarte", wrapMode = TextureWrapMode.Clamp };
             map.SetPixelData(h, 0); map.Apply(false);
             foreach (var m in grounds) { m.SetFloat("_Displace", 1); m.SetTexture("_HeightMap", map); m.SetVector("_HeightArea", new Vector4(corner.x, corner.y, 1 / size)); }
+            Worn(corner, size);
             for (int i = 0; i < seen.GetLength(0); i++) for (int k = 0; k < seen.GetLength(1); k++) seen[i, k].y += map.GetPixelBilinear((seen[i, k].x - corner.x) / size, (seen[i, k].z - corner.y) / size).r;
+        }
+
+        /// <summary>Where many feet leave bare earth: red around the fire, green around the workplaces and on the ways to the gates, from the second epoch on.</summary>
+        void Worn(Vector2 corner, float size)
+        {
+            const int n = 512; var c = new Color32[n * n];
+            for (int k = 0; k < n; k++)
+                for (int i = 0; i < n; i++)
+                {
+                    var p = new Vector3(corner.x + (i + 0.5f) * size / n, 0, corner.y + (k + 0.5f) * size / n);
+                    float fire = 1 - Mathf.InverseLerp(2, 5.5f, p.magnitude), work = 1 - Mathf.InverseLerp(1.5f, 4.5f, (p - ClayPos).magnitude);
+                    for (int g = 0; g < Plans.GateAngles.Length; g++)
+                    {
+                        var way = Plans.GatePoint(g) * 1.1f; float t = Mathf.Clamp01(Vector3.Dot(p, way) / way.sqrMagnitude);
+                        work = Mathf.Max(work, (0.85f - 0.3f * t) * (1 - Mathf.InverseLerp(0.3f, 1.7f, (p - way * t).magnitude)));
+                    }
+                    foreach (var s in StationPos) work = Mathf.Max(work, 1 - Mathf.InverseLerp(1.2f, 4, (p - s).magnitude));
+                    c[k * n + i] = new Color32((byte)(fire * 255), (byte)(work * 255), 0, 255);
+                }
+            var worn = new Texture2D(n, n, TextureFormat.RGBA32, false, true) { name = "Trampelstellen", wrapMode = TextureWrapMode.Clamp };
+            worn.SetPixels32(c); worn.Apply(false);
+            foreach (var m in grounds) m.SetTexture("_WornMap", worn);
         }
 
         readonly GameObject[] grass = new GameObject[3];
@@ -322,6 +345,8 @@ namespace Villages
 
         public void SetEpoch(int epoch)
         {
+            var earth = Art.Col("oak"); earth.a = epoch > 0 ? 1 : 0;
+            foreach (var m in grounds) m.SetColor("_WornColor", earth);
             for (int e = 1; e < byEpoch.Length; e++) foreach (var go in byEpoch[e]) if (go.activeSelf != (epoch >= e)) go.SetActive(epoch >= e);
         }
 
