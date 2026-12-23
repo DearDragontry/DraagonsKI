@@ -1,0 +1,82 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Villages
+{
+    /// <summary>Palette, materials and models. The names match Tools/blender/make_models.py.</summary>
+    public static class Art
+    {
+        static readonly Dictionary<string, string> Palette = new Dictionary<string, string>
+        {
+            { "grass", "7FA650" }, { "grass2", "88AF57" }, { "grass3", "769C4A" }, { "leaf", "4F7F3A" }, { "leafLight", "6E9C46" }, { "oak", "8A5F3C" }, { "oakDark", "5E3F28" },
+            { "cut", "D9B27C" }, { "thatch", "D8B45A" }, { "thatchDark", "B08C40" }, { "reed", "8FA653" }, { "clay", "9A6540" }, { "daub", "C08A5A" }, { "stone", "8C8F8A" },
+            { "stoneDark", "63676A" }, { "water", "4FA3B5" }, { "skin", "D9A277" }, { "hair", "4A3020" }, { "hide", "A9794C" }, { "linen", "D9CBA8" }, { "ember", "F2B134" },
+            { "flame", "F27A2B" }, { "white", "EFE9DC" }, { "wheat", "E3C35F" }, { "black", "2A2420" }, { "day", "A9D3E8" }, { "dusk", "E8A877" }, { "night", "1D2A44" }, { "sun", "FFF0D6" }
+        };
+
+        struct Part { public Mesh mesh; public Material[] mats; }
+        static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
+        static readonly Dictionary<string, List<Part>> models = new Dictionary<string, List<Part>>();
+        static Material ghost;
+
+        public static Color Col(string name) => ColorUtility.TryParseHtmlString("#" + Palette[name], out var c) ? c : Color.magenta;
+
+        public static Material Mat(string name)
+        {
+            if (mats.TryGetValue(name, out var m) && m != null) return m;
+            bool glow = name == "flame" || name == "ember";
+            m = new Material(Resources.Load<Material>(glow ? "Glow" : "Lit")) { name = name, color = Col(name), enableInstancing = true };
+            m.SetFloat("_Smoothness", name == "water" ? 0.75f : 0.05f);
+            if (glow) m.SetColor("_EmissionColor", Col(name) * 2.5f);
+            return mats[name] = m;
+        }
+
+        public static Material Ghost => ghost != null ? ghost : ghost = Resources.Load<Material>("Ghost");
+
+        /// <summary>Creates a model as one object. Set <paramref name="ghostly"/> for the glowing plan of a missing part.</summary>
+        public static GameObject Make(string model, Transform parent, Vector3 pos, Quaternion rot, Vector3 scale, bool ghostly = false)
+        {
+            if (!models.TryGetValue(model, out var parts))
+            {
+                parts = new List<Part>();
+                foreach (var f in Resources.Load<GameObject>("Models/" + model).GetComponentsInChildren<MeshFilter>())
+                    parts.Add(new Part { mesh = f.sharedMesh, mats = System.Array.ConvertAll(f.GetComponent<Renderer>().sharedMaterials, m => Mat(m.name)) });
+                models[model] = parts;
+            }
+            var go = new GameObject(model);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos; go.transform.localRotation = rot; go.transform.localScale = scale;
+            for (int i = 0; i < parts.Count; i++)
+            {
+                var t = i == 0 ? go : new GameObject(model);
+                if (i > 0) t.transform.SetParent(go.transform, false);
+                t.AddComponent<MeshFilter>().sharedMesh = parts[i].mesh;
+                var r = t.AddComponent<MeshRenderer>();
+                r.sharedMaterials = ghostly ? System.Array.ConvertAll(parts[i].mats, _ => Ghost) : parts[i].mats;
+                if (ghostly) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            return go;
+        }
+
+        public static GameObject Make(string model, Transform parent, Vector3 pos, float yaw = 0, float scale = 1)
+            => Make(model, parent, pos, Quaternion.Euler(0, yaw, 0), Vector3.one * scale);
+    }
+
+    /// <summary>Short squash and stretch when something is placed or used.</summary>
+    public class Pop : MonoBehaviour
+    {
+        Vector3 size; float t = 1;
+        public static void Play(GameObject go)
+        {
+            var p = go.GetComponent<Pop>();
+            if (p == null) { p = go.AddComponent<Pop>(); p.size = go.transform.localScale; }
+            p.t = 0; p.enabled = true;
+        }
+        void Update()
+        {
+            t = Mathf.Min(1, t + Time.deltaTime / 0.35f);
+            transform.localScale = size * (1 + 0.22f * Mathf.Sin(t * Mathf.PI * 2.5f) * (1 - t));
+            if (t >= 1) enabled = false;
+        }
+    }
+}

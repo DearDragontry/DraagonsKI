@@ -1,0 +1,239 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+namespace Villages
+{
+    /// <summary>Starts everything, connects rules and world, and saves. The only object in the scene.</summary>
+    public class Game : MonoBehaviour
+    {
+        public static Game I { get; private set; }
+        public static readonly Vector3 Spawn = new Vector3(0, 0.1f, 3.2f);
+
+        public Village V { get; private set; }
+        public World world; public Player player; public Hud hud;
+        /// <summary>Test runs never write a save.</summary>
+        public bool saveBlocked;
+        public readonly List<Villager> villagers = new List<Villager>();
+        readonly Dictionary<Site, SiteView> views = new Dictionary<Site, SiteView>();
+        float time = 0.36f, saveWait; bool fainting, started;
+        static bool screenSet, skipTitle;   // beim Neuladen der Szene bleibt das Fenster, wie es ist
+        GameObject marker; Site markSite; int markSlot = -1, markFrame;
+
+        /// <summary>Folder of save and options. "-save [folder]" uses another one, so tests leave the player's village alone.</summary>
+        public static string Folder { get; } = FindFolder();
+        static string FindFolder()
+        {
+            var args = Environment.GetCommandLineArgs(); int i = Array.IndexOf(args, "-save") + 1;
+            return i > 0 && i < args.Length ? Directory.CreateDirectory(args[i]).FullName : Application.persistentDataPath;
+        }
+        public const int Slots = 5;
+        // der erste Platz heißt wie in der ersten Fassung
+        static string PathOf(int slot) => Path.Combine(Folder, slot == 0 ? "dorf.json" : "dorf" + (slot + 1) + ".json");
+        static string SavePath => PathOf(Options.I.slot);
+        /// <summary>When the village was last written, for the menus.</summary>
+        public string SaveNote { get; private set; } = "";
+
+        /// <summary>True while a window is open and the player must not move.</summary>
+        public bool Blocked => hud.Open || fainting;
+
+        void Awake()
+        {
+            I = this;
+            Options.Load();
+            saveBlocked = ShotRun.Requested;
+            var balance = JsonUtility.FromJson<Balance>(Resources.Load<TextAsset>("balance").text);
+            V = new Village(balance);
+            var saved = saveBlocked ? null : ReadSave(Options.I.slot, V);
+            bool loaded = saved != null;
+
+            gameObject.AddComponent<Sfx>();
+            world = new GameObject("Welt").AddComponent<World>();
+            world.Build(V);
+            player = new GameObject("Spieler").AddComponent<Player>();
+            player.Teleport(Spawn, 180);
+            if (loaded) { time = saved.time; player.cold = saved.cold; player.Teleport(saved.player + Vector3.up * 0.1f, 180); }
+            hud = new GameObject("Anzeige").AddComponent<Hud>();
+            foreach (var s in V.sites) views[s] = SiteView.Create(world.transform, s);
+            world.SetEpoch(V.Epoch);
+            SyncVillagers();
+
+            V.PartPlaced += (s, i) => views[s].Placed(i);
+            V.SiteDone += OnSiteDone;
+            V.EpochDone += OnEpochDone;
+            V.Milestone += n => { hud.Banner(n + " Teile gesetzt", "+" + Balance.MilestoneReward(n) + " Muscheln"); Sfx.Play("done", 0.6f); };
+            V.StrengthUp += l => hud.Toast("Du wirst stärker: Kraft " + l + ", du trägst " + V.Capacity + " Teile");
+            Options.Apply();
+            if (!screenSet) { screenSet = true; Options.ApplyScreen(); }
+            if (loaded) SaveNote = WrittenAt(Options.I.slot);
+            hud.Init(this, loaded);
+            if (skipTitle) { skipTitle = false; hud.Close(); }
+            if (saveBlocked) gameObject.AddComponent<ShotRun>();
+        }
+
+        void OnSiteDone(Site s)
+        {
+            Sfx.Play("done");
+            hud.Banner(s.plan.name + " ist fertig", s.plan.villagers > 0 ? s.plan.villagers + " Bewohner ziehen ein. Gib ihnen mit [" + Options.KeyName(Act.Village) + "] eine Aufgabe." : "");
+            SyncVillagers();
+            Save();
+        }
+
+        void OnEpochDone(int done)
+        {
+            Sfx.Play("horn", 0.7f);
+            world.SetEpoch(V.Epoch);
+            foreach (var v in views.Values) v.Refresh();
+            if (V.Won) hud.Banner("Dein Dorf steht!", V.Placed + " Teile, " + V.Population + " Bewohner. Du kannst dich weiter umsehen.", 12);
+            else hud.Banner(Plans.EpochNames[V.Epoch] + " · " + Plans.EpochYears[V.Epoch], Plans.EpochFacts[V.Epoch], 12);
+        }
+
+        /// <summary>Creates missing villagers and hands out the tasks chosen in the village window.</summary>
+        public void SyncVillagers()
+        {
+            while (villagers.Count < V.Population) villagers.Add(Villager.Create(world.transform, Villager.FreeSpot()));
+            if (hud.Title) return;   // im Titelbild spazieren alle nur
+            var left = (int[])V.jobs.Clone();
+            foreach (var v in villagers) if (v.job >= 0) { if (left[v.job] > 0) left[v.job]--; else v.job = -1; }
+            foreach (var v in villagers)
+                if (v.job < 0) { int j = Array.FindIndex(left, n => n > 0); if (j < 0) break; v.job = j; left[j]--; }
+        }
+
+        /// <summary>Marks the part the player is aiming at for this frame.</summary>
+        public void Highlight(Site s, int slot)
+        {
+            markFrame = Time.frameCount;
+            if (s == markSite && slot == markSlot && marker != null) return;
+            if (marker != null) Destroy(marker);
+            markSite = s; markSlot = slot;
+            var p = s.plan.slots[slot];
+            marker = Art.Make(p.model, views[s].transform, p.pos, p.rot, p.scale * 1.03f, true);
+        }
+
+        void Update()
+        {
+            var keys = Keyboard.current;
+            if (!fainting)
+            {
+                if (keys != null && keys.escapeKey.wasPressedThisFrame) hud.Escape();
+                else if (Options.Pressed(Act.Village)) hud.ToggleVillage();
+            }
+            if (marker != null && Time.frameCount > markFrame + 1) { Destroy(marker); markSlot = -1; }
+            if (!hud.Paused)
+            {
+                foreach (var s in V.stations) s.Tick(Time.deltaTime);
+                time = (time + Time.deltaTime / V.B.daySeconds) % 1;
+                saveWait += Time.unscaledDeltaTime;
+                if (saveWait > V.B.autosaveSeconds) { saveWait = 0; Save(); }
+            }
+            world.Light(hud.Title ? 0.715f : time, player.cam);
+        }
+
+        /// <summary>The title screen circles slowly around the village in evening light.</summary>
+        void LateUpdate()
+        {
+            if (!hud.Title) return;
+            bool camp = V.Epoch == 0; float r = camp ? 15 : 33;
+            var look = new Vector3(0, camp ? 1 : 0, camp ? -4 : 4);
+            var pos = look + Quaternion.Euler(0, 200 + Time.unscaledTime * 2, 0) * new Vector3(0, 0, -r) + Vector3.up * (camp ? 4.5f : 15);
+            player.cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos));
+        }
+
+        /// <summary>Leaves the title screen.</summary>
+        public void Begin()
+        {
+            bool fresh = V.Placed == 0;
+            started = true; player.ShowHands(true); SyncVillagers();
+            if (fresh) hud.Banner(Plans.EpochNames[0] + " · " + Plans.EpochYears[0], Plans.EpochFacts[0], 10);
+        }
+
+        /// <summary>Saves and goes back to the title screen.</summary>
+        public void ToTitle() { Save(); Reload(); }
+
+        /// <summary>Sets the time of day, used by the picture run.</summary>
+        public void SetTime(float t) => time = t;
+
+        public void Faint() { if (!fainting) StartCoroutine(FaintRoutine()); }
+
+        IEnumerator FaintRoutine()
+        {
+            fainting = true;
+            for (float t = 0; t < 1; t += Time.deltaTime) { hud.Fade(t); yield return null; }
+            V.DropAll();
+            player.cold = 0; player.Teleport(Spawn, 180);
+            yield return new WaitForSeconds(1);
+            for (float t = 1; t > 0; t -= Time.deltaTime) { hud.Fade(t); yield return null; }
+            hud.Fade(0);
+            fainting = false;
+            hud.Toast("Dir war zu kalt. Du bist am Feuer aufgewacht, deine Last ist weg.");
+        }
+
+        // ---------- Speichern ----------
+        /// <summary>Reads a save into a village, from the copy if the file itself is broken. Null if there is none.</summary>
+        static SaveData ReadSave(int slot, Village v)
+        {
+            foreach (string path in new[] { PathOf(slot), PathOf(slot) + ".bak" })
+            {
+                if (!File.Exists(path)) continue;
+                try { var d = JsonUtility.FromJson<SaveData>(File.ReadAllText(path)); v.Load(d); return d; }
+                catch (Exception e)
+                {
+                    // unlesbar: aufheben statt überschreiben
+                    Debug.LogWarning("Spielstand nicht lesbar: " + e.Message);
+                    File.Copy(path, path + ".kaputt", true);
+                }
+            }
+            return null;
+        }
+
+        /// <summary>One line about a save for the menu, or null if the slot is empty.</summary>
+        public string Describe(int slot)
+        {
+            var v = new Village(V.B);
+            if (ReadSave(slot, v) == null) return null;
+            return Plans.EpochNames[Mathf.Min(v.Epoch, 3)] + " · " + v.Placed + " von " + v.Total + " Teilen\n" + WrittenAt(slot);
+        }
+        static string WrittenAt(int slot) => "Zuletzt gespeichert: " + File.GetLastWriteTime(File.Exists(PathOf(slot)) ? PathOf(slot) : PathOf(slot) + ".bak").ToString("dd.MM.yyyy, HH:mm") + " Uhr";
+
+        /// <summary>First slot without a save, or -1.</summary>
+        public static int FreeSlot() { for (int i = 0; i < Slots; i++) if (!File.Exists(PathOf(i)) && !File.Exists(PathOf(i) + ".bak")) return i; return -1; }
+
+        /// <summary>Enters the village of a slot; an empty slot starts a new one.</summary>
+        public void Play(int slot) { Options.I.slot = slot; Options.Save(); skipTitle = true; Reload(); }
+
+        /// <summary>Clears a slot. The file is renamed, not deleted.</summary>
+        public void Clear(int slot)
+        {
+            string path = PathOf(slot), old = Path.Combine(Folder, "alt_dorf" + (slot + 1) + "_" + DateTime.Now.ToString("yyyy-MM-dd_HHmmss") + ".json");
+            if (File.Exists(path)) { File.Move(path, old); File.Delete(path + ".bak"); }   // die Kopie ist älter als die umbenannte Datei
+            else if (File.Exists(path + ".bak")) File.Move(path + ".bak", old);
+        }
+
+        void Reload()
+        {
+            saveBlocked = true;   // sonst schreibt das alte Dorf beim Neuladen noch einmal
+            Time.timeScale = 1;
+            SceneManager.LoadScene(0);
+        }
+
+        public void Save()
+        {
+            if (saveBlocked || !started) return;
+            try
+            {
+                var d = V.Save();
+                d.time = time; d.cold = player.cold; d.player = player.transform.position;
+                File.WriteAllText(SavePath + ".neu", JsonUtility.ToJson(d));
+                if (File.Exists(SavePath)) File.Replace(SavePath + ".neu", SavePath, SavePath + ".bak"); else File.Move(SavePath + ".neu", SavePath);
+                SaveNote = "Gespeichert um " + DateTime.Now.ToString("HH:mm") + " Uhr";
+            }
+            catch (Exception e) { Debug.LogWarning(e); hud.Toast(SaveNote = "Speichern fehlgeschlagen: " + e.Message); }
+        }
+
+        void OnApplicationQuit() { Save(); Options.Save(); }
+    }
+}

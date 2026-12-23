@@ -1,0 +1,91 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Villages
+{
+    /// <summary>Plays the sounds and the quiet music from <see cref="Tones"/> and the background of nature.</summary>
+    public class Sfx : MonoBehaviour
+    {
+        static Sfx self;
+        readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
+        readonly AudioSource[] near = new AudioSource[10], voices = new AudioSource[14];
+        AudioSource flat, fire, wind, water, crickets;
+        List<Note> piece = new List<Note>(); int next, nearNext, voiceNext;
+        float clock, pause = 3, animal = 4;
+
+        static Options O => Options.I;
+
+        void Awake()
+        {
+            self = this;
+            foreach (var s in Tones.All()) { var c = clips[s.Key] = AudioClip.Create(s.Key, s.Value.Length, 1, Tones.Rate, false); c.SetData(s.Value, 0); }
+            flat = gameObject.AddComponent<AudioSource>();
+            for (int i = 0; i < voices.Length; i++) voices[i] = gameObject.AddComponent<AudioSource>();
+            for (int i = 0; i < near.Length; i++) near[i] = Spatial(32);
+            wind = Endless("wind", gameObject.AddComponent<AudioSource>());
+            crickets = Endless("cricket", gameObject.AddComponent<AudioSource>());
+            fire = Endless("fire", Spatial(18));
+            water = Endless("water", Spatial(26));
+        }
+
+        static AudioSource Spatial(float reach)
+        {
+            var a = new GameObject("Geräusch").AddComponent<AudioSource>();
+            a.spatialBlend = 1; a.dopplerLevel = 0; a.minDistance = 2; a.maxDistance = reach; a.rolloffMode = AudioRolloffMode.Linear;
+            return a;
+        }
+        AudioSource Endless(string name, AudioSource a) { a.clip = clips[name]; a.loop = true; a.volume = 0; a.Play(); return a; }
+
+        /// <summary>A sound of the player or the menu.</summary>
+        public static void Play(string name, float volume = 1)
+        {
+            if (self == null) return;
+            self.flat.pitch = Random.Range(0.94f, 1.06f);
+            self.flat.PlayOneShot(self.clips[name], volume * O.effects);
+        }
+
+        /// <summary>A sound at a place in the world, quieter with distance.</summary>
+        public static void At(string name, Vector3 pos, float volume = 1) { if (self != null) self.PlayAt(name, pos, volume * O.effects); }
+
+        void PlayAt(string name, Vector3 pos, float volume)
+        {
+            var a = near[nearNext++ % near.Length];
+            a.transform.position = pos; a.pitch = Random.Range(0.9f, 1.1f); a.clip = clips[name]; a.volume = volume;
+            a.Play();
+        }
+
+        void Update()
+        {
+            var ear = Game.I.player.cam.transform.position; float night = Game.I.world.Night, dt = Time.unscaledDeltaTime;
+            fire.volume = O.ambience; water.volume = O.ambience * 0.8f;
+            wind.volume = O.ambience * (0.1f + 0.08f * night); crickets.volume = O.ambience * 0.3f * night;
+            water.transform.position = new Vector3(ear.x, 0, World.ShoreZ - 2);
+
+            if ((animal -= dt) < 0)
+            {
+                animal = Random.Range(5f, 14f) * (1 + night);
+                var dir = Quaternion.Euler(0, Random.Range(0, 360f), 0) * Vector3.forward;
+                PlayAt(night > 0.6f ? "owl" : "bird" + Random.Range(0, 3), ear + dir * 14 + Vector3.up * 6, O.ambience * 0.6f);
+            }
+            Music(dt, night > 0.6f);
+        }
+
+        /// <summary>Plays one piece, then leaves a long pause so the music never gets in the way.</summary>
+        void Music(float dt, bool night)
+        {
+            if (next >= piece.Count)
+            {
+                if ((pause -= dt) > 0) return;
+                piece = Tones.Compose(new System.Random(Random.Range(0, int.MaxValue)), Game.I.V.Epoch, night);
+                next = 0; clock = 0; pause = Random.Range(50f, 100f);
+            }
+            clock += Mathf.Min(dt, 0.1f);
+            for (; next < piece.Count && piece[next].time <= clock; next++)
+            {
+                var n = piece[next]; var a = voices[voiceNext++ % voices.Length];
+                a.clip = clips[n.voice]; a.pitch = Mathf.Pow(2, n.pitch / 12f); a.volume = n.volume * O.music * 0.8f;
+                a.Play();
+            }
+        }
+    }
+}

@@ -1,0 +1,198 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Villages
+{
+    /// <summary>Something in the world the player can work on by holding a mouse button.</summary>
+    public interface IUse
+    {
+        string Prompt { get; }
+        void Use(float dt);
+        void Help(float dt);
+    }
+
+    /// <summary>A tree: several blows fell it, later it grows back.</summary>
+    public class Tree : MonoBehaviour, IUse
+    {
+        GameObject crown, stump; CapsuleCollider body;
+        int hits; bool landed; float swing, regrow, falling = -1; Vector3 fallAxis;
+
+        public static Tree Create(Transform parent, string model, Vector3 pos, float yaw, float scale)
+        {
+            var t = new GameObject("Baum").AddComponent<Tree>();
+            t.transform.SetParent(parent, false); t.transform.localPosition = pos;
+            t.crown = Art.Make(model, t.transform, Vector3.zero, yaw, scale);
+            t.stump = Art.Make("stump", t.transform, Vector3.zero, yaw); t.stump.SetActive(false);
+            t.body = t.gameObject.AddComponent<CapsuleCollider>(); t.body.radius = 0.45f; t.body.height = 5; t.body.center = new Vector3(0, 2.4f, 0);
+            t.enabled = false;
+            return t;
+        }
+
+        public bool Standing => falling < 0 && regrow <= 0;
+        public string Prompt => !Standing ? null : Game.I.V.Room > 0 ? "Baum fällen (halten)" : Player.Full;
+
+        public void Use(float dt)
+        {
+            var v = Game.I.V;
+            if (!Standing || v.Room <= 0) return;
+            swing += dt * v.GatherSpeed;
+            Game.I.player.Swing(swing / v.B.chopSeconds);
+            if (swing < v.B.chopSeconds) return;
+            swing = 0; hits++;
+            Sfx.Play("chop"); Pop.Play(crown);
+            if (hits < v.B.chopHits) return;
+            v.Gather(Item.Log, v.B.logsPerTree);
+            Fell(Game.I.player.transform.right);
+        }
+        public void Help(float dt) { }
+
+        public void Fell(Vector3 axis)
+        {
+            if (!Standing) return;
+            hits = 0; falling = 0; landed = false; fallAxis = axis; regrow = Game.I.V.B.treeRegrowSeconds; enabled = true; body.enabled = false;
+            stump.SetActive(true);
+            Sfx.At("creak", transform.position + Vector3.up, 0.8f);
+        }
+
+        void Update()
+        {
+            if (falling >= 0)
+            {
+                falling += Time.deltaTime / 1.1f;
+                crown.transform.RotateAround(transform.position, fallAxis, 85 * (Curve(falling) - Curve(falling - Time.deltaTime / 1.1f)));
+                if (falling >= 1 && !landed) { landed = true; Sfx.At("fall", transform.position); }
+                if (falling >= 1.3f) { falling = -1; crown.SetActive(false); }
+                return;
+            }
+            regrow -= Time.deltaTime;
+            if (regrow > 0) return;
+            crown.transform.localPosition = Vector3.zero; crown.transform.localRotation = Quaternion.identity;
+            crown.SetActive(true); Pop.Play(crown); stump.SetActive(false); body.enabled = true; enabled = false;
+        }
+        static float Curve(float t) { t = Mathf.Clamp01(t); return t * t; }
+    }
+
+    /// <summary>Hazel, reeds or the clay pit: gives one raw good at a time and never runs out.</summary>
+    public class Gather : MonoBehaviour, IUse
+    {
+        public Item item; public string verb;
+        float t;
+        public string Prompt => Game.I.V.Room > 0 ? verb + " (halten)" : Player.Full;
+        public void Use(float dt)
+        {
+            var v = Game.I.V;
+            if (v.Room <= 0) return;
+            t += dt * v.GatherSpeed;
+            Game.I.player.Swing(t / v.B.gatherSeconds);
+            if (t < v.B.gatherSeconds) return;
+            t = 0;
+            v.Gather(item, 1);
+            Sfx.Play(item == Item.Clay ? "soft" : "cut"); Pop.Play(gameObject);
+        }
+        public void Help(float dt) { }
+    }
+
+    /// <summary>A workplace in the world. Shows every piece that lies on it.</summary>
+    public class StationView : MonoBehaviour, IUse
+    {
+        Station s; float t, sound;
+        readonly List<GameObject> shown = new List<GameObject>();
+        int shownWork = -1, shownReady = -1;
+        static readonly string[] Verbs = { "Stämme spalten", "Lehm mit Stroh stampfen", "Schilf wenden" };
+        string verb;
+
+        public static StationView Create(Transform parent, string model, Vector3 pos, Station s)
+        {
+            var v = Art.Make(model, parent, pos).AddComponent<StationView>();
+            v.s = s;
+            v.verb = s.raw == Item.Log ? Verbs[0] : s.raw == Item.Clay ? Verbs[1] : Verbs[2];
+            var c = v.gameObject.AddComponent<BoxCollider>(); c.isTrigger = true; c.size = new Vector3(3.2f, 2.2f, 2.8f); c.center = new Vector3(0, 1, 0);
+            return v;
+        }
+
+        public string Prompt
+        {
+            get
+            {
+                var v = Game.I.V;
+                string state = s.data.working.Count > 0 ? "\n[" + Options.KeyName(Act.Help) + "] " + verb + " · " + Mathf.RoundToInt(Best() * 100) + " %" : "";
+                if (v.carry[(int)s.raw] > 0 && s.Free > 0) return Names.Of(s.raw) + " ablegen" + state;
+                if (s.data.ready > 0) return (v.Room > 0 ? Names.Of(s.product) + " nehmen (" + s.data.ready + ")" : Player.Full) + state;
+                return (s.data.working.Count > 0 ? Names.Of(s.product) + " in Arbeit" : "Hier wird " + Names.Of(s.raw) + " zu " + Names.Of(s.product)) + state;
+            }
+        }
+
+        float Best() { float b = 0; foreach (float w in s.data.working) b = Mathf.Max(b, w); return b; }
+
+        public void Use(float dt)
+        {
+            t -= dt;
+            if (t > 0) return;
+            var v = Game.I.V;
+            if (v.carry[(int)s.raw] > 0 && s.Put()) v.carry[(int)s.raw]--;
+            else if (v.Room > 0 && s.Take()) v.carry[(int)s.product]++;
+            else return;
+            t = 0.15f;
+            Sfx.Play("soft");
+        }
+
+        public void Help(float dt)
+        {
+            if (s.data.working.Count == 0) return;
+            s.Tick(dt * (Game.I.V.B.helpFactor - 1));
+            sound -= dt;
+            if (sound > 0) return;
+            sound = 0.45f;
+            Sfx.Play(s.raw == Item.Log ? "chop" : "soft", 0.7f); Pop.Play(gameObject);
+        }
+
+        void Update()
+        {
+            if (shownWork == s.data.working.Count && shownReady == s.data.ready) return;
+            shownWork = s.data.working.Count; shownReady = s.data.ready;
+            foreach (var g in shown) Destroy(g);
+            shown.Clear();
+            for (int i = 0; i < shownWork; i++) Show(s.raw, i, false);
+            for (int i = 0; i < shownReady; i++) Show(s.product, i, true);
+        }
+
+        void Show(Item item, int i, bool ready)
+        {
+            Vector3 p; var rot = Quaternion.identity;
+            if (s.raw == Item.Log) p = ready ? new Vector3(1.9f + (i % 4) * 0.2f, 0.1f + i / 4 * 0.18f, -0.4f) : new Vector3(-1.9f + (i % 4) * 0.24f, 0.12f + i / 4 * 0.22f, 0);
+            else if (s.raw == Item.Clay) p = ready ? new Vector3(-0.9f + (i % 4) * 0.55f, 0.22f + i / 4 * 0.3f, -1.75f) : Quaternion.Euler(0, i * 47, 0) * new Vector3(0, 0.25f, 0.35f + 0.06f * (i % 6));
+            else { p = new Vector3(-1.1f + (i % 8) * 0.3f, ready ? 1.4f : 0.85f, i / 8 * 0.25f); rot = Quaternion.Euler(80, 0, 0); }
+            shown.Add(Art.Make(Names.Model(item), transform, p, rot, Vector3.one));
+        }
+    }
+
+    /// <summary>A goat that strolls around its pasture.</summary>
+    public class Roamer : MonoBehaviour
+    {
+        Vector3 home, target; float radius, wait;
+        public static Roamer Create(Transform parent, Vector3 home, float radius)
+        {
+            var c = Random.insideUnitCircle * radius;
+            var r = Art.Make("goat", parent, home + new Vector3(c.x, 0, c.y), Random.Range(0, 360)).AddComponent<Roamer>();
+            r.home = home; r.radius = radius; r.target = r.transform.localPosition; r.wait = Random.Range(0, 6f);
+            return r;
+        }
+        void Update()
+        {
+            if ((wait -= Time.deltaTime) > 0) return;
+            var d = target - transform.localPosition;
+            if (d.magnitude < 0.1f) { var c = Random.insideUnitCircle * radius; target = home + new Vector3(c.x, 0, c.y); wait = Random.Range(2, 9f); if (Random.value < 0.2f) Sfx.At("goat", transform.position, 0.5f); return; }
+            transform.localPosition += d.normalized * Mathf.Min(0.7f * Time.deltaTime, d.magnitude);
+            transform.localRotation = Quaternion.Slerp(transform.localRotation, Quaternion.LookRotation(d), Time.deltaTime * 4);
+        }
+    }
+
+    /// <summary>German names and hand models of the goods.</summary>
+    public static class Names
+    {
+        static readonly string[] names = { "Stamm", "Pfosten", "Ruten", "Lehm", "Strohlehm", "Schilf", "Reetbündel" };
+        static readonly string[] models = { "i_log", "i_post", "i_rods", "i_clay", "i_daub", "i_reed", "i_thatch" };
+        public static string Of(Item i) => names[(int)i];
+        public static string Model(Item i) => models[(int)i];
+    }
+}
