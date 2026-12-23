@@ -55,7 +55,7 @@ namespace Villages
             }
             for (int i = 0; i < 6; i++) { float a = (212 + i * 5) * Mathf.Deg2Rad, r = R(33, 37); trees.Add(Tree.Create(transform, Art.Variant("tree2", i), new Vector3(r * Mathf.Cos(a), 0, 6 + r * Mathf.Sin(a)), R(0, 360), R(0.9f, 1.2f))); }   // Birken für das erste Lager
             for (int i = 0; i < 16; i++) AddGather(Art.Variant("hazel", i), Item.Rods, "Ruten schneiden", new Vector3(R(34, 42), 0, R(-13, 16)), R(0.9f, 1.3f), 0.8f);
-            for (int i = 0; i < 44; i++) AddGather("reeds", Item.Reed, "Schilf schneiden", new Vector3(-28 + i * 1.3f, -0.05f, R(-34.5f, -31.5f)), R(0.8f, 1.15f), 0.9f);
+            for (int i = 0; i < 44; i++) AddGather("reeds", Item.Reed, "Schilf schneiden", new Vector3(-28 + i * 1.3f, -0.3f, R(-34.5f, -31.5f)), R(0.8f, 1.15f), 0.9f);
             var tufts = new List<Vector4>();
             for (int i = 0; i < 700; i++) { float a = R(0, 6.28f), r = R(3, 62), x = r * Mathf.Cos(a), z = 6 + r * Mathf.Sin(a); if (z > -30) tufts.Add(new Vector4(x, z, R(0, 360), R(0.7f, 1.5f))); }
             for (int i = 0; i < 26; i++) { float x = R(-60, 60); Art.Make("rock", transform, new Vector3(x, 0, R(-32, -27)), R(0, 360), R(0.3f, 1.1f)); }
@@ -85,7 +85,7 @@ namespace Villages
             profile.Add<Vignette>(true).intensity.value = 0.2f;
             ao = profile.Add<ScreenSpaceAmbientOcclusionVolumeOverride>(true);
             ao.quality = ScreenSpaceAmbientOcclusionQuality.Custom;
-            ao.radius = 1; ao.intensity = 2.8f; ao.directLightingStrength = 0.25f; ao.falloffDistance = 60;
+            ao.radius = 1; ao.directLightingStrength = 0.25f; ao.falloffDistance = 60;
             var color = profile.Add<ColorAdjustments>(true); color.saturation.value = 8; color.contrast.value = 6;
         }
 
@@ -106,9 +106,13 @@ namespace Villages
             return l;
         }
 
+        const float GroundCell = 4.4f;
+        /// <summary>The ground under the shore for the water shader: z where it bends, height there, rise per metre before and after.</summary>
+        public static readonly Vector4 LakeBed = new Vector4(ShoreZ, -0.35f, 1.25f / GroundCell, 0.35f / GroundCell);
+
         void Ground()
         {
-            const int n = 90; const float cell = 4.4f;
+            const int n = 90; const float cell = GroundCell;
             var color = new int[n, n, 2];
             var verts = new List<Vector3>(); var tris = new List<int>();
             Vector3 P(int i, int k)
@@ -133,8 +137,7 @@ namespace Villages
             ground.gameObject.AddComponent<MeshCollider>().sharedMesh = walk;
             grounds = ground.sharedMaterials;
 
-            var lake = new Material(Art.Mat("water")); lake.SetFloat("_Displace", 2); lake.SetVector("_Waves", new Vector4(ShoreZ + 1, 12, 0.16f));
-            Surface(Facets("See", new Vector2(-211.2f, ShoreZ + 4 - 24 * 8.8f), 8.8f, 48, 24, (i, k) => true, z => z < ShoreZ - 4, (x, z) => -0.18f, new int[48, 24, 2], out _), lake).shadowCastingMode = ShadowCastingMode.Off;
+            Lake.Create(Surface(Facets("See", new Vector2(-211.2f, ShoreZ + 4 - 24 * 8.8f), 8.8f, 48, 24, (i, k) => true, z => z < ShoreZ - 4, (x, z) => Lake.Level, new int[48, 24, 2], out _), new Material[1]));
         }
 
         MeshRenderer Surface(Mesh mesh, params Material[] materials)
@@ -318,7 +321,8 @@ namespace Villages
                     var mesh = new Mesh { name = "Gras", indexFormat = IndexFormat.UInt32, subMeshCount = 2 };
                     mesh.SetVertices(c.verts); mesh.SetNormals(c.normals); mesh.SetUVs(0, c.uvs);
                     for (int i = 0; i < 2; i++) mesh.SetTriangles(c.tris[i], i);
-                    Surface(mesh, Art.Mat("leafLight_tuft"), Art.Mat("leaf_tuft")).transform.SetParent(grass[layer].transform, false);
+                    var tuft = Surface(mesh, Art.Mat("leafLight_tuft"), Art.Mat("leaf_tuft")).gameObject; tuft.layer = Lake.Tufts;
+                    tuft.transform.SetParent(grass[layer].transform, false);
                 }
                 tufts.Clear();
             }
@@ -359,7 +363,7 @@ namespace Villages
         /// <summary>Darker where things meet: 0 off, 1 half resolution, 2 full.</summary>
         public void Occlusion(int quality)
         {
-            ao.active = quality > 0;
+            ao.intensity = quality > 0 ? 2.8f : 0;   // not "active = false": then URP falls back to its own values, which are on
             ao.downsample = quality < 2;
             ao.sampleCount = quality < 2 ? ScreenSpaceAmbientOcclusionSampleCount.Medium : ScreenSpaceAmbientOcclusionSampleCount.High;
         }

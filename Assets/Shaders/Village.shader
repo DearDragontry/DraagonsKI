@@ -5,7 +5,7 @@ Shader "Villages/Village"
     {
         [MainColor] _BaseColor("Color", Color) = (1, 1, 1, 1)
         _Smoothness("Smoothness", Range(0, 1)) = 0.05
-        [Enum(None, 0, HeightMap, 1, Waves, 2)] _Displace("Displacement", Float) = 0
+        [Toggle] _Displace("Displacement by the height map", Float) = 0
         [NoScaleOffset] _HeightMap("Height map (metres)", 2D) = "black" {}
         _HeightArea("Height map: corner x, corner z, 1 / size", Vector) = (0, 0, 1, 0)
         [Toggle(_ALPHATEST_ON)] _AlphaClip("Cut-out", Float) = 0
@@ -17,7 +17,6 @@ Shader "Villages/Village"
         _PatternStrength("Pattern strength", Range(0, 1)) = 0.1
         [NoScaleOffset] _WornMap("Worn ground: red always, green from the second epoch on", 2D) = "black" {}
         _WornColor("Worn ground: colour, alpha 1 once the workplaces stand", Color) = (0, 0, 0, 0)
-        _Waves("Waves: calm up to z, fade length, height", Vector) = (0, 1, 0, 0)
     }
 
     SubShader

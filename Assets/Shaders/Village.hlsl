@@ -18,7 +18,6 @@
 CBUFFER_START(UnityPerMaterial)
 half4 _BaseColor;
 float4 _HeightArea;
-float4 _Waves;
 half _Smoothness;
 half _Displace;
 half _Sway;
@@ -65,20 +64,9 @@ struct Varyings
 };
 
 // ---------- Displacement ----------
-float WaveHeight(float2 p)
-{
-    float t = _Time.y;
-    float h = sin(dot(p, float2(0.10, 0.44)) + t * 0.9) * 0.45
-            + sin(dot(p, float2(-0.52, 0.58)) + t * 1.2) * 0.33
-            + sin(dot(p, float2(0.95, 0.70)) - t * 1.5) * 0.22;
-    return h * _Waves.z * smoothstep(0, 1, (_Waves.x - p.y) / _Waves.y);
-}
-
 float3 Displaced(float3 p)
 {
-    p.y += _Displace < 1.5
-        ? SAMPLE_TEXTURE2D_LOD(_HeightMap, sampler_LinearClamp, (p.xz - _HeightArea.xy) * _HeightArea.z, 0).r
-        : WaveHeight(p.xz);
+    p.y += SAMPLE_TEXTURE2D_LOD(_HeightMap, sampler_LinearClamp, (p.xz - _HeightArea.xy) * _HeightArea.z, 0).r;
     return p;
 }
 

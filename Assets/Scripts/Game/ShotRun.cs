@@ -65,6 +65,7 @@ namespace Villages
             yield return Shot("02_geruest", new Vector3(-3, 0.1f, -3), 215, -2, 0.42f);
             Finish(0);
             yield return Shot("03_lager_fertig", new Vector3(1, 0.1f, 6), 185, 3, 0.45f);
+            yield return Shot("98_see_lager_nacht", new Vector3(2, 1.1f, -47), 357, 4, 0.95f);
 
             // Bewohner müssen das Langhaus allein voranbringen
             v.Assign(0, 4); g.SyncVillagers();
@@ -82,6 +83,7 @@ namespace Villages
             yield return Shot("07_dorf_oben", new Vector3(-30, 27, -46), 32, 30, 0.42f);
             yield return Shot("08_abend", new Vector3(4, 0.1f, -9), 345, -2, 0.76f);
             yield return Shot("09_nacht", new Vector3(4, 0.1f, -9), 345, -2, 0.95f);
+            yield return Shot("12_am_wasser", new Vector3(-30.5f, 0.1f, -30.5f), 180, 42, 0.4f);   // mit Beil: es darf sich nicht spiegeln
             yield return Shot("30_boden", new Vector3(-2, 0.1f, -6), 200, 24, 0.29f);
             yield return Shot("33_wald", new Vector3(-36, 0.1f, 6), 285, 6, 0.3f);
             yield return Shot("31_seeufer", new Vector3(-20, 0.1f, -28.5f), 160, 8, 0.32f);
@@ -124,6 +126,13 @@ namespace Villages
             yield return Look("77_feuerschatten", new Vector3(3, 0, 6.5f), new Vector3(1, 0.6f, 1), 0.95f);
             foreach (var o in others) o.SetActive(true);
             man.enabled = true;
+            // der See: am Schilf entlang, vom Wasser zurück zum Dorf, steil hinunter und von oben
+            yield return Look("90_see_schilf", new Vector3(-13, 0, -30), new Vector3(16, -0.4f, -37), 0.36f);
+            foreach (var (name, time) in new[] { ("91_see_dorf", 0.4f), ("92_see_abend", 0.74f), ("93_see_nacht", 0.95f) }) yield return Shot(name, Lake, 352, 3, time);
+            yield return Shot("94_see_steil", new Vector3(-4, 1.1f, -41), 20, 68, 0.4f);
+            yield return Shot("95_see_oben", new Vector3(-34, 24, -86), 24, 22, 0.42f);
+            yield return Shot("97_see_feuer", new Vector3(3, 9, -58), 357, 14, 0.95f);
+            for (int i = 0; i < 3; i++) yield return Shot("96_schritt_" + "abc"[i], Lake + new Vector3(i * 0.6f, i * 0.3f, 0), 352 + i * 4, 3 + i * 2, 0.4f);
             var board = Board();
             yield return Shot("68_muster", new Vector3(0, 101.8f, -5.2f), 0, 7, 0.4f);
             Shader.SetGlobalFloat("_PatternDetail", -1); yield return Shot("69_muster_ohne", new Vector3(0, 101.8f, -5.2f), 0, 7, 0.4f); Options.Apply();
@@ -155,8 +164,13 @@ namespace Villages
                 g.player.enabled = false; g.player.Teleport(new Vector3(-30, 27, -46), 32); g.player.cam.transform.localRotation = Quaternion.Euler(30, 0, 0);
                 yield return Speed("von oben mit dem ganzen Wald, " + Options.Qualities[q]);
                 g.player.enabled = true;
-                yield return Look("4" + (q + 3) + "_nacht_" + Options.Qualities[q].ToLowerInvariant(), new Vector3(3, 0, 6.5f), new Vector3(1, 0.6f, 1), 0.95f);
+                yield return Shot("4" + (q + 3) + "_nacht_" + Options.Qualities[q].ToLowerInvariant(), new Vector3(3.5f, 1.6f, 6.5f), 208, 20, 0.95f);   // über den Köpfen
+                g.player.enabled = false;
                 yield return Speed("nachts am Feuer, " + Options.Qualities[q]);
+                yield return Shot("4" + (q + 6) + "_see_" + Options.Qualities[q].ToLowerInvariant(), Lake, 352, 3, 0.4f);
+                g.player.enabled = false; g.player.Teleport(Lake, 352);
+                yield return Speed("über den See, " + Options.Qualities[q]);
+                g.player.enabled = true;
             }
             report.AppendLine(SystemInfo.graphicsDeviceName + ", " + SystemInfo.graphicsDeviceType + ", " + Screen.width + "x" + Screen.height);
             File.WriteAllText(Path.Combine(dir, "bericht.txt"), report.ToString());
@@ -169,6 +183,8 @@ namespace Villages
             for (int i = 0; i < 600; i++) { yield return null; sum += Time.unscaledDeltaTime; }
             report.AppendLine("Bilder pro Sekunde " + where + ": " + Mathf.RoundToInt(600 / sum));
         }
+
+        static readonly Vector3 Lake = new Vector3(10, 1.1f, -68);   // draußen über dem Wasser
 
         static void Finish(int epoch)
         {
@@ -224,7 +240,7 @@ namespace Villages
             p.enabled = false;
             p.cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
             yield return new WaitForSeconds(0.3f);
-            bool bare = name[0] >= '3' && name[0] <= '8';   // Grafikansichten ohne Anzeige und Werkzeug
+            bool bare = name[0] >= '3' && name[0] <= '9';   // Grafikansichten ohne Anzeige und Werkzeug
             Bare(bare);
             yield return Snap(name);
             Bare(false);

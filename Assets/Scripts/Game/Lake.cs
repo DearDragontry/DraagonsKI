@@ -1,0 +1,88 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace Villages
+{
+    /// <summary>
+    /// The surface of the lake and the camera that sees the world mirrored in it. That camera stands under the water, as deep as the player's eye
+    /// is above it, and looks up upside down. So it is an ordinary camera: nothing has to be culled the other way round.
+    /// </summary>
+    [DefaultExecutionOrder(100)]   // after the title screen has moved the camera
+    public class Lake : MonoBehaviour
+    {
+        public const float Level = -0.18f;
+        /// <summary>Layers the mirror leaves out: the lake itself, tufts of grass, and what hangs on the player's camera.</summary>
+        public const int Water = 4, Tufts = 8, InHand = 9;
+
+        Camera mirror; Renderer surface; RenderTexture picture;
+        readonly Plane[] frustum = new Plane[6];
+
+        public static void Create(MeshRenderer surface)
+        {
+            surface.gameObject.layer = Water; surface.shadowCastingMode = ShadowCastingMode.Off;
+            var m = surface.sharedMaterial = new Material(Resources.Load<Material>("Water")) { name = "See" };
+            m.SetColor("_BaseColor", Art.Col("water") * 0.8f); m.SetColor("_ShoreColor", Color.Lerp(Art.Col("water"), Art.Col("linen"), 0.45f));
+            m.SetVector("_Waves", new Vector4(World.ShoreZ + 1, 12, 0.16f)); m.SetVector("_Bed", World.LakeBed);
+            surface.gameObject.AddComponent<Lake>().surface = surface;
+        }
+
+        void Awake()
+        {
+            var go = new GameObject("Spiegel") { layer = Water }; go.transform.SetParent(transform);
+            mirror = go.AddComponent<Camera>();
+            mirror.enabled = false; mirror.depth = -10; mirror.clearFlags = CameraClearFlags.SolidColor;
+            mirror.cullingMask = ~(1 << Water | 1 << Tufts | 1 << InHand);
+            var extra = mirror.GetUniversalAdditionalCameraData();
+            extra.renderPostProcessing = false; extra.renderShadows = false;
+            // its own volume, because without any URP would switch ambient occlusion on
+            extra.volumeLayerMask = 1 << Water;
+            var volume = go.AddComponent<Volume>(); volume.profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            volume.profile.Add<ScreenSpaceAmbientOcclusionVolumeOverride>(true).intensity = 0;
+        }
+
+        /// <summary>Follows the player's camera, after everything has moved it.</summary>
+        void LateUpdate()
+        {
+            var eye = Game.I.player.cam; var t = eye.transform; int quality = Options.I.quality;
+            GeometryUtility.CalculateFrustumPlanes(eye, frustum);
+            mirror.enabled = quality > 0 && t.position.y > Level && InView(surface.bounds);
+            var at = t.position; at.y = 2 * Level - at.y;
+            Shader.SetGlobalVector("_MirrorEye", new Vector4(at.x, at.y, at.z, mirror.enabled ? 1 : 0));
+            if (!mirror.enabled) return;
+
+            int share = quality > 1 ? 2 : 4, w = Mathf.Max(1, Screen.width / share), h = Mathf.Max(1, Screen.height / share);
+            if (picture == null || picture.width != w || picture.height != h)
+            {
+                Free();
+                picture = new RenderTexture(w, h, 24, RenderTextureFormat.DefaultHDR) { name = "Spiegelbild", antiAliasing = 2 };
+                mirror.targetTexture = picture;
+                Shader.SetGlobalTexture("_MirrorTexture", picture);
+            }
+            Vector3 ahead = Vector3.Reflect(t.forward, Vector3.up), up = -Vector3.Reflect(t.up, Vector3.up);
+            mirror.transform.SetPositionAndRotation(at, Quaternion.LookRotation(ahead, up));
+            mirror.backgroundColor = eye.backgroundColor;
+            mirror.nearClipPlane = eye.nearClipPlane; mirror.farClipPlane = eye.farClipPlane;
+            mirror.fieldOfView = Mathf.Min(eye.fieldOfView + 6, 120); mirror.aspect = eye.aspect;   // a little wider, the waves look past the edge
+            mirror.ResetProjectionMatrix();
+            var straight = mirror.projectionMatrix * mirror.worldToCameraMatrix;
+            Shader.SetGlobalMatrix("_MirrorView", straight);
+            mirror.cullingMatrix = straight;
+            // the near plane lies on the water, a little lower so that no gap opens under the waves
+            var toMirror = mirror.worldToCameraMatrix; var normal = toMirror.MultiplyVector(Vector3.up);
+            var point = toMirror.MultiplyPoint(new Vector3(0, Level - 0.1f, 0));
+            mirror.projectionMatrix = mirror.CalculateObliqueMatrix(new Vector4(normal.x, normal.y, normal.z, -Vector3.Dot(point, normal)));
+        }
+
+        /// <summary>Asks for strips of the lake: a box as large as the whole is never outside, not even behind the player's back.</summary>
+        bool InView(Bounds lake)
+        {
+            const int strips = 12; var size = lake.size; size.x /= strips;
+            for (int i = 0; i < strips; i++) if (GeometryUtility.TestPlanesAABB(frustum, new Bounds(new Vector3(lake.min.x + (i + 0.5f) * size.x, lake.center.y, lake.center.z), size))) return true;
+            return false;
+        }
+
+        void Free() { if (picture == null) return; mirror.targetTexture = null; picture.Release(); Destroy(picture); }
+        void OnDestroy() { if (mirror != null) Free(); }
+    }
+}

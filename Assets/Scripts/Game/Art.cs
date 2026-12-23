@@ -42,7 +42,7 @@ namespace Villages
             bool glow = name == "flame" || name == "ember";
             m = new Material(Resources.Load<Material>(glow ? "Glow" : "Lit")) { name = name, color = Col(color), enableInstancing = true };
             Surface(m, extra);
-            m.SetFloat("_Smoothness", name == "water" ? 0.75f : 0.05f);
+            m.SetFloat("_Smoothness", 0.05f);
             if (glow) m.SetColor("_EmissionColor", Col(name) * 2.5f);
             return mats[name] = m;
         }

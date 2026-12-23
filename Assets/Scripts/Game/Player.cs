@@ -30,6 +30,7 @@ namespace Villages
             Art.Make("axe", axe, Vector3.zero); hand = Art.Make("hand", axe, new Vector3(0, 0, 0), 0).transform;
             hand.localRotation = Quaternion.Euler(20, 0, 0);
             pile = new GameObject("Last").transform; pile.SetParent(cam.transform, false); pile.localPosition = new Vector3(-0.42f, -0.42f, 0.8f);
+            Unmirrored(axe);
         }
 
         /// <summary>Moves the player to a point; also used after fainting and to get unstuck.</summary>
@@ -149,7 +150,10 @@ namespace Villages
             for (int i = 0; i < V.carry.Length; i++)
                 for (int k = 0; k < V.carry[i] && n < 12; k++, n++)
                     Art.Make(Names.Model((Item)i), pile, new Vector3((n % 3) * 0.13f - 0.13f, n / 3 * 0.1f, 0), Quaternion.Euler(4, 62, 0), Vector3.one * 0.42f);
+            Unmirrored(pile);
         }
+
+        static void Unmirrored(Transform root) { foreach (var r in root.GetComponentsInChildren<Renderer>()) r.gameObject.layer = Lake.InHand; }
 
         void Freeze(float dt)
         {
