@@ -36,6 +36,15 @@ namespace Villages
                 urp = UniversalRenderPipelineAsset.Create(data);
                 AssetDatabase.CreateAsset(urp, pipe);
             }
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/Settings/Renderer.asset");
+            if (!renderer.rendererFeatures.Exists(f => f is ScreenSpaceAmbientOcclusion))
+            {
+                var ao = ScriptableObject.CreateInstance<ScreenSpaceAmbientOcclusion>(); ao.name = "ScreenSpaceAmbientOcclusion";   // its settings are in World
+                AssetDatabase.AddObjectToAsset(ao, renderer);
+                renderer.rendererFeatures.Add(ao);
+                EditorUtility.SetDirty(renderer);
+                AssetDatabase.SaveAssets();
+            }
             urp.shadowDistance = 85; urp.shadowCascadeCount = 4; urp.shadowDepthBias = 0.4f; urp.shadowNormalBias = 0;   // a normal bias shrinks the parts and lets light through the joints
             var shadows = new SerializedObject(urp);
             foreach (var name in new[] { "m_AdditionalLightShadowsSupported", "m_SoftShadowsSupported" }) shadows.FindProperty(name).boolValue = true;   // for the campfire

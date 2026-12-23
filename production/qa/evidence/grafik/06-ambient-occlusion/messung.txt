@@ -1,0 +1,20 @@
+﻿clay    mit 86,6 ohne 87,9 Abweichung -1,5 % Streuung 1,7 statt 0,3
+stone   mit 115,8 ohne 114,9 Abweichung 0,8 % Streuung 2,8 statt 0,4
+hide    mit 100,7 ohne 101,3 Abweichung -0,6 % Streuung 2,3 statt 0,4
+linen   mit 154,1 ohne 154,6 Abweichung -0,3 % Streuung 1,5 statt 0,1
+hair    mit 50,2 ohne 50,2 Abweichung 0,0 % Streuung 1,1 statt 0,4
+fur     mit 175,7 ohne 175,4 Abweichung 0,2 % Streuung 1,2 statt 0,2
+grass   mit 99,0 ohne 100,7 Abweichung -1,7 % Streuung 1,7 statt 0,2
+bark    mit 55,8 ohne 57,3 Abweichung -2,6 % Streuung 3,7 statt 0,0
+birch   mit 173,9 ohne 174,4 Abweichung -0,3 % Streuung 5,2 statt 0,2
+oak     mit 81,6 ohne 82,3 Abweichung -0,9 % Streuung 2,1 statt 0,2
+cut     mit 135,0 ohne 135,5 Abweichung -0,4 % Streuung 3,2 statt 1,4
+thatch  mit 126,3 ohne 126,9 Abweichung -0,5 % Streuung 2,8 statt 0,1
+reed    mit 104,1 ohne 104,4 Abweichung -0,3 % Streuung 6,1 statt 5,6
+daub    mit 111,5 ohne 112,5 Abweichung -0,9 % Streuung 2,1 statt 0,2
+wiese fern: mit Muster 4,93 / 10,95%  ohne 4,90 / 10,95%
+wiese mittel: mit Muster 5,85 / 16,14%  ohne 5,80 / 16,08%
+wiese nah: mit Muster 4,24 / 10,47%  ohne 3,89 / 10,40%
+dorf fern: mit Muster 9,12 / 21,96%  ohne 8,80 / 21,76%
+dorf mittel: mit Muster 9,05 / 22,30%  ohne 8,59 / 22,36%
+dorf nah: mit Muster 4,10 / 9,58%  ohne 3,39 / 9,04%

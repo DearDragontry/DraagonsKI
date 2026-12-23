@@ -16,6 +16,7 @@ namespace Villages
         public readonly List<Tree> trees = new List<Tree>();
         public readonly List<Gather> gathers = new List<Gather>();
         readonly List<GameObject>[] byEpoch = { new List<GameObject>(), new List<GameObject>(), new List<GameObject>(), new List<GameObject>() };
+        ScreenSpaceAmbientOcclusionVolumeOverride ao;
         Light sun, fireLight; Transform flame; Material[] grounds; Vector3[,] seen; Texture2D map;
         System.Random rnd;
 
@@ -82,6 +83,9 @@ namespace Villages
             var bloom = profile.Add<Bloom>(true); bloom.intensity.value = 0.35f; bloom.threshold.value = 1.1f;
             profile.Add<Tonemapping>(true).mode.value = TonemappingMode.Neutral;
             profile.Add<Vignette>(true).intensity.value = 0.2f;
+            ao = profile.Add<ScreenSpaceAmbientOcclusionVolumeOverride>(true);
+            ao.quality = ScreenSpaceAmbientOcclusionQuality.Custom;
+            ao.radius = 1; ao.intensity = 2.8f; ao.directLightingStrength = 0.25f; ao.falloffDistance = 60;
             var color = profile.Add<ColorAdjustments>(true); color.saturation.value = 8; color.contrast.value = 6;
         }
 
@@ -350,6 +354,14 @@ namespace Villages
             var earth = Art.Col("oak"); earth.a = epoch > 0 ? 1 : 0;
             foreach (var m in grounds) m.SetColor("_WornColor", earth);
             for (int e = 1; e < byEpoch.Length; e++) foreach (var go in byEpoch[e]) if (go.activeSelf != (epoch >= e)) go.SetActive(epoch >= e);
+        }
+
+        /// <summary>Darker where things meet: 0 off, 1 half resolution, 2 full.</summary>
+        public void Occlusion(int quality)
+        {
+            ao.active = quality > 0;
+            ao.downsample = quality < 2;
+            ao.sampleCount = quality < 2 ? ScreenSpaceAmbientOcclusionSampleCount.Medium : ScreenSpaceAmbientOcclusionSampleCount.High;
         }
 
         /// <summary>Sets sun, sky and fire for a time of day from 0 to 1, where 0.5 is noon.</summary>

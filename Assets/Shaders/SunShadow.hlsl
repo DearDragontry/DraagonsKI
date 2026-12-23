@@ -42,10 +42,10 @@ Spotlit InCascade(float3 p, int cascade, float3 n, float facing)
 }
 
 /// Sum of the distances to what stands in the way, and how many were found.
-float2 Search(Spotlit s, float2 dir)
+float2 Search(Spotlit s, float2 dir, float share)
 {
     float2 found = 0;
-    int count = (int)_SunShadow.x;
+    int count = (int)(_SunShadow.x * share);
     for (int i = 0; i < count; i++)
     {
         float r = SUN_REACH * i * i / (count * count);   // dense in the middle: a blade of grass close by hides behind a finger
@@ -57,10 +57,10 @@ float2 Search(Spotlit s, float2 dir)
     return found;
 }
 
-float Filter(Spotlit s, float2 dir, float radius)
+float Filter(Spotlit s, float2 dir, float radius, float share)
 {
     float light = 0;
-    int count = max(1, (int)_SunShadow.y);
+    int count = max(1, (int)(_SunShadow.y * share));
     for (int i = 0; i < count; i++)
     {
         float2 o = dir * sqrt((i + 0.5) / count) * max(radius, 1.3 * s.texel);
@@ -89,17 +89,18 @@ half SunShadow(float4 shadowCoord, float3 p, half4 shadowMask, half4 probes, boo
     uint2 xy = (uint2)shadowPixel & 1;
     float turn = 6.2832 * InterleavedGradientNoise(floor(shadowPixel * 0.5), 0) + 1.5708 * (xy.x + 2 * xy.y), light = facing > 0 ? 1 : 0;
     float2 dir = float2(cos(turn), sin(turn)), found = 0;
+    float share = cascade < 2 ? 1 : 0.5;   // half the samples from about 17 m on
     bool soft = _SunShadow.y > 0;
-    if (inside && soft) found = Search(s, dir);
+    if (inside && soft) found = Search(s, dir, share);
     found = BlockMean(found);
 
     float radius = soft ? clamp(found.x / max(found.y, 0.01) * _SunSize, 0.7 * pixel, SUN_REACH) : 0;
     if (inside && (found.y > 0.1 || !soft))
     {
-        light = Filter(s, dir, radius);
+        light = Filter(s, dir, radius, share);
         float4 spheres[4] = { _CascadeShadowSplitSpheres0, _CascadeShadowSplitSpheres1, _CascadeShadowSplitSpheres2, _CascadeShadowSplitSpheres3 };
         float next = saturate(length(p - spheres[cascade].xyz) / spheres[cascade].w * 8 - 7);   // fades over the last eighth
-        if (next > 0 && cascade < 3) light = lerp(light, Filter(InCascade(p, cascade + 1, shadowFacet, facing), dir, radius), next);
+        if (next > 0 && cascade < 3) light = lerp(light, Filter(InCascade(p, cascade + 1, shadowFacet, facing), dir, radius, share), next);
         light = lerp(light, 1, GetMainLightShadowFade(p));
     }
     return lerp(light, BlockMean(light).x, saturate(radius / pixel * 0.25 - 0.5));   // only wide half shadows, a sharp edge keeps every pixel

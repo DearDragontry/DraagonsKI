@@ -109,6 +109,17 @@ namespace Villages
             yield return Look("74_schilfufer", new Vector3(-11, 0, -29.3f), new Vector3(-13, 0, -33), 0.33f);
             yield return Look("75_weite", new Vector3(-2, 0, -17), new Vector3(3, 0.6f, 20), 0.29f);
             yield return Look("76_mondschatten", tree + new Vector3(-9, 0, -4), tree + new Vector3(-4, 0.8f, 2), 0.98f);
+            yield return Look("85_bewohner_nah", man2.position + new Vector3(1.1f, 0, -0.5f), man2.position + Vector3.up * 1.05f, 0.4f);
+            yield return Look("80_giebelecke", new Vector3(-11.6f, 0, -1.2f), new Vector3(-13.8f, 0.8f, 3), 0.4f);
+            yield return Look("81_pfostenfuss", new Vector3(-10.8f, 0, -1.6f), new Vector3(-12, 0.2f, 0.2f), 0.4f);
+            yield return Look("82_dach_nah", new Vector3(-8.6f, 0, 4.4f), new Vector3(-10.6f, 1.6f, 5.4f), 0.4f);
+            yield return Look("83_werkplatz", new Vector3(-8.2f, 0, -13.6f), new Vector3(-9.5f, 0.3f, -15.5f), 0.4f);
+            yield return Look("84_baumfuss", tree + new Vector3(1.6f, 0, 0.9f), tree + Vector3.up * 0.2f, 0.4f);
+            Shader.SetGlobalFloat("_ShowOcclusion", 1);
+            yield return Look("87_nur_verdeckung", new Vector3(3, 0, -14), new Vector3(0.6f, 1.4f, 0), 0.4f);
+            yield return Look("88_nur_verdeckung_haus", new Vector3(-10.5f, 0, -3), new Vector3(-12.8f, 1.5f, 0.3f), 0.4f);
+            yield return Look("89_nur_verdeckung_baum", tree + new Vector3(1.6f, 0, 0.9f), tree + Vector3.up * 0.2f, 0.4f);
+            Shader.SetGlobalFloat("_ShowOcclusion", 0);
             man2.position = new Vector3(1.6f, World.Height(1.6f, 1.3f), 1.3f);
             yield return Look("77_feuerschatten", new Vector3(3, 0, 6.5f), new Vector3(1, 0.6f, 1), 0.95f);
             foreach (var o in others) o.SetActive(true);
@@ -144,6 +155,8 @@ namespace Villages
                 g.player.enabled = false; g.player.Teleport(new Vector3(-30, 27, -46), 32); g.player.cam.transform.localRotation = Quaternion.Euler(30, 0, 0);
                 yield return Speed("von oben mit dem ganzen Wald, " + Options.Qualities[q]);
                 g.player.enabled = true;
+                yield return Look("4" + (q + 3) + "_nacht_" + Options.Qualities[q].ToLowerInvariant(), new Vector3(3, 0, 6.5f), new Vector3(1, 0.6f, 1), 0.95f);
+                yield return Speed("nachts am Feuer, " + Options.Qualities[q]);
             }
             report.AppendLine(SystemInfo.graphicsDeviceName + ", " + SystemInfo.graphicsDeviceType + ", " + Screen.width + "x" + Screen.height);
             File.WriteAllText(Path.Combine(dir, "bericht.txt"), report.ToString());
@@ -211,7 +224,7 @@ namespace Villages
             p.enabled = false;
             p.cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
             yield return new WaitForSeconds(0.3f);
-            bool bare = name[0] >= '3' && name[0] <= '7';   // Grafikansichten ohne Anzeige und Werkzeug
+            bool bare = name[0] >= '3' && name[0] <= '8';   // Grafikansichten ohne Anzeige und Werkzeug
             Bare(bare);
             yield return Snap(name);
             Bare(false);

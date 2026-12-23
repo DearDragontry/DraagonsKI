@@ -5,6 +5,7 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/SurfaceData.hlsl"
 #ifdef VILLAGE_FORWARD
 #include "SunShadow.hlsl"
+#include "Occlusion.hlsl"
 #endif
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/PackNormalsTexture.hlsl"
@@ -230,6 +231,8 @@ half3 Albedo(Varyings i)
     return color * (1 + _PatternStrength * (PatternOf(s, kind) + tint));
 }
 
+float _ShowOcclusion;   // 1 in the test pictures that show nothing else
+
 // Cards bring the normal of their crown or of the ground below, the same for both sides, so a plant is lit as one body.
 half4 LitFragment(Varyings i) : SV_Target
 {
@@ -271,6 +274,7 @@ half4 LitFragment(Varyings i) : SV_Target
     gi.positionSS = i.positionCS.xy;
     InitializeBakedGI(gi, input.bakedGI, input.shadowMask);
 
+    if (_ShowOcclusion > 0) return half4(CreateAmbientOcclusionFactor(input, surface, false).indirectAmbientOcclusion.xxx, alpha);
     // flags: specular setup, highlights, premultiply, clear coat, receive shadows, transparent, reflections
     half4 color = UniversalFragmentPBR(input, surface, false, true, false, false, true, false, true);
     return half4(BlendDistanceFog(color.rgb, i.positionCS), alpha);

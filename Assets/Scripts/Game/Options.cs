@@ -92,6 +92,7 @@ namespace Villages
             cam.fieldOfView = I.fov;
             cam.GetUniversalAdditionalCameraData().renderPostProcessing = I.quality > 0;
             Game.I.world.ShowGrass(I.quality);
+            Game.I.world.Occlusion(I.quality);
             Shader.SetGlobalFloat("_PatternDetail", I.quality);
             Shader.SetGlobalVector("_SunShadow", new Vector4(new[] { 0, 10, 24 }[I.quality], new[] { 0, 16, 40 }[I.quality], ShadowMap));
             // im Editor würde das die Projektdatei ändern
