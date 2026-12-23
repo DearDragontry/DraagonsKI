@@ -58,6 +58,9 @@ namespace Villages
             return go;
         }
 
+        /// <summary>One of the three grown shapes of a tree or bush.</summary>
+        public static string Variant(string model, int n) => model + new[] { "", "b", "c" }[n % 3];
+
         public static GameObject Make(string model, Transform parent, Vector3 pos, float yaw = 0, float scale = 1)
             => Make(model, parent, pos, Quaternion.Euler(0, yaw, 0), Vector3.one * scale);
     }

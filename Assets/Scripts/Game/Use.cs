@@ -15,13 +15,13 @@ namespace Villages
     public class Tree : MonoBehaviour, IUse
     {
         GameObject crown, stump; CapsuleCollider body;
-        int hits; bool landed; float swing, regrow, falling = -1; Vector3 fallAxis;
+        int hits; bool landed; float swing, regrow, falling = -1; Vector3 fallAxis; Quaternion upright;
 
         public static Tree Create(Transform parent, string model, Vector3 pos, float yaw, float scale)
         {
             var t = new GameObject("Baum").AddComponent<Tree>();
             t.transform.SetParent(parent, false); t.transform.localPosition = pos;
-            t.crown = Art.Make(model, t.transform, Vector3.zero, yaw, scale);
+            t.crown = Art.Make(model, t.transform, Vector3.zero, yaw, scale); t.upright = t.crown.transform.localRotation;
             t.stump = Art.Make("stump", t.transform, Vector3.zero, yaw); t.stump.SetActive(false);
             t.body = t.gameObject.AddComponent<CapsuleCollider>(); t.body.radius = 0.45f; t.body.height = 5; t.body.center = new Vector3(0, 2.4f, 0);
             t.enabled = false;
@@ -66,7 +66,7 @@ namespace Villages
             }
             regrow -= Time.deltaTime;
             if (regrow > 0) return;
-            crown.transform.localPosition = Vector3.zero; crown.transform.localRotation = Quaternion.identity;
+            crown.transform.localPosition = Vector3.zero; crown.transform.localRotation = upright;
             crown.SetActive(true); Pop.Play(crown); stump.SetActive(false); body.enabled = true; enabled = false;
         }
         static float Curve(float t) { t = Mathf.Clamp01(t); return t * t; }

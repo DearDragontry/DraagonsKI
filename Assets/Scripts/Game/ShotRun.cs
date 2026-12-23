@@ -44,8 +44,21 @@ namespace Villages
             }
             g.hud.Close();
             yield return Shot("01_start", new Vector3(0, 0.1f, 3.2f), 180, 5, 0.4f);
-            var tree = g.world.trees.OrderBy(t => Vector3.Distance(t.transform.position, new Vector3(-36, 0, 6))).First().transform.position;
+            var trunk = g.world.trees.OrderBy(t => Vector3.Distance(t.transform.position, new Vector3(-36, 0, 6))).First(); var tree = trunk.transform.position;
             yield return Shot("32_baum", tree + new Vector3(4.5f, 0.1f, 0), 270, -14, 0.4f);
+            yield return Shot("35_vor_dem_faellen", tree + new Vector3(8, 0.1f, 0), 270, -14, 0.4f);
+            g.player.enabled = false; g.player.cam.transform.localRotation = Quaternion.Euler(-14, 0, 0); Bare(true);
+            trunk.Fell(g.player.transform.forward);
+            yield return new WaitForSeconds(0.3f);
+            yield return Snap("36_faellt");
+            Time.timeScale = 20; yield return new WaitForSeconds(g.V.B.treeRegrowSeconds + 2); Time.timeScale = 1;
+            if (!trunk.Standing) { errors++; report.AppendLine("Baum ist nicht nachgewachsen"); }
+            g.SetTime(0.4f); yield return Snap("37_nachgewachsen");
+            Bare(false); g.player.enabled = true;
+            yield return Shot("39_am_stamm", tree + new Vector3(1.3f, 0.1f, 0.6f), 270, 0, 0.4f);
+            var show = Species();
+            yield return Shot("38_arten", new Vector3(0, 102, -13), 0, -6, 0.38f);
+            Destroy(show);
             var open = v.FindOpen(Item.Log, Vector3.zero, out int first);
             for (int i = 0; i < 6; i++) { var s = v.FindOpen(Item.Log, open.ToWorld(open.plan.slots[first].pos), out int k); v.Place(s, k); }
             yield return Shot("02_geruest", new Vector3(-3, 0.1f, -3), 215, -2, 0.42f);
@@ -83,13 +96,21 @@ namespace Villages
             {
                 Options.I.quality = q; Options.Apply(); QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
                 yield return Shot("4" + q + "_" + Options.Qualities[q].ToLowerInvariant(), new Vector3(-2, 0.1f, -14), 350, 4, 0.3f);
-                float sum = 0;
-                for (int i = 0; i < 600; i++) { yield return null; sum += Time.unscaledDeltaTime; }
-                report.AppendLine("Bilder pro Sekunde im fertigen Dorf, " + Options.Qualities[q] + ": " + Mathf.RoundToInt(600 / sum));
+                yield return Speed("im fertigen Dorf, " + Options.Qualities[q]);
+                g.player.enabled = false; g.player.Teleport(new Vector3(-30, 27, -46), 32); g.player.cam.transform.localRotation = Quaternion.Euler(30, 0, 0);
+                yield return Speed("von oben mit dem ganzen Wald, " + Options.Qualities[q]);
+                g.player.enabled = true;
             }
             report.AppendLine(SystemInfo.graphicsDeviceName + ", " + SystemInfo.graphicsDeviceType + ", " + Screen.width + "x" + Screen.height);
             File.WriteAllText(Path.Combine(dir, "bericht.txt"), report.ToString());
             Application.Quit(errors == 0 ? 0 : 1);
+        }
+
+        IEnumerator Speed(string where)
+        {
+            float sum = 0;
+            for (int i = 0; i < 600; i++) { yield return null; sum += Time.unscaledDeltaTime; }
+            report.AppendLine("Bilder pro Sekunde " + where + ": " + Mathf.RoundToInt(600 / sum));
         }
 
         static void Finish(int epoch)
@@ -98,6 +119,23 @@ namespace Villages
             foreach (var s in v.sites)
                 if (s.plan.epoch == epoch)
                     while (!s.Complete) for (int i = 0; i < s.done.Length; i++) v.Place(s, i);
+        }
+
+        static void Bare(bool on) { Game.I.hud.ShowPlay(!on); Game.I.player.ShowHands(!on); }
+
+        /// <summary>All shapes of the four tree species side by side on two steps high above the world.</summary>
+        static GameObject Species()
+        {
+            var root = new GameObject("Arten"); root.transform.position = new Vector3(0, 100, 0);
+            var kinds = new[] { "tree2", "hazel", "tree1", "pine" };
+            for (int i = 0; i < 12; i++) Art.Make(Art.Variant(kinds[i / 3], i), root.transform, new Vector3((i % 6 - 2.5f) * 4.6f, i / 6 * 6, i / 6 * 6));
+            for (int i = 0; i < 2; i++)
+            {
+                var step = GameObject.CreatePrimitive(PrimitiveType.Cube).transform; step.SetParent(root.transform, false);
+                step.localPosition = new Vector3(0, i * 6 - 10, i * 6 + 1); step.localScale = new Vector3(60, 20, 6);
+                step.GetComponent<Renderer>().sharedMaterial = Art.Mat("grass");
+            }
+            return root;
         }
 
         IEnumerator Shot(string name, Vector3 pos, float yaw, float pitch, float time)
@@ -111,9 +149,9 @@ namespace Villages
             p.cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
             yield return new WaitForSeconds(0.3f);
             bool bare = name[0] == '3' || name[0] == '4';   // Grafikansichten ohne Anzeige und Werkzeug
-            Game.I.hud.ShowPlay(!bare); p.ShowHands(!bare);
+            Bare(bare);
             yield return Snap(name);
-            Game.I.hud.ShowPlay(true); p.ShowHands(true);
+            Bare(false);
             p.enabled = true;
         }
 

@@ -177,34 +177,11 @@ def goods():
 
 
 def nature():
-    m = Model("tree1")
-    m.cone("oakDark", (0, 0, 0), 0.3, 0.18, 2.6, 7)
-    m.cone("oakDark", (0, 1.7, 0), 0.09, 0.05, 1.3, 5, (0, 0, 50)).cone("oakDark", (0, 1.9, 0), 0.09, 0.05, 1.2, 5, (0, 90, 45))
-    for p, s, c in (((0, 3.9, 0), 2.7, "leaf"), ((1.0, 3.2, 0.3), 1.7, "leafLight"), ((-1.1, 3.3, -0.2), 1.8, "leaf"), ((0.1, 3.1, -1.1), 1.6, "leafLight"), ((0.2, 4.9, 0.1), 1.6, "leafLight")):
-        m.ball(c, p, (s, s * 0.8, s), 1, 0.1)
-    m.done()
-    m = Model("tree2")
-    m.cone("white", (0, 0, 0), 0.16, 0.09, 3.6, 6)
-    for i in range(5):
-        m.box("black", (0.1 * math.cos(i * 2), 0.5 + i * 0.55, 0.1 * math.sin(i * 2)), (0.12, 0.05, 0.12))
-    for p, s in (((0, 3.4, 0), 1.6), ((0.35, 4.3, 0.1), 1.35), ((-0.25, 5.1, 0), 1.0)):
-        m.ball("leafLight", p, (s, s * 1.15, s), 1, 0.08)
-    m.done()
-    m = Model("pine")
-    m.cone("oakDark", (0, 0, 0), 0.2, 0.14, 1.2, 6)
-    for i in range(4):
-        m.cone("leaf", (0, 0.9 + i * 1.05, 0), 1.6 - i * 0.36, 0.1, 1.7, 7, (0, i * 23, 0), 0.05)
-    m.done()
     m = Model("stump")
     m.cone("oakDark", (0, 0, 0), 0.34, 0.24, 0.4, 7).cone("cut", (0, 0.4, 0), 0.22, 0.22, 0.02, 7)
     m.done()
-    m = Model("hazel")
-    for i in range(11):
-        m.cone("hide", (rnd.uniform(-.15, .15), 0, rnd.uniform(-.15, .15)), 0.03, 0.012, 2.3, 5, (rnd.uniform(4, 22), i * 33, 0))
-    for i in range(7):
-        a = i * 0.9
-        m.ball("leafLight" if i % 2 else "leaf", (0.65 * math.cos(a), 1.5 + (i % 3) * 0.35, 0.65 * math.sin(a)), (0.75, 0.6, 0.75), 1, 0.05)
-    m.done()
+    for _ in range(741):   # the first trees were drawn here; this keeps all other models as they are
+        rnd.random()
     m = Model("reeds")
     for i in range(26):
         x, z, h = rnd.uniform(-.7, .7), rnd.uniform(-.7, .7), rnd.uniform(1.5, 2.3)
@@ -235,6 +212,142 @@ def nature():
     m.cone("clay", (0, 0.02, 0), 2.1, 2.0, 0.05, 11)
     m.ball("clay", (0.3, 0.15, 0.2), (1.5, 0.8, 1.3), 1, 0.08)
     m.done()
+
+
+UP = Vector((0, 1, 0))
+VARIANTS = ("", "b", "c")   # World.cs picks one of them per tree
+
+# One rule per species. A branch of level n splits into smaller copies of itself: (place along the branch, angle to it in degrees, length ratio, radius ratio).
+# "sides", "bends" (pieces per branch) and "wild" (how crooked) go by level, "droop" pulls the direction down (below 0: up), "twist" turns the copies around the branch.
+OAK = dict(levels=4, length=2.95, radius=0.34, taper=0.72, sides=(7, 5, 4, 3, 3), bends=(3, 2, 2, 1, 1), wild=(5, 13, 16, 16, 16), twist=137, droop=(0, -0.12, -0.28, -0.22, -0.1),
+           copies=((1, 20, 0.74, 0.74), (0.97, 50, 0.62, 0.66), (0.84, 60, 0.58, 0.58)), bark=("oakDark",) * 5,
+           leaf=(1.05, 0.8, 1.05), colors=("leaf", "leaf", "leafLight"), height=5.5, clear=1.83)
+BIRCH = dict(levels=4, length=3.1, radius=0.17, taper=0.8, sides=(6, 5, 3, 3, 3), bends=(2, 2, 1, 1, 1), wild=(2, 4, 8, 10, 10), twist=180, droop=(0, 0, 0, 0.12, 0.4),
+             copies=((1, 6, 0.64, 0.8), (0.97, 36, 0.38, 0.5), (0.86, 42, 0.36, 0.45)), bark=("white", "white", "white", "oakDark", "oakDark"),
+             leaf=(0.78, 1.0, 0.78), colors=("leafLight", "leafLight", "leaf"), height=5.7, clear=1.85)
+HAZEL = dict(levels=3, length=1.0, radius=0.035, taper=0.75, sides=(4, 3, 3, 3), bends=(2, 1, 1, 1), wild=(5, 8, 10, 10), twist=120, droop=(0, 0, 0, 0.1),
+             copies=((1, 14, 0.72, 0.8), (0.9, 38, 0.66, 0.7)), bark=("hide",) * 4,
+             leaf=(0.56, 0.44, 0.56), colors=("leafLight", "leaf"), height=2.5, clear=0)
+
+
+def turned(d, angle, around):
+    """d tilted by an angle, the tilt direction turned around d; both in degrees."""
+    side = d.orthogonal().normalized()
+    side.rotate(Matrix.Rotation(math.radians(around), 3, d))
+    return (d * math.cos(math.radians(angle)) + side * math.sin(math.radians(angle))).normalized()
+
+
+class Fractal(Model):
+    """A model that grows by one rule used again on every branch. Its tips are where the foliage sits."""
+
+    def __init__(self, name, seed):
+        super().__init__(name)
+        self.rnd, self.tips = random.Random(seed), []
+
+    def tube(self, material, points, radii, sides):
+        """Tapering tube along points, open at the base, which always starts inside the parent."""
+        if material not in self.mats:
+            self.mats.append(material)
+        idx, rings = self.mats.index(material), []
+        for i, p in enumerate(points):
+            d = (points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]).normalized()
+            q = UP.rotation_difference(d)
+            rings.append([self.bm.verts.new(p + q @ Vector((math.cos(k * math.tau / sides), 0, math.sin(k * math.tau / sides))) * radii[i]) for k in range(sides)])
+        faces = [(a[k], b[k], b[(k + 1) % sides], a[(k + 1) % sides]) for a, b in zip(rings, rings[1:]) for k in range(sides)]
+        for f in faces + [rings[-1]]:
+            self.bm.faces.new(f).material_index = idx
+
+    def branch(self, s, pos, d, length, radius, level=0, turn=0.0):
+        r, n = self.rnd, s["bends"][level]
+        points, last = [pos], level == s["levels"]
+        for i in range(n):
+            d = turned(d, r.uniform(0.3, 1) * s["wild"][level], r.uniform(0, 360))
+            d = (d - UP * s["droop"][level]).normalized()
+            points.append(points[-1] + d * length / n)
+        end = radius * (0.35 if last else s["taper"])
+        if last and s.get("bough"):   # the last split is the needles themselves
+            self.needles("leafLight" if len(self.tips) % 5 == 0 else "leaf", pos.lerp(points[-1], 0.5), d, length * 0.62 + 0.07)
+            self.tips.append((points[-1], d))
+            return
+        self.tube(s["bark"][level], points, [radius + (end - radius) * i / n for i in range(n + 1)], s["sides"][level])
+        if last:
+            self.tips.append((points[-1], d))
+            return
+        for k, (at, angle, longer, thicker) in enumerate(s["copies"]):
+            x = at * n
+            i = min(int(x), n - 1)
+            start = points[i].lerp(points[i + 1], x - i) - d * radius * 0.35 * (at == 1)
+            self.branch(s, start, turned(d, angle * r.uniform(0.85, 1.15), turn + k * s["twist"] + r.uniform(-18, 18)),
+                        length * longer * r.uniform(0.88, 1.12), radius * thicker, level + 1, turn + 80)
+
+    def foliage(self, s):
+        """One faceted cluster around every tip."""
+        for i, (p, d) in enumerate(self.tips):
+            k = self.rnd.uniform(0.85, 1.2)
+            self.ball(s["colors"][i % len(s["colors"])], p, [x * k for x in s["leaf"]], 1, 0, (self.rnd.uniform(-20, 20), self.rnd.uniform(0, 360), self.rnd.uniform(-20, 20)))
+
+    def needles(self, material, p, d, size):
+        """A flat bough: eight faces, long in the direction of its twig."""
+        side = d.cross(UP).normalized() if abs(d.y) < 0.95 else Vector((1, 0, 0))
+        up = side.cross(d) * self.rnd.uniform(0.35, 0.5)
+        a, b = d * 1.15, side * 0.7
+        ring = [self.bm.verts.new(p + v * size * self.rnd.uniform(0.85, 1.15)) for v in (a, b, -a, -b)]
+        ends = [self.bm.verts.new(p + v * size) for v in (up, -up)]
+        if material not in self.mats:
+            self.mats.append(material)
+        for e in ends:
+            for k in range(4):
+                self.bm.faces.new((ring[k], ring[(k + 1) % 4], e)).material_index = self.mats.index(material)
+
+    def fit(self, height, clear):
+        """Scales the tree to its height and checks that no branch hangs at eye height beside the trunk."""
+        k = height / max(v.co.y for v in self.bm.verts)
+        for v in self.bm.verts:
+            v.co *= k
+        low = min((v.co.y for v in self.bm.verts if v.co.xz.length > 0.5), default=height)
+        faces = sum(len(f.verts) - 2 for f in self.bm.faces)
+        assert low >= clear and faces <= 3000, (self.name, low, faces)
+        print(self.name, "triangles", faces, "tips", len(self.tips), "lowest branch", round(low, 2))
+        return self.done()
+
+
+def pine(name, seed):
+    """Whorls: the top of a pine is a smaller pine. Every limb of a whorl splits twice more."""
+    m = Fractal(name, seed)
+    r = m.rnd
+    limb = dict(levels=2, taper=0.7, sides=(4, 3, 3), bends=(2, 1, 1), wild=(4, 6, 8), twist=180, droop=(0.08, 0.04, 0.03),
+                copies=((0.95, 6, 0.72, 0.75), (0.55, 46, 0.72, 0.6), (0.53, 46, 0.72, 0.6)), bark=("oakDark",) * 3, bough=True)
+
+    def top(base, length, radius, turn, level):
+        tip = base + turned(UP, r.uniform(0, 2), r.uniform(0, 360)) * length
+        m.tube("oakDark", [base, tip], [radius, radius * 0.78], 6 if level < 2 else 4)
+        if level == 6:
+            m.cone("leaf", tip - UP * 0.45, 0.2, 0, 0.75, 5)
+            return
+        n = (0, 6, 5, 5, 5, 4)[level]
+        if level:
+            for i in range(n):
+                m.branch(limb, base, turned(UP, r.uniform(76, 86), turn + i * 360 / n + r.uniform(-9, 9)), (0, 1.0, 0.84, 0.68, 0.51, 0.34)[level] * r.uniform(0.9, 1.1), radius * 0.45)
+        top(tip - UP * radius * 0.3, length * (0.22 if level == 0 else 0.93 if level < 5 else 0.55), radius * 0.8, turn + 31, level + 1)
+
+    top(Vector((0, 0, 0)), 3.2, 0.2, r.uniform(0, 360), 0)
+    return m.fit(5.75, 1.85)
+
+
+def trees():
+    for i, v in enumerate(VARIANTS):
+        for name, s, stems in (("tree1", OAK, 1), ("tree2", BIRCH, 1), ("hazel", HAZEL, 7)):
+            m = Fractal(name + v, 100 * i + len(name) + stems + s["levels"] * (name[-1] == "1"))
+            for k in range(stems):   # hazel splits at the root already
+                d = UP if stems == 1 else turned(UP, m.rnd.uniform(10, 32), k * 360 / stems + m.rnd.uniform(-15, 15))
+                m.branch(s, d * Vector((1, 0, 1)) * 0.2, d, s["length"], s["radius"], 0, m.rnd.uniform(0, 360))
+            m.foliage(s)
+            if name == "tree2":   # dark marks on the white bark
+                for k in range(5):
+                    a = m.rnd.uniform(0, 6.28)
+                    m.box("black", (0.12 * math.cos(a), 0.4 + k * 0.38, 0.12 * math.sin(a)), (0.1, 0.045, 0.1), (0, -math.degrees(a), 0))
+            m.fit(s["height"], s["clear"])
+        pine("pine" + v, 40 + i)
 
 
 def places():
@@ -315,7 +428,7 @@ def tools():
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for f in (post, plank, palisade, thatch, wattle, daub, goods, nature, places, creatures, tools):
+    for f in (post, plank, palisade, thatch, wattle, daub, goods, nature, trees, places, creatures, tools):
         f()
     os.makedirs(OUT, exist_ok=True)
     faces = 0

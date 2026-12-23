@@ -49,10 +49,10 @@ namespace Villages
             {
                 float a = R(0, Mathf.PI * 2), r = R(36, 76), x = r * Mathf.Cos(a), z = 6 + r * Mathf.Sin(a);
                 if (z < -22 || (x > 22 && z < 18 && r < 46) || Mathf.Abs(z - 6) < 3 && r < 42) continue;
-                trees.Add(Tree.Create(transform, kinds[rnd.Next(4)], new Vector3(x, Height(x, z), z), R(0, 360), R(0.9f, 1.45f)));
+                trees.Add(Tree.Create(transform, Art.Variant(kinds[rnd.Next(4)], i), new Vector3(x, Height(x, z), z), R(0, 360), R(0.9f, 1.45f)));
             }
-            for (int i = 0; i < 6; i++) { float a = (212 + i * 5) * Mathf.Deg2Rad, r = R(33, 37); trees.Add(Tree.Create(transform, "tree2", new Vector3(r * Mathf.Cos(a), 0, 6 + r * Mathf.Sin(a)), R(0, 360), R(0.9f, 1.2f))); }   // Birken für das erste Lager
-            for (int i = 0; i < 16; i++) AddGather("hazel", Item.Rods, "Ruten schneiden", new Vector3(R(34, 42), 0, R(-13, 16)), R(0.9f, 1.3f), 0.8f);
+            for (int i = 0; i < 6; i++) { float a = (212 + i * 5) * Mathf.Deg2Rad, r = R(33, 37); trees.Add(Tree.Create(transform, Art.Variant("tree2", i), new Vector3(r * Mathf.Cos(a), 0, 6 + r * Mathf.Sin(a)), R(0, 360), R(0.9f, 1.2f))); }   // Birken für das erste Lager
+            for (int i = 0; i < 16; i++) AddGather(Art.Variant("hazel", i), Item.Rods, "Ruten schneiden", new Vector3(R(34, 42), 0, R(-13, 16)), R(0.9f, 1.3f), 0.8f);
             for (int i = 0; i < 44; i++) AddGather("reeds", Item.Reed, "Schilf schneiden", new Vector3(-28 + i * 1.3f, -0.05f, R(-34.5f, -31.5f)), R(0.8f, 1.15f), 0.9f);
             var tufts = new List<Transform>();
             for (int i = 0; i < 700; i++) { float a = R(0, 6.28f), r = R(3, 62), x = r * Mathf.Cos(a), z = 6 + r * Mathf.Sin(a); if (z > -30) tufts.Add(Art.Make("tuft", transform, new Vector3(x, Height(x, z), z), R(0, 360), R(0.7f, 1.5f)).transform); }

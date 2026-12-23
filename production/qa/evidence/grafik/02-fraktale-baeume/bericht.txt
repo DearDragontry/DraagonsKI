@@ -1,0 +1,9 @@
+Bewohner setzten in 240 s Spielzeit: 20 Teile
+Teile 776/776, Bewohner 38, Muscheln 4035, Fehler 0
+Bilder pro Sekunde im fertigen Dorf, Hoch: 303
+Bilder pro Sekunde von oben mit dem ganzen Wald, Hoch: 282
+Bilder pro Sekunde im fertigen Dorf, Mittel: 319
+Bilder pro Sekunde von oben mit dem ganzen Wald, Mittel: 321
+Bilder pro Sekunde im fertigen Dorf, Niedrig: 363
+Bilder pro Sekunde von oben mit dem ganzen Wald, Niedrig: 340
+AMD Radeon RX 6600, Direct3D12, 1600x900

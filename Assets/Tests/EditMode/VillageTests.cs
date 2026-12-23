@@ -66,6 +66,20 @@ namespace Villages.Tests
             finally { UnityEngine.Object.DestroyImmediate(world.gameObject); }
         }
 
+        [Test] public void EveryTreeShapeKeepsItsHeightAndBudget()
+        {
+            foreach (var (model, height) in new[] { ("tree1", 5.5f), ("tree2", 5.7f), ("pine", 5.75f), ("hazel", 2.5f) })
+                for (int i = 0; i < 3; i++)
+                {
+                    var go = Art.Make(Art.Variant(model, i), null, Vector3.zero);
+                    var mesh = go.GetComponent<MeshFilter>().sharedMesh; int corners = 0;
+                    for (int s = 0; s < mesh.subMeshCount; s++) corners += (int)mesh.GetIndexCount(s);
+                    Assert.AreEqual(height, go.GetComponent<Renderer>().bounds.max.y, 0.02f, go.name);
+                    Assert.That(corners / 3, Is.InRange(1000, 3000), go.name);
+                    UnityEngine.Object.DestroyImmediate(go);
+                }
+        }
+
         [Test] public void PartsFollowBuildingOrder()
         {
             var v = New(); var hut = v.sites[0];
