@@ -42,7 +42,7 @@ namespace Villages
             for (int i = 0; i < QualitySettings.names.Length; i++) { QualitySettings.SetQualityLevel(i, false); QualitySettings.renderPipeline = urp; }
 
             var lit = Shader.Find("Universal Render Pipeline/Lit");
-            if (!File.Exists(Res + "Lit.mat")) AssetDatabase.CreateAsset(new Material(lit) { enableInstancing = true }, Res + "Lit.mat");
+            if (!File.Exists(Res + "Lit.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Village")) { enableInstancing = true }, Res + "Lit.mat");
             if (!File.Exists(Res + "Glow.mat")) { var m = new Material(lit); m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission; AssetDatabase.CreateAsset(m, Res + "Glow.mat"); }
             if (!File.Exists(Res + "Ghost.mat"))
             {

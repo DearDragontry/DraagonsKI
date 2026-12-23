@@ -10,12 +10,13 @@ namespace Villages
     {
         public const float ShoreZ = -33f, Border = 78f;
         public static readonly Vector3[] StationPos = { new Vector3(-9, 0, -16), new Vector3(15, 0, -6.5f), new Vector3(2, 0, -18) };
+        static readonly Vector3 ClayPos = new Vector3(15, 0, -13);
         static readonly string[] StationModels = { "s_split", "s_mix", "s_rack" };
 
         public readonly List<Tree> trees = new List<Tree>();
         public readonly List<Gather> gathers = new List<Gather>();
         readonly List<GameObject>[] byEpoch = { new List<GameObject>(), new List<GameObject>(), new List<GameObject>(), new List<GameObject>() };
-        Light sun, fireLight; Transform flame;
+        Light sun, fireLight; Transform flame; Material[] grounds;
         System.Random rnd;
 
         /// <summary>0 at noon, 1 at midnight.</summary>
@@ -53,18 +54,20 @@ namespace Villages
             for (int i = 0; i < 6; i++) { float a = (212 + i * 5) * Mathf.Deg2Rad, r = R(33, 37); trees.Add(Tree.Create(transform, "tree2", new Vector3(r * Mathf.Cos(a), 0, 6 + r * Mathf.Sin(a)), R(0, 360), R(0.9f, 1.2f))); }   // Birken für das erste Lager
             for (int i = 0; i < 16; i++) AddGather("hazel", Item.Rods, "Ruten schneiden", new Vector3(R(34, 42), 0, R(-13, 16)), R(0.9f, 1.3f), 0.8f);
             for (int i = 0; i < 44; i++) AddGather("reeds", Item.Reed, "Schilf schneiden", new Vector3(-28 + i * 1.3f, -0.05f, R(-34.5f, -31.5f)), R(0.8f, 1.15f), 0.9f);
-            for (int i = 0; i < 700; i++) { float a = R(0, 6.28f), r = R(3, 62), x = r * Mathf.Cos(a), z = 6 + r * Mathf.Sin(a); if (z > -30) Art.Make("tuft", transform, new Vector3(x, Height(x, z), z), R(0, 360), R(0.7f, 1.5f)); }
+            var tufts = new List<Transform>();
+            for (int i = 0; i < 700; i++) { float a = R(0, 6.28f), r = R(3, 62), x = r * Mathf.Cos(a), z = 6 + r * Mathf.Sin(a); if (z > -30) tufts.Add(Art.Make("tuft", transform, new Vector3(x, Height(x, z), z), R(0, 360), R(0.7f, 1.5f)).transform); }
             for (int i = 0; i < 26; i++) { float x = R(-60, 60); Art.Make("rock", transform, new Vector3(x, 0, R(-32, -27)), R(0, 360), R(0.3f, 1.1f)); }
             foreach (var h in new[] { new Vector3(-90, -3, 100), new Vector3(20, -3, 125), new Vector3(110, -3, 80), new Vector3(-130, -3, 30), new Vector3(140, -3, 0) }) Art.Make("hill", transform, h, R(-30, 30), 1.3f);
 
             // ab den ersten Bauern: Lehmgrube, Werkplätze, Ziegen, dann Getreide und Töpfe
-            byEpoch[1].Add(AddGather("claypit", Item.Clay, "Lehm stechen", new Vector3(15, 0, -13), 1, 2.3f).gameObject);
+            byEpoch[1].Add(AddGather("claypit", Item.Clay, "Lehm stechen", ClayPos, 1, 2.3f).gameObject);
             for (int i = 0; i < 3; i++) byEpoch[1].Add(StationView.Create(transform, StationModels[i], StationPos[i], village.stations[i]).gameObject);
             for (int i = 0; i < 5; i++) byEpoch[1].Add(Roamer.Create(transform, new Vector3(-15, 0, -13), 4.5f).gameObject);
             for (int i = 0; i < 42; i++) byEpoch[2].Add(Art.Make("wheat", transform, new Vector3(18 + i % 7, 0, 16 + i / 7), R(0, 360)));
             for (int i = 0; i < 7; i++) byEpoch[2].Add(Art.Make("pot", transform, new Vector3(7.4f + (i % 3) * 0.6f, 0, 2 + (i / 3) * 0.6f), R(0, 360), R(0.8f, 1.2f)));
             for (int i = 0; i < 4; i++) byEpoch[3].Add(Roamer.Create(transform, new Vector3(-6, 0, -19), 3f).gameObject);
             SetEpoch(0);
+            HeightMap(tufts);
 
             sun = new GameObject("Sonne").AddComponent<Light>();
             sun.type = LightType.Directional; sun.shadows = LightShadows.Soft; sun.transform.SetParent(transform);
@@ -98,7 +101,8 @@ namespace Villages
         void Ground()
         {
             const int n = 90; const float cell = 4.4f;
-            var verts = new List<Vector3>(); var tris = new[] { new List<int>(), new List<int>(), new List<int>() };
+            var color = new int[n, n, 2];
+            var verts = new List<Vector3>(); var tris = new List<int>();
             Vector3 P(int i, int k)
             {
                 float x = (i - n / 2) * cell, z = ShoreZ + (k - 2) * cell;
@@ -106,25 +110,133 @@ namespace Villages
             }
             for (int k = 0; k < n; k++)
                 for (int i = 0; i < n; i++)
-                    foreach (var tri in new[] { new[] { P(i, k), P(i, k + 1), P(i + 1, k + 1) }, new[] { P(i, k), P(i + 1, k + 1), P(i + 1, k) } })
+                    for (int half = 0; half < 2; half++)
                     {
-                        var list = tris[rnd.Next(3)];
-                        foreach (var v in tri) { list.Add(verts.Count); verts.Add(v); }
+                        color[i, k, half] = rnd.Next(3);
+                        foreach (var v in half == 0 ? new[] { P(i, k), P(i, k + 1), P(i + 1, k + 1) } : new[] { P(i, k), P(i + 1, k + 1), P(i + 1, k) }) { tris.Add(verts.Count); verts.Add(v); }
                     }
-            var mesh = new Mesh { name = "Boden", indexFormat = IndexFormat.UInt32, subMeshCount = 3 };
-            mesh.SetVertices(verts);
+            // gegangen wird auf dem groben Netz, gezeigt wird ein feines, dessen Ecken der Shader hebt
+            var walk = new Mesh { name = "Boden", indexFormat = IndexFormat.UInt32 };
+            walk.SetVertices(verts); walk.SetTriangles(tris, 0);
+            float left = -n / 2 * cell, front = ShoreZ - 2 * cell;
+            float Base(float x, float z) => z < ShoreZ + cell ? Mathf.Lerp(Mathf.Lerp(-1.6f, -0.35f, (z - ShoreZ) / cell + 1), 0, (z - ShoreZ) / cell) : Height(x, z);
+            var mesh = Facets("Boden", new Vector2(left, front), cell, n, n, (i, k) => i >= 26 && i < 64 && k < 29, z => z > ShoreZ + cell + 0.1f, Base, color);
+            var ground = Surface(mesh, System.Array.ConvertAll(new[] { "grass", "grass2", "grass3" }, m => new Material(Art.Mat(m))));
+            ground.gameObject.AddComponent<MeshCollider>().sharedMesh = walk;
+            grounds = ground.sharedMaterials;
+
+            var lake = new Material(Art.Mat("water")); lake.SetFloat("_Displace", 2); lake.SetVector("_Waves", new Vector4(ShoreZ + 1, 12, 0.16f));
+            Surface(Facets("See", new Vector2(-211.2f, ShoreZ + 4 - 24 * 8.8f), 8.8f, 48, 24, (i, k) => true, z => z < ShoreZ - 4, (x, z) => -0.18f, new int[48, 24, 2]), lake).shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        MeshRenderer Surface(Mesh mesh, params Material[] materials)
+        {
+            var go = new GameObject(mesh.name); go.transform.SetParent(transform);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = materials;
+            return r;
+        }
+
+        /// <summary>
+        /// Flat shaded grid for the shader's displacement: every corner also knows the two others of its triangle. Fine cells are split 4 x 4;
+        /// a coarse cell next to them takes over their edge points, so no cracks appear. Where shifted says so, corners leave the grid a little and the triangles look grown.
+        /// </summary>
+        static Mesh Facets(string name, Vector2 corner, float cell, int nx, int nz, System.Func<int, int, bool> fine, System.Func<float, bool> shifted, System.Func<float, float, float> height, int[,,] color)
+        {
+            const int sub = 4;
+            var shift = new System.Random(5); var p = new Vector3[nx * sub + 1, nz * sub + 1];
+            bool Fine(int i, int k) => i >= 0 && k >= 0 && i < nx && k < nz && fine(i, k);
+            for (int i = 0; i <= nx * sub; i++)
+                for (int k = 0; k <= nz * sub; k++)
+                {
+                    float x = corner.x + i * cell / sub, z = corner.y + k * cell / sub, sx = (float)shift.NextDouble() - 0.5f, sz = (float)shift.NextDouble() - 0.5f;
+                    if (Fine(i / sub, k / sub) && Fine((i - 1) / sub, (k - 1) / sub) && i > 0 && k > 0 && shifted(z)) { x += sx * 0.5f * cell / sub; z += sz * 0.5f * cell / sub; }
+                    p[i, k] = new Vector3(x, height(x, z), z);
+                }
+            var verts = new List<Vector3>(); var b = new List<Vector2>(); var c = new List<Vector2>(); var tris = new[] { new List<int>(), new List<int>(), new List<int>() };
+            void Tri(int list, params Vector3[] t)
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    Vector3 v = t[i], e = t[(i + 1) % 3] - v, f = t[(i + 2) % 3] - v;
+                    tris[list].Add(verts.Count); verts.Add(v); b.Add(new Vector2(e.x, e.z)); c.Add(new Vector2(f.x, f.z));
+                }
+            }
+            var ring = new List<Vector3>();
+            for (int k = 0; k < nz; k++)
+                for (int i = 0; i < nx; i++)
+                {
+                    int x = i * sub, z = k * sub, upper = color[i, k, 0], lower = color[i, k, 1];
+                    if (fine(i, k))
+                    {
+                        for (int v = z; v < z + sub; v++)
+                            for (int u = x; u < x + sub; u++)
+                            {
+                                Tri(v - z >= u - x ? upper : lower, p[u, v], p[u, v + 1], p[u + 1, v + 1]);
+                                Tri(v - z > u - x ? upper : lower, p[u, v], p[u + 1, v + 1], p[u + 1, v]);
+                            }
+                        continue;
+                    }
+                    ring.Clear();
+                    for (int s = 0, step = Fine(i - 1, k) ? 1 : sub; s < sub; s += step) ring.Add(p[x, z + s]);
+                    for (int s = 0, step = Fine(i, k + 1) ? 1 : sub; s < sub; s += step) ring.Add(p[x + s, z + sub]);
+                    int half = ring.Count;
+                    for (int s = 0, step = Fine(i + 1, k) ? 1 : sub; s < sub; s += step) ring.Add(p[x + sub, z + sub - s]);
+                    for (int s = 0, step = Fine(i, k - 1) ? 1 : sub; s < sub; s += step) ring.Add(p[x + sub - s, z]);
+                    if (ring.Count == 4) { Tri(upper, ring[0], ring[1], ring[2]); Tri(lower, ring[0], ring[2], ring[3]); }
+                    else for (int s = 0; s < ring.Count; s++) Tri(s < half ? upper : lower, (p[x, z] + p[x + sub, z + sub]) / 2, ring[s], ring[(s + 1) % ring.Count]);
+                }
+            var mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt32, subMeshCount = 3 };
+            mesh.SetVertices(verts); mesh.SetUVs(1, b); mesh.SetUVs(2, c);
             for (int i = 0; i < 3; i++) mesh.SetTriangles(tris[i], i);
             mesh.RecalculateNormals(); mesh.RecalculateBounds();
-            var go = new GameObject("Boden"); go.transform.SetParent(transform);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterials = new[] { Art.Mat("grass"), Art.Mat("grass2"), Art.Mat("grass3") };
-            go.AddComponent<MeshCollider>().sharedMesh = mesh;
-            var water = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            water.name = "See"; water.transform.SetParent(transform);
-            water.transform.SetPositionAndRotation(new Vector3(0, -0.18f, ShoreZ - 99), Quaternion.Euler(90, 0, 0));
-            water.transform.localScale = new Vector3(420, 206, 1);
-            water.GetComponent<Renderer>().sharedMaterial = Art.Mat("water");
-            Destroy(water.GetComponent<Collider>());
+            var box = mesh.bounds; box.Expand(1); mesh.bounds = box;   // Platz für die Verschiebung im Shader
+            return mesh;
+        }
+
+        /// <summary>How far the shader lifts the ground, in metres. Only what is seen: feet, colliders and parts stay on Height, so it is zero under everything that stands.</summary>
+        public static float Relief(float x, float z)
+        {
+            var p = new Vector3(x, 0, z);
+            float d = (p - Plans.PalisadeCenter).magnitude;
+            float amount = Mathf.Lerp(0.09f, 0.45f, Mathf.InverseLerp(42, 70, d) * Mathf.InverseLerp(-24, -14, z)) * Mathf.InverseLerp(98, 88, d);
+            float free = Mathf.Min(p.magnitude - 3.3f, Mathf.Abs(d - Plans.PalisadeRadius) - 1.2f);
+            foreach (var s in StationPos) free = Mathf.Min(free, (p - s).magnitude - 3);
+            free = Mathf.Min(free, (p - ClayPos).magnitude - 3.2f);
+            for (int i = 0; i < Plans.GateAngles.Length; i++)
+            {
+                var way = Plans.GatePoint(i) * 1.2f;
+                free = Mathf.Min(free, (p - way * Mathf.Clamp01(Vector3.Dot(p, way) / way.sqrMagnitude)).magnitude - 0.8f);
+            }
+            foreach (var plan in Buildings)
+            {
+                var l = Quaternion.Euler(0, -plan.yaw, 0) * (p - plan.pos);
+                free = Mathf.Min(free, new Vector2(Mathf.Max(0, Mathf.Abs(l.x) - plan.half.x), Mathf.Max(0, Mathf.Abs(l.z) - plan.half.y)).magnitude - 0.8f);
+            }
+            float bumps = 0.4f * Mathf.PerlinNoise(x * 0.21f + 90, z * 0.21f + 90) + 0.6f * Mathf.PerlinNoise(x * 0.63f + 40, z * 0.63f + 40);
+            return amount * Mathf.SmoothStep(0, 1, free / 1.6f) * Mathf.SmoothStep(0, 1, (bumps - 0.2f) / 0.6f);
+        }
+        static readonly List<Plan> Buildings = Plans.All().FindAll(p => p.half.x > 0);
+
+        /// <summary>Draws the height texture of the ground, flat around every trunk and bush, and sets the grass tufts on it.</summary>
+        void HeightMap(List<Transform> tufts)
+        {
+            const int n = 256; const float size = 200, texel = size / n; var corner = new Vector2(-size / 2, 6 - size / 2);
+            var h = new float[n * n];
+            for (int k = 0; k < n; k++) for (int i = 0; i < n; i++) h[k * n + i] = Relief(corner.x + (i + 0.5f) * texel, corner.y + (k + 0.5f) * texel);
+            void Flat(Vector3 at)
+            {
+                int ci = (int)((at.x - corner.x) / texel), ck = (int)((at.z - corner.y) / texel);
+                for (int k = Mathf.Max(0, ck - 4); k <= Mathf.Min(n - 1, ck + 4); k++)
+                    for (int i = Mathf.Max(0, ci - 4); i <= Mathf.Min(n - 1, ci + 4); i++)
+                        h[k * n + i] *= Mathf.SmoothStep(0, 1, (new Vector2(corner.x + (i + 0.5f) * texel - at.x, corner.y + (k + 0.5f) * texel - at.z).magnitude - 1.5f) / 1.5f);
+            }
+            foreach (var t in trees) Flat(t.transform.position);
+            foreach (var g in gathers) if (g.item != Item.Reed) Flat(g.transform.position);
+            var map = new Texture2D(n, n, TextureFormat.RFloat, false, true) { name = "Höhenkarte", wrapMode = TextureWrapMode.Clamp };
+            map.SetPixelData(h, 0); map.Apply(false);
+            foreach (var m in grounds) { m.SetFloat("_Displace", 1); m.SetTexture("_HeightMap", map); m.SetVector("_HeightArea", new Vector4(corner.x, corner.y, 1 / size)); }
+            foreach (var t in tufts) { var p = t.localPosition; p.y += map.GetPixelBilinear((p.x - corner.x) / size, (p.z - corner.y) / size).r; t.localPosition = p; }
         }
 
         public void SetEpoch(int epoch)

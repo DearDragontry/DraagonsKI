@@ -1,0 +1,5 @@
+Reviewed-Content-Hash: Assets/Shaders/Village.shader 84f479c1bdf65195532f9d463a86b9e60d7cafba
+Reviewed-Content-Hash: Assets/Shaders/Village.hlsl c22bef6648195f79fcfda4e2526fa02be8961fbf
+Reviewed-Content-Hash: Assets/Scripts/Game/World.cs 459e2bf37ed93b4134eedcd62767096467fc5a58
+Reviewed-Content-Hash: Assets/Scripts/Game/ShotRun.cs 3d93d4ff6aec75635172c172ec640bd4064271d6
+Reviewed-Content-Hash: Assets/Resources/Lit.mat c9a8864f23a282ef2769b2e2994b383691b9ed4e

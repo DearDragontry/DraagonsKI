@@ -26,6 +26,17 @@ namespace Villages.Tests
                     Assert.IsTrue(s.plan.slots.Exists(x => x.phase == phase), s.plan.id);
         }
 
+        [Test] public void GroundIsFlatUnderEverythingThatStands()
+        {
+            foreach (var s in New().sites)
+                foreach (var slot in s.plan.slots) { var p = s.ToWorld(slot.pos); if (slot.pos.y < 0.5f) Assert.AreEqual(0, World.Relief(p.x, p.z), 1e-5f, s.plan.id); }
+            foreach (var p in World.StationPos) Assert.AreEqual(0, World.Relief(p.x, p.z), 1e-5f);
+            for (int i = 0; i < Plans.GateAngles.Length; i++) for (float t = 0; t <= 1; t += 0.05f) { var p = Plans.GatePoint(i) * t; Assert.AreEqual(0, World.Relief(p.x, p.z), 1e-5f); }
+            float most = 0;
+            for (float x = -20; x <= 20; x++) for (float z = -18; z <= 30; z++) { float h = World.Relief(x, z); Assert.GreaterOrEqual(h, 0); most = Mathf.Max(most, h); }
+            Assert.That(most, Is.InRange(0.04f, 0.09f));
+        }
+
         [Test] public void PartsFollowBuildingOrder()
         {
             var v = New(); var hut = v.sites[0];
