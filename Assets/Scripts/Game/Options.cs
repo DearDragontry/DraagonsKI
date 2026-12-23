@@ -89,6 +89,7 @@ namespace Villages
             var cam = Game.I.player.cam;
             cam.fieldOfView = I.fov;
             cam.GetUniversalAdditionalCameraData().renderPostProcessing = I.quality > 0;
+            Game.I.world.ShowGrass(I.quality);
             // im Editor würde das die Projektdatei ändern
             if (Application.isEditor || !(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)) return;
             urp.shadowDistance = new[] { 30f, 55f, 85f }[I.quality];

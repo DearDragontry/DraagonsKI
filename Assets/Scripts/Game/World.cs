@@ -54,8 +54,8 @@ namespace Villages
             for (int i = 0; i < 6; i++) { float a = (212 + i * 5) * Mathf.Deg2Rad, r = R(33, 37); trees.Add(Tree.Create(transform, Art.Variant("tree2", i), new Vector3(r * Mathf.Cos(a), 0, 6 + r * Mathf.Sin(a)), R(0, 360), R(0.9f, 1.2f))); }   // Birken für das erste Lager
             for (int i = 0; i < 16; i++) AddGather(Art.Variant("hazel", i), Item.Rods, "Ruten schneiden", new Vector3(R(34, 42), 0, R(-13, 16)), R(0.9f, 1.3f), 0.8f);
             for (int i = 0; i < 44; i++) AddGather("reeds", Item.Reed, "Schilf schneiden", new Vector3(-28 + i * 1.3f, -0.05f, R(-34.5f, -31.5f)), R(0.8f, 1.15f), 0.9f);
-            var tufts = new List<Transform>();
-            for (int i = 0; i < 700; i++) { float a = R(0, 6.28f), r = R(3, 62), x = r * Mathf.Cos(a), z = 6 + r * Mathf.Sin(a); if (z > -30) tufts.Add(Art.Make("tuft", transform, new Vector3(x, Height(x, z), z), R(0, 360), R(0.7f, 1.5f)).transform); }
+            var tufts = new List<Vector4>();
+            for (int i = 0; i < 700; i++) { float a = R(0, 6.28f), r = R(3, 62), x = r * Mathf.Cos(a), z = 6 + r * Mathf.Sin(a); if (z > -30) tufts.Add(new Vector4(x, z, R(0, 360), R(0.7f, 1.5f))); }
             for (int i = 0; i < 26; i++) { float x = R(-60, 60); Art.Make("rock", transform, new Vector3(x, 0, R(-32, -27)), R(0, 360), R(0.3f, 1.1f)); }
             foreach (var h in new[] { new Vector3(-90, -3, 100), new Vector3(20, -3, 125), new Vector3(110, -3, 80), new Vector3(-130, -3, 30), new Vector3(140, -3, 0) }) Art.Make("hill", transform, h, R(-30, 30), 1.3f);
 
@@ -68,7 +68,7 @@ namespace Villages
             for (int i = 0; i < 4; i++) byEpoch[3].Add(Roamer.Create(transform, new Vector3(-6, 0, -19), 3f).gameObject);
             SetEpoch(0);
             HeightMap();
-            foreach (var t in tufts) OnGround(t);
+            Grass(tufts);
             foreach (var go in byEpoch[2]) OnGround(go.transform);
 
             sun = new GameObject("Sonne").AddComponent<Light>();
@@ -202,6 +202,14 @@ namespace Villages
             var p = new Vector3(x, 0, z);
             float d = (p - Plans.PalisadeCenter).magnitude;
             float amount = Mathf.Lerp(0.15f, 0.8f, Mathf.InverseLerp(42, 70, d) * Mathf.InverseLerp(-24, -14, z)) * Mathf.InverseLerp(98, 88, d);
+            float bumps = 0.55f * Mathf.PerlinNoise(x * 0.21f + 90, z * 0.21f + 90) + 0.45f * Mathf.PerlinNoise(x * 0.63f + 40, z * 0.63f + 40);
+            return amount * Mathf.SmoothStep(0, 1, Free(p) / 1.6f) * Mathf.SmoothStep(0, 1, (bumps - 0.25f) / 0.45f);
+        }
+
+        /// <summary>Distance to the nearest place that has to stay flat and bare: fire, palisade, workplaces, gate paths and buildings. Negative inside.</summary>
+        public static float Free(Vector3 p)
+        {
+            float d = (p - Plans.PalisadeCenter).magnitude;
             float free = Mathf.Min(p.magnitude - 3.3f, Mathf.Abs(d - Plans.PalisadeRadius) - 1.2f);
             foreach (var s in StationPos) free = Mathf.Min(free, (p - s).magnitude - 3);
             free = Mathf.Min(free, (p - ClayPos).magnitude - 3.2f);
@@ -215,8 +223,7 @@ namespace Villages
                 var l = Quaternion.Euler(0, -plan.yaw, 0) * (p - plan.pos);
                 free = Mathf.Min(free, new Vector2(Mathf.Max(0, Mathf.Abs(l.x) - plan.half.x), Mathf.Max(0, Mathf.Abs(l.z) - plan.half.y)).magnitude - 0.8f);
             }
-            float bumps = 0.55f * Mathf.PerlinNoise(x * 0.21f + 90, z * 0.21f + 90) + 0.45f * Mathf.PerlinNoise(x * 0.63f + 40, z * 0.63f + 40);
-            return amount * Mathf.SmoothStep(0, 1, free / 1.6f) * Mathf.SmoothStep(0, 1, (bumps - 0.25f) / 0.45f);
+            return free;
         }
         static readonly List<Plan> Buildings = Plans.All().FindAll(p => p.half.x > 0);
 
@@ -240,6 +247,54 @@ namespace Villages
             foreach (var m in grounds) { m.SetFloat("_Displace", 1); m.SetTexture("_HeightMap", map); m.SetVector("_HeightArea", new Vector4(corner.x, corner.y, 1 / size)); }
             for (int i = 0; i < seen.GetLength(0); i++) for (int k = 0; k < seen.GetLength(1); k++) seen[i, k].y += map.GetPixelBilinear((seen[i, k].x - corner.x) / size, (seen[i, k].z - corner.y) / size).r;
         }
+
+        readonly GameObject[] grass = new GameObject[3];
+        /// <summary>Tufts in the three layers of grass. Low quality shows the first, high quality all.</summary>
+        static readonly int[] GrassCount = { 5000, 11000, 26000 };
+        public void ShowGrass(int quality) { for (int i = 0; i < grass.Length; i++) grass[i].SetActive(i <= quality); }
+
+        /// <summary>Plants the meadow: every tuft is two crossed cut-out cards, merged into one mesh per 24 m square and layer.</summary>
+        void Grass(List<Vector4> tufts)
+        {
+            var own = new System.Random(23); float N() => (float)own.NextDouble();
+            for (int layer = 0; layer < grass.Length; layer++)
+            {
+                grass[layer] = new GameObject("Gras " + layer); grass[layer].transform.SetParent(transform, false);
+                for (int i = 0; i < GrassCount[layer]; i++)
+                {
+                    float a = N() * Mathf.PI * 2, r = 74 * Mathf.Sqrt(N()), x = r * Mathf.Cos(a), z = 6 + r * Mathf.Sin(a), yaw = N() * 360, size = 0.6f + 0.6f * N();
+                    // in Flecken, nicht gleichmäßig gestreut
+                    if (N() < 1.7f * Mathf.PerlinNoise(x * 0.16f + 20, z * 0.16f + 70) - 0.25f) tufts.Add(new Vector4(x, z, yaw, size));
+                }
+                var chunks = new Dictionary<Vector2Int, GrassChunk>();
+                foreach (var t in tufts)
+                {
+                    if (t.y < -29.5f || Free(new Vector3(t.x, 0, t.y)) < 0.2f) continue;
+                    var key = new Vector2Int(Mathf.FloorToInt(t.x / 24), Mathf.FloorToInt(t.y / 24));
+                    if (!chunks.TryGetValue(key, out var c)) chunks[key] = c = new GrassChunk();
+                    for (int card = 0; card < 2; card++)
+                    {
+                        var side = Quaternion.Euler(0, t.z + card * 80, 0) * Vector3.right * 0.32f * t.w; int n = c.verts.Count;
+                        for (int k = 0; k < 4; k++)
+                        {
+                            float x = t.x + (k == 0 || k == 3 ? -side.x : side.x), z = t.y + (k == 0 || k == 3 ? -side.z : side.z);
+                            c.verts.Add(new Vector3(x, Seen(x, z) - 0.02f + (k > 1 ? 0.36f * t.w : 0), z)); c.normals.Add(Vector3.up);
+                        }
+                        c.uvs.AddRange(new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up });
+                        c.tris[own.Next(3) == 0 ? 1 : 0].AddRange(new[] { n, n + 2, n + 1, n, n + 3, n + 2 });
+                    }
+                }
+                foreach (var c in chunks.Values)
+                {
+                    var mesh = new Mesh { name = "Gras", indexFormat = IndexFormat.UInt32, subMeshCount = 2 };
+                    mesh.SetVertices(c.verts); mesh.SetNormals(c.normals); mesh.SetUVs(0, c.uvs);
+                    for (int i = 0; i < 2; i++) mesh.SetTriangles(c.tris[i], i);
+                    Surface(mesh, Art.Mat("leafLight_tuft"), Art.Mat("leaf_tuft")).transform.SetParent(grass[layer].transform, false);
+                }
+                tufts.Clear();
+            }
+        }
+        class GrassChunk { public readonly List<Vector3> verts = new List<Vector3>(), normals = new List<Vector3>(); public readonly List<Vector2> uvs = new List<Vector2>(); public readonly List<int>[] tris = { new List<int>(), new List<int>() }; }
 
         /// <summary>Height of the ground the player sees, in the triangle under the point. Right up to the end of the fine grid, which is beyond the border.</summary>
         public float Seen(float x, float z)

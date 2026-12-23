@@ -16,14 +16,18 @@ float4 _HeightArea;
 float4 _Waves;
 half _Smoothness;
 half _Displace;
+half _Sway;
 CBUFFER_END
 
 TEXTURE2D(_HeightMap);
+TEXTURE2D(_MaskMap);
+SAMPLER(sampler_MaskMap);
 
 struct Attributes
 {
     float4 positionOS : POSITION;
     float3 normalOS : NORMAL;
+    float2 uv : TEXCOORD0;   // only on cut-out cards: v is 0 at the root and 1 at the free end
     float2 toB : TEXCOORD1;   // xz from this corner to the two others of its triangle, only on displaced meshes
     float2 toC : TEXCOORD2;
     UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -39,6 +43,9 @@ struct Varyings
 #endif
 #if USE_VERTEX_SH_INTERPOLATOR
     half3 vertexSH : TEXCOORD3;
+#endif
+#ifdef _ALPHATEST_ON
+    float2 uv : TEXCOORD4;
 #endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
@@ -72,6 +79,25 @@ void Displace(Attributes v, inout float3 p, inout float3 n)
     n *= n.y < 0 ? -1 : 1;
 }
 
+// Wind: the free end of a card swings, its root stays where it grows.
+float3 Swayed(float3 p, float free)
+{
+    float gust = sin(dot(p, float3(0.35, 0.2, 0.28)) + _Time.y * 1.3) + 0.5 * sin(dot(p, float3(1.1, 1.7, -0.9)) + _Time.y * 2.9);
+    p.xz += float2(0.8, 0.6) * gust * _Sway * free;
+    return p;
+}
+
+// ---------- Cut-out ----------
+// Drops what lies outside the shape. With MSAA the edge becomes a share of the samples, so it stays smooth.
+half Cut(Varyings i)
+{
+#ifdef _ALPHATEST_ON
+    return OutputAlpha(AlphaClip(SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv).r, 0.5), false);   // 1 without MSAA, else the card would be dithered
+#else
+    return 1;
+#endif
+}
+
 Varyings Common(Attributes v)
 {
     Varyings o = (Varyings)0;
@@ -80,6 +106,10 @@ Varyings Common(Attributes v)
     o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
     o.normalWS = TransformObjectToWorldNormal(v.normalOS);
     Displace(v, o.positionWS, o.normalWS);
+#ifdef _ALPHATEST_ON
+    o.uv = v.uv;
+    o.positionWS = Swayed(o.positionWS, v.uv.y);
+#endif
     return o;
 }
 
@@ -91,9 +121,19 @@ Varyings DepthVertex(Attributes v)
     return o;
 }
 
-half DepthFragment(Varyings i) : SV_Target { return i.positionCS.z; }
+half DepthFragment(Varyings i) : SV_Target
+{
+    Cut(i);
+    return i.positionCS.z;
+}
 
-half4 DepthNormalsFragment(Varyings i) : SV_Target { return half4(PackNormalWSToTexture(normalize(i.normalWS)), 0); }
+half4 DepthNormalsFragment(Varyings i) : SV_Target
+{
+    Cut(i);
+    float3 n = normalize(i.normalWS);
+    n *= dot(n, GetWorldSpaceNormalizeViewDir(i.positionWS)) < 0 ? -1 : 1;   // cards are seen from both sides
+    return half4(PackNormalWSToTexture(n), 0);
+}
 
 #ifdef VILLAGE_SHADOW
 float3 _LightDirection, _LightPosition;   // set by ShadowUtils.SetupShadowCasterConstantBuffer
@@ -126,9 +166,11 @@ Varyings LitVertex(Attributes v)
     return o;
 }
 
+// Cards bring the normal of their crown or of the ground below, the same for both sides, so a plant is lit as one body.
 half4 LitFragment(Varyings i) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(i);
+    half alpha = Cut(i);
 
     SurfaceData surface = (SurfaceData)0;
     surface.albedo = _BaseColor.rgb;
@@ -161,7 +203,7 @@ half4 LitFragment(Varyings i) : SV_Target
 
     // flags: specular setup, highlights, premultiply, clear coat, receive shadows, transparent, reflections
     half4 color = UniversalFragmentPBR(input, surface, false, true, false, false, true, false, true);
-    return half4(BlendDistanceFog(color.rgb, i.positionCS), 1);
+    return half4(BlendDistanceFog(color.rgb, i.positionCS), alpha);
 }
 #endif
 

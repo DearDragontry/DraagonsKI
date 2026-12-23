@@ -43,6 +43,12 @@ namespace Villages
 
             var lit = Shader.Find("Universal Render Pipeline/Lit");
             if (!File.Exists(Res + "Lit.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Village")) { enableInstancing = true }, Res + "Lit.mat");
+            if (!File.Exists(Res + "Leaf.mat"))
+            {
+                var m = new Material(Shader.Find("Villages/Village")) { enableInstancing = true, renderQueue = (int)RenderQueue.AlphaTest };
+                m.SetFloat("_Smoothness", 0.05f); m.SetFloat("_AlphaClip", 1); m.EnableKeyword("_ALPHATEST_ON"); m.SetFloat("_Cull", 0); m.SetFloat("_AlphaToMask", 1); m.SetOverrideTag("RenderType", "TransparentCutout");
+                AssetDatabase.CreateAsset(m, Res + "Leaf.mat");
+            }
             if (!File.Exists(Res + "Glow.mat")) { var m = new Material(lit); m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission; AssetDatabase.CreateAsset(m, Res + "Glow.mat"); }
             if (!File.Exists(Res + "Ghost.mat"))
             {

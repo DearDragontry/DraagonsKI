@@ -66,6 +66,41 @@ namespace Villages.Tests
             finally { UnityEngine.Object.DestroyImmediate(world.gameObject); }
         }
 
+        [Test] public void MasksKeepTheirAreaInTheDistance()
+        {
+            foreach (string name in new[] { "broad", "needle", "tuft", "wheat", "reed" })
+            {
+                var mask = Masks.Get(name); float first = 0;
+                for (int level = 0; level < Masks.Levels; level++)
+                {
+                    float share = Masks.Share(Array.ConvertAll(mask.GetPixels(level), c => c.r), 0.5f);
+                    if (level == 0) { first = share; Assert.That(share, Is.InRange(0.15f, 0.75f), name); }
+                    Assert.AreEqual(first, share, 0.08f, name + " " + level);
+                }
+            }
+        }
+
+        [Test] public void GrassKeepsOffBareGround()
+        {
+            var world = new GameObject().AddComponent<World>();
+            try
+            {
+                world.Build(New()); int tufts = 0, chunks = 0;
+                foreach (var f in world.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (f.sharedMesh.name != "Gras") continue;
+                    var v = f.sharedMesh.vertices; tufts += v.Length / 8; chunks++;
+                    for (int i = 0; i < v.Length; i += 4)
+                    {
+                        var p = (v[i] + v[i + 1]) / 2; p.y = 0;
+                        Assert.Greater(p.z, World.ShoreZ + 3); Assert.Greater(World.Free(p), 0.19f, p.ToString());
+                    }
+                }
+                Assert.That(tufts, Is.InRange(12000, 40000)); Assert.Less(chunks, 200);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(world.gameObject); }
+        }
+
         [Test] public void EveryTreeShapeKeepsItsHeightAndBudget()
         {
             foreach (var (model, height) in new[] { ("tree1", 5.5f), ("tree2", 5.7f), ("pine", 5.75f), ("hazel", 2.5f) })

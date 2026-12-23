@@ -8,20 +8,28 @@ Shader "Villages/Village"
         [Enum(None, 0, HeightMap, 1, Waves, 2)] _Displace("Displacement", Float) = 0
         [NoScaleOffset] _HeightMap("Height map (metres)", 2D) = "black" {}
         _HeightArea("Height map: corner x, corner z, 1 / size", Vector) = (0, 0, 1, 0)
+        [Toggle(_ALPHATEST_ON)] _AlphaClip("Cut-out", Float) = 0
+        [NoScaleOffset] _MaskMap("Cut-out: distance to the edge", 2D) = "white" {}
+        _Sway("Wind sway at the top (metres)", Float) = 0
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull", Float) = 2
+        [Toggle] _AlphaToMask("Alpha to coverage", Float) = 0
         _Waves("Waves: calm up to z, fade length, height", Vector) = (0, 1, 0, 0)
     }
 
     SubShader
     {
         Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "UniversalMaterialType" = "Lit" "IgnoreProjector" = "True" }
+        Cull [_Cull]
 
         Pass
         {
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
+            AlphaToMask [_AlphaToMask]
 
             HLSLPROGRAM
             #pragma target 3.5
+            #pragma shader_feature_local _ALPHATEST_ON
             #pragma vertex LitVertex
             #pragma fragment LitFragment
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
@@ -49,6 +57,7 @@ Shader "Villages/Village"
 
             HLSLPROGRAM
             #pragma target 3.5
+            #pragma shader_feature_local _ALPHATEST_ON
             #pragma vertex ShadowVertex
             #pragma fragment DepthFragment
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
@@ -66,6 +75,7 @@ Shader "Villages/Village"
 
             HLSLPROGRAM
             #pragma target 3.5
+            #pragma shader_feature_local _ALPHATEST_ON
             #pragma vertex DepthVertex
             #pragma fragment DepthFragment
             #pragma multi_compile_instancing
@@ -80,6 +90,7 @@ Shader "Villages/Village"
 
             HLSLPROGRAM
             #pragma target 3.5
+            #pragma shader_feature_local _ALPHATEST_ON
             #pragma vertex DepthVertex
             #pragma fragment DepthNormalsFragment
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT

@@ -56,6 +56,7 @@ namespace Villages
             g.SetTime(0.4f); yield return Snap("37_nachgewachsen");
             Bare(false); g.player.enabled = true;
             yield return Shot("39_am_stamm", tree + new Vector3(1.3f, 0.1f, 0.6f), 270, 0, 0.4f);
+            yield return Shot("50_krone", tree + new Vector3(2.2f, 0.1f, 0.8f), 250, -58, 0.42f);
             var show = Species();
             yield return Shot("38_arten", new Vector3(0, 102, -13), 0, -6, 0.38f);
             Destroy(show);
@@ -85,6 +86,9 @@ namespace Villages
             yield return Shot("33_wald", new Vector3(-36, 0.1f, 6), 285, 6, 0.3f);
             yield return Shot("31_seeufer", new Vector3(-20, 0.1f, -28.5f), 160, 8, 0.32f);
             yield return Shot("34_feuer", new Vector3(0, 0.1f, 3.4f), 180, 18, 0.95f);
+            yield return Shot("51_gras_schilf", new Vector3(-11, 0.1f, -29.3f), 200, 14, 0.4f);
+            yield return Shot("52_weizen", new Vector3(16.6f, 0.1f, 14.6f), 40, 14, 0.4f);
+            yield return Shot("53_wiese", new Vector3(28, 0.1f, 20), 60, 12, 0.36f);
             g.hud.ToggleVillage();
             yield return Shot("10_dorffenster", new Vector3(4, 0.1f, -9), 345, -2, 0.5f);
             if (!v.Won || v.Placed != v.Total) { errors++; report.AppendLine("Dorf nicht vollständig: " + v.Placed + "/" + v.Total); }
@@ -148,7 +152,7 @@ namespace Villages
             p.enabled = false;
             p.cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
             yield return new WaitForSeconds(0.3f);
-            bool bare = name[0] == '3' || name[0] == '4';   // Grafikansichten ohne Anzeige und Werkzeug
+            bool bare = name[0] >= '3' && name[0] <= '5';   // Grafikansichten ohne Anzeige und Werkzeug
             Bare(bare);
             yield return Snap(name);
             Bare(false);

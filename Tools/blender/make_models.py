@@ -24,6 +24,7 @@ PALETTE = {
 }
 
 rnd = random.Random(7)
+UP = Vector((0, 1, 0))
 
 
 def srgb(h):
@@ -37,10 +38,10 @@ def mat(name):
         m = bpy.data.materials.new(name)
         m.use_nodes = True
         b = m.node_tree.nodes["Principled BSDF"]
-        b.inputs["Base Color"].default_value = srgb(PALETTE[name])
+        b.inputs["Base Color"].default_value = srgb(PALETTE[name.split("_")[0]])
         b.inputs["Roughness"].default_value = 0.9
         if name in ("flame", "ember"):
-            b.inputs["Emission Color"].default_value = srgb(PALETTE[name])
+            b.inputs["Emission Color"].default_value = srgb(PALETTE[name.split("_")[0]])
             b.inputs["Emission Strength"].default_value = 3
     return m
 
@@ -50,6 +51,8 @@ class Model:
 
     def __init__(self, name):
         self.name, self.bm, self.mats = name, bmesh.new(), []
+        self.uv, self.lit = self.bm.loops.layers.uv.new("UVMap"), self.bm.verts.layers.float_vector.new("lit")
+        self.cards = 0
 
     def _finish(self, verts, material, matrix, jitter):
         if material not in self.mats:
@@ -83,6 +86,19 @@ class Model:
         v = bmesh.ops.create_icosphere(self.bm, subdivisions=sub, radius=0.5)["verts"]
         return self._finish(v, material, self._trs(pos, rot, size), jitter)
 
+    def card(self, material, root, up, side, normal):
+        """Cut-out card "colour_mask" from its root along up. It is lit by the given normal on both sides, see Masks.cs for the shapes."""
+        if material not in self.mats:
+            self.mats.append(material)
+        corners = ((-0.5, 0), (0.5, 0), (0.5, 1), (-0.5, 1))
+        verts = [self.bm.verts.new(root + side * x + up * y) for x, y in corners]
+        f = self.bm.faces.new(verts)
+        f.material_index = self.mats.index(material)
+        self.cards += 1
+        for v, loop, (x, y) in zip(verts, f.loops, corners):
+            v[self.lit] = normal.normalized()
+            loop[self.uv].uv = (x + 0.5, y)
+
     def done(self):
         bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=1e-5)
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
@@ -92,6 +108,7 @@ class Model:
         for m in self.mats:
             me.materials.append(mat(m))
         ob = bpy.data.objects.new(self.name, me)
+        ob["cards"] = self.cards
         bpy.context.scene.collection.objects.link(ob)
         return ob
 
@@ -189,6 +206,11 @@ def nature():
         m.cone("reed" if i % 3 else "leafLight", (x, 0, z), 0.03, 0.006, h, 4, r)
         if i % 3 == 0:
             m.cone("hide", (x - math.sin(math.radians(r[2])) * h * .85, h * 0.85, z + math.sin(math.radians(r[0])) * h * .85), 0.045, 0.04, 0.24, 5, r)
+    own = random.Random(3)
+    for i in range(14):   # leaves cut out of cards between the stalks
+        a, lean = own.uniform(0, math.tau), Vector((own.uniform(-.2, .2), 1, own.uniform(-.2, .2)))
+        m.card("reed_reed" if i % 3 else "leafLight_reed", Vector((own.uniform(-.65, .65), 0, own.uniform(-.65, .65))), lean * own.uniform(1.3, 1.9),
+               Vector((math.cos(a), 0, math.sin(a))) * 0.6, UP * 0.8 + Vector((lean.x, 0, lean.z)))
     m.done()
     m = Model("rock")
     m.ball("stone", (0, 0.3, 0), (1.3, 0.9, 1.1), 1, 0.09).ball("stoneDark", (0.6, 0.15, 0.3), (0.6, 0.45, 0.5), 1, 0.04)
@@ -200,7 +222,9 @@ def nature():
     m = Model("wheat")
     for i in range(12):
         x, z = rnd.uniform(-.45, .45), rnd.uniform(-.45, .45)
-        m.cone("wheat", (x, 0, z), 0.018, 0.012, 0.75, 4).cone("wheat", (x, 0.7, z), 0.05, 0.01, 0.22, 5)
+        for k in range(2):   # three stalks with their ears on every card
+            a = i * 1.3 + k * 1.5
+            m.card("wheat_wheat", Vector((x, 0, z)), Vector((math.sin(i * 2) * 0.06, 0.86 + (i % 4) * 0.05, math.cos(i * 2) * 0.06)), Vector((math.cos(a), 0, math.sin(a))) * 0.42, UP)
     m.done()
     m = Model("hill")
     m.ball("leaf", (0, 0, 0), (60, 22, 40), 2, 1.1).ball("leafLight", (22, 0, 6), (44, 15, 34), 2, 0.9)
@@ -214,12 +238,11 @@ def nature():
     m.done()
 
 
-UP = Vector((0, 1, 0))
 VARIANTS = ("", "b", "c")   # World.cs picks one of them per tree
 
 # One rule per species. A branch of level n splits into smaller copies of itself: (place along the branch, angle to it in degrees, length ratio, radius ratio).
 # "sides", "bends" (pieces per branch) and "wild" (how crooked) go by level, "droop" pulls the direction down (below 0: up), "twist" turns the copies around the branch.
-OAK = dict(levels=4, length=2.95, radius=0.34, taper=0.72, sides=(7, 5, 4, 3, 3), bends=(3, 2, 2, 1, 1), wild=(5, 13, 16, 16, 16), twist=137, droop=(0, -0.12, -0.28, -0.22, -0.1),
+OAK = dict(levels=4, length=2.95, trunk=1.18, radius=0.34, taper=0.72, sides=(7, 5, 4, 3, 3), bends=(3, 2, 2, 1, 1), wild=(5, 13, 16, 16, 16), twist=137, droop=(0, -0.12, -0.28, -0.22, -0.1),
            copies=((1, 20, 0.74, 0.74), (0.97, 50, 0.62, 0.66), (0.84, 60, 0.58, 0.58)), bark=("oakDark",) * 5,
            leaf=(1.05, 0.8, 1.05), colors=("leaf", "leaf", "leafLight"), height=5.5, clear=1.83)
 BIRCH = dict(levels=4, length=3.1, radius=0.17, taper=0.8, sides=(6, 5, 3, 3, 3), bends=(2, 2, 1, 1, 1), wild=(2, 4, 8, 10, 10), twist=180, droop=(0, 0, 0, 0.12, 0.4),
@@ -263,7 +286,7 @@ class Fractal(Model):
         for i in range(n):
             d = turned(d, r.uniform(0.3, 1) * s["wild"][level], r.uniform(0, 360))
             d = (d - UP * s["droop"][level]).normalized()
-            points.append(points[-1] + d * length / n)
+            points.append(points[-1] + d * length / n * (s.get("trunk", 1) if level == 0 else 1))
         end = radius * (0.35 if last else s["taper"])
         if last and s.get("bough"):   # the last split is the needles themselves
             self.needles("leafLight" if len(self.tips) % 5 == 0 else "leaf", pos.lerp(points[-1], 0.5), d, length * 0.62 + 0.07)
@@ -281,16 +304,33 @@ class Fractal(Model):
                         length * longer * r.uniform(0.88, 1.12), radius * thicker, level + 1, turn + 80)
 
     def foliage(self, s):
-        """One faceted cluster around every tip."""
+        """Leaf cards around every tip, and a small faceted core in every second one, so the crown stays full."""
+        r, middle = self.rnd, sum((p for p, _ in self.tips), Vector()) / len(self.tips)
+        floor = min(p.y for p, _ in self.tips) - 0.1   # nothing hangs into the player's view
         for i, (p, d) in enumerate(self.tips):
-            k = self.rnd.uniform(0.85, 1.2)
-            self.ball(s["colors"][i % len(s["colors"])], p, [x * k for x in s["leaf"]], 1, 0, (self.rnd.uniform(-20, 20), self.rnd.uniform(0, 360), self.rnd.uniform(-20, 20)))
+            k, color = r.uniform(0.85, 1.2), s["colors"][i % len(s["colors"])]
+            if i % 2:
+                self.ball(color, p, [x * k * 0.52 for x in s["leaf"]], 1, 0, (r.uniform(-20, 20), r.uniform(0, 360), r.uniform(-20, 20)))
+            for c in range(5):
+                out = turned(d, r.uniform(20, 100), c * 72 + r.uniform(-30, 30))
+                if out.y < 0.1:
+                    out = Vector((out.x, 0.1 - out.y, out.z)).normalized()
+                side = turned(out, 90, r.uniform(0, 360))
+                side.y *= 0.4
+                size = s["leaf"][0] * k * r.uniform(0.85, 1.05)
+                root = p - out * size * 0.15
+                root.y = max(root.y, floor + abs(side.y) * size / 2)
+                self.card((color if c else "leafLight") + "_broad", root, out * size, side * size, root + out * size - middle + UP * 0.4)
 
     def needles(self, material, p, d, size):
-        """A flat bough: eight faces, long in the direction of its twig."""
+        """A flat bough: two cut-out twigs of needles, and in every second one a slim core of eight faces."""
         side = d.cross(UP).normalized() if abs(d.y) < 0.95 else Vector((1, 0, 0))
         up = side.cross(d) * self.rnd.uniform(0.35, 0.5)
-        a, b = d * 1.15, side * 0.7
+        a, b = d * 1.0, side * 0.45
+        for k, across in enumerate((side, (side * 0.5 + side.cross(d)).normalized())):
+            self.card(material + "_needle", p - d * size * 1.2, d * size * 2.7, across * size * 1.7, Vector((p.x, 0, p.z)).normalized() + UP * 0.9)
+        if len(self.tips) % 2:
+            return
         ring = [self.bm.verts.new(p + v * size * self.rnd.uniform(0.85, 1.15)) for v in (a, b, -a, -b)]
         ends = [self.bm.verts.new(p + v * size) for v in (up, -up)]
         if material not in self.mats:
@@ -327,10 +367,10 @@ def pine(name, seed):
         n = (0, 6, 5, 5, 5, 4)[level]
         if level:
             for i in range(n):
-                m.branch(limb, base, turned(UP, r.uniform(76, 86), turn + i * 360 / n + r.uniform(-9, 9)), (0, 1.0, 0.84, 0.68, 0.51, 0.34)[level] * r.uniform(0.9, 1.1), radius * 0.45)
-        top(tip - UP * radius * 0.3, length * (0.22 if level == 0 else 0.93 if level < 5 else 0.55), radius * 0.8, turn + 31, level + 1)
+                m.branch(limb, base, turned(UP, r.uniform(68, 78), turn + i * 360 / n + r.uniform(-9, 9)), (0, 1.0, 0.84, 0.68, 0.51, 0.34)[level] * r.uniform(0.9, 1.1), radius * 0.45)
+        top(tip - UP * radius * 0.3, length * (0.19 if level == 0 else 0.93 if level < 5 else 0.55), radius * 0.8, turn + 31, level + 1)
 
-    top(Vector((0, 0, 0)), 3.2, 0.2, r.uniform(0, 360), 0)
+    top(Vector((0, 0, 0)), 3.7, 0.2, r.uniform(0, 360), 0)
     return m.fit(5.75, 1.85)
 
 
@@ -440,8 +480,11 @@ def main():
         keep = ob.data.copy()
         ob.data.transform(Matrix.Diagonal((-1, 1, 1, 1)))
         ob.data.flip_normals()
+        if ob["cards"]:
+            lit = [Vector((-n.vector.x, n.vector.y, n.vector.z)) for n in ob.data.attributes["lit"].data]
+            ob.data.normals_split_custom_set([lit[v] if lit[v].length > 0.5 else p.normal for p in ob.data.polygons for v in p.vertices])
         bpy.ops.wm.obj_export(filepath=os.path.join(OUT, ob.name + ".obj"), export_selected_objects=True, forward_axis="Y", up_axis="Z",
-                              export_uv=False, export_materials=True, export_triangulated_mesh=True)
+                              export_uv=bool(ob["cards"]), export_materials=True, export_triangulated_mesh=True)
         ob.data = keep
     print("models", len(bpy.context.scene.objects), "faces", faces)
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []

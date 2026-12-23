@@ -24,11 +24,21 @@ namespace Villages
         public static Material Mat(string name)
         {
             if (mats.TryGetValue(name, out var m) && m != null) return m;
+            int cut = name.IndexOf('_');   // "leaf_broad": Farbe leaf, ausgeschnitten mit der Maske broad
+            if (cut > 0) return mats[name] = Card(name, name.Substring(0, cut), name.Substring(cut + 1));
             bool glow = name == "flame" || name == "ember";
             m = new Material(Resources.Load<Material>(glow ? "Glow" : "Lit")) { name = name, color = Col(name), enableInstancing = true };
             m.SetFloat("_Smoothness", name == "water" ? 0.75f : 0.05f);
             if (glow) m.SetColor("_EmissionColor", Col(name) * 2.5f);
             return mats[name] = m;
+        }
+
+        static Material Card(string name, string color, string mask)
+        {
+            var m = new Material(Resources.Load<Material>("Leaf")) { name = name, color = Col(color), enableInstancing = true };
+            m.SetTexture("_MaskMap", Masks.Get(mask));
+            m.SetFloat("_Sway", mask == "broad" || mask == "needle" ? 0.03f : 0.06f);
+            return m;
         }
 
         public static Material Ghost => ghost != null ? ghost : ghost = Resources.Load<Material>("Ghost");
