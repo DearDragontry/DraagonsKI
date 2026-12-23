@@ -18,13 +18,22 @@ namespace Villages
         Camera mirror; Renderer surface; RenderTexture picture;
         readonly Plane[] frustum = new Plane[6];
 
-        public static void Create(MeshRenderer surface)
+        public static Lake Create(MeshRenderer surface)
         {
             surface.gameObject.layer = Water; surface.shadowCastingMode = ShadowCastingMode.Off;
             var m = surface.sharedMaterial = new Material(Resources.Load<Material>("Water")) { name = "See" };
             m.SetColor("_BaseColor", Art.Col("water") * 0.8f); m.SetColor("_ShoreColor", Color.Lerp(Art.Col("water"), Art.Col("linen"), 0.45f));
             m.SetVector("_Waves", new Vector4(World.ShoreZ + 1, 12, 0.16f)); m.SetVector("_Bed", World.LakeBed);
-            surface.gameObject.AddComponent<Lake>().surface = surface;
+            var lake = surface.gameObject.AddComponent<Lake>(); lake.surface = surface;
+            return lake;
+        }
+
+        public void SetFlow(Color[] map)
+        {
+            var flow = new Texture2D(Flow.Width, Flow.Depth, TextureFormat.RGBAHalf, false, true) { name = "Strömung", wrapMode = TextureWrapMode.Clamp };
+            flow.SetPixels(map); flow.Apply(false);
+            var m = surface.sharedMaterial; m.SetTexture("_FlowMap", flow); m.SetColor("_FoamColor", Art.Col("white"));
+            m.SetVector("_FlowArea", new Vector4(Flow.Corner.x, Flow.Corner.y, 1 / (Flow.Width * Flow.Texel), 1 / (Flow.Depth * Flow.Texel)));
         }
 
         void Awake()

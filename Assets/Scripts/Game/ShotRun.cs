@@ -132,6 +132,7 @@ namespace Villages
             yield return Shot("94_see_steil", new Vector3(-4, 1.1f, -41), 20, 68, 0.4f);
             yield return Shot("95_see_oben", new Vector3(-34, 24, -86), 24, 22, 0.42f);
             yield return Shot("97_see_feuer", new Vector3(3, 9, -58), 357, 14, 0.95f);
+            yield return Current();
             for (int i = 0; i < 3; i++) yield return Shot("96_schritt_" + "abc"[i], Lake + new Vector3(i * 0.6f, i * 0.3f, 0), 352 + i * 4, 3 + i * 2, 0.4f);
             var board = Board();
             yield return Shot("68_muster", new Vector3(0, 101.8f, -5.2f), 0, 7, 0.4f);
@@ -175,6 +176,36 @@ namespace Villages
             report.AppendLine(SystemInfo.graphicsDeviceName + ", " + SystemInfo.graphicsDeviceType + ", " + Screen.width + "x" + Screen.height);
             File.WriteAllText(Path.Combine(dir, "bericht.txt"), report.ToString());
             Application.Quit(errors == 0 ? 0 : 1);
+        }
+
+        /// <summary>The flow map as arrows on the water from above, then the moving water: 32 pictures from one place, 0.125 s of the game apart.</summary>
+        IEnumerator Current()
+        {
+            var verts = new System.Collections.Generic.List<Vector3>(); var tris = new System.Collections.Generic.List<int>();
+            var things = FindObjectsByType<MeshRenderer>(); var flow = (Texture2D)things.First(r => r.name == "See").sharedMaterial.GetTexture("_FlowMap");
+            for (float x = -40; x < 40; x += 0.7f)
+                for (float z = -50; z < -29; z += 0.7f)
+                {
+                    var c = flow.GetPixelBilinear((x - Flow.Corner.x) / (Flow.Width * Flow.Texel), (z - Flow.Corner.y) / (Flow.Depth * Flow.Texel));
+                    var v = new Vector3(c.r, 0, c.g); if (c.b < 0.1f || v.magnitude < 0.01f) continue;
+                    var side = new Vector3(v.z, 0, -v.x).normalized * 0.09f; var at = new Vector3(x, 0.15f, z); var tip = v.normalized * Mathf.Clamp(v.magnitude * 1.6f, 0.15f, 0.7f);
+                    foreach (var p in new[] { at - side, at + tip, at + side }) { tris.Add(verts.Count); verts.Add(p); }
+                }
+            var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; mesh.SetVertices(verts); mesh.SetTriangles(tris, 0); mesh.RecalculateNormals();
+            var arrows = new GameObject("Pfeile", typeof(MeshFilter), typeof(MeshRenderer)); arrows.GetComponent<MeshFilter>().sharedMesh = mesh; arrows.GetComponent<MeshRenderer>().sharedMaterial = Art.Mat("flame");
+            yield return Shot("99_stroemung_karte", new Vector3(-20, 13, -36), 0, 89, 0.4f);
+            yield return Shot("99_stroemung_weit", new Vector3(0, 32, -40), 0, 89, 0.4f);
+            Destroy(arrows);
+            foreach (var (name, pos, yaw, pitch) in new[] { ("ufer", new Vector3(-20, 0.1f, -30.2f), 130f, 24f), ("oben", new Vector3(-14, 5, -38), 0f, 60f) })
+            {
+                yield return Shot("99_fluss_" + name, pos, yaw, pitch, 0.4f);
+                var p = Game.I.player; p.enabled = false; p.Teleport(pos, yaw); p.cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0); Bare(true);
+                Directory.CreateDirectory(Path.Combine(dir, "fluss_" + name));
+                Time.captureDeltaTime = 0.125f;
+                for (int i = 0; i < 32; i++) { yield return new WaitForEndOfFrame(); ScreenCapture.CaptureScreenshot(Path.Combine(dir, "fluss_" + name, i.ToString("00") + ".png")); }
+                Time.captureDeltaTime = 0; yield return null; yield return null;
+                Bare(false); p.enabled = true;
+            }
         }
 
         IEnumerator Speed(string where)

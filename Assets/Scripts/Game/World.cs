@@ -17,7 +17,7 @@ namespace Villages
         public readonly List<Gather> gathers = new List<Gather>();
         readonly List<GameObject>[] byEpoch = { new List<GameObject>(), new List<GameObject>(), new List<GameObject>(), new List<GameObject>() };
         ScreenSpaceAmbientOcclusionVolumeOverride ao;
-        Light sun, fireLight; Transform flame; Material[] grounds; Vector3[,] seen; Texture2D map;
+        Light sun, fireLight; Transform flame; Material[] grounds; Lake lake; Vector3[,] seen; Texture2D map;
         System.Random rnd;
 
         /// <summary>0 at noon, 1 at midnight.</summary>
@@ -58,7 +58,8 @@ namespace Villages
             for (int i = 0; i < 44; i++) AddGather("reeds", Item.Reed, "Schilf schneiden", new Vector3(-28 + i * 1.3f, -0.3f, R(-34.5f, -31.5f)), R(0.8f, 1.15f), 0.9f);
             var tufts = new List<Vector4>();
             for (int i = 0; i < 700; i++) { float a = R(0, 6.28f), r = R(3, 62), x = r * Mathf.Cos(a), z = 6 + r * Mathf.Sin(a); if (z > -30) tufts.Add(new Vector4(x, z, R(0, 360), R(0.7f, 1.5f))); }
-            for (int i = 0; i < 26; i++) { float x = R(-60, 60); Art.Make("rock", transform, new Vector3(x, 0, R(-32, -27)), R(0, 360), R(0.3f, 1.1f)); }
+            var rocks = new List<Transform>();
+            for (int i = 0; i < 26; i++) { float x = R(-60, 60); rocks.Add(Art.Make("rock", transform, new Vector3(x, 0, R(-32, -27)), R(0, 360), R(0.3f, 1.1f)).transform); }
             foreach (var h in new[] { new Vector3(-90, -3, 100), new Vector3(20, -3, 125), new Vector3(110, -3, 80), new Vector3(-130, -3, 30), new Vector3(140, -3, 0) }) Art.Make("hill", transform, h, R(-30, 30), 1.3f);
 
             // ab den ersten Bauern: Lehmgrube, Werkplätze, Ziegen, dann Getreide und Töpfe
@@ -71,6 +72,7 @@ namespace Villages
             SetEpoch(0);
             HeightMap();
             Grass(tufts);
+            Current(rocks);
             foreach (var go in byEpoch[2]) OnGround(go.transform);
 
             sun = new GameObject("Sonne").AddComponent<Light>();
@@ -137,7 +139,7 @@ namespace Villages
             ground.gameObject.AddComponent<MeshCollider>().sharedMesh = walk;
             grounds = ground.sharedMaterials;
 
-            Lake.Create(Surface(Facets("See", new Vector2(-211.2f, ShoreZ + 4 - 24 * 8.8f), 8.8f, 48, 24, (i, k) => true, z => z < ShoreZ - 4, (x, z) => Lake.Level, new int[48, 24, 2], out _), new Material[1]));
+            lake = Lake.Create(Surface(Facets("See", new Vector2(-211.2f, ShoreZ + 4 - 24 * 8.8f), 8.8f, 48, 24, (i, k) => true, z => z < ShoreZ - 4, (x, z) => Lake.Level, new int[48, 24, 2], out _), new Material[1]));
         }
 
         MeshRenderer Surface(Mesh mesh, params Material[] materials)
@@ -256,6 +258,19 @@ namespace Villages
             foreach (var m in grounds) { m.SetFloat("_Displace", 1); m.SetTexture("_HeightMap", map); m.SetVector("_HeightArea", new Vector4(corner.x, corner.y, 1 / size)); }
             Worn(corner, size);
             for (int i = 0; i < seen.GetLength(0); i++) for (int k = 0; k < seen.GetLength(1); k++) seen[i, k].y += map.GetPixelBilinear((seen[i, k].x - corner.x) / size, (seen[i, k].z - corner.y) / size).r;
+        }
+
+        /// <summary>Stands the rocks in the lake on its bed and lets the water flow around them and the reeds.</summary>
+        void Current(List<Transform> rocks)
+        {
+            var things = new List<Flow.Thing>();
+            foreach (var g in gathers) if (g.item == Item.Reed) things.Add(new Flow.Thing { at = new Vector2(g.transform.position.x, g.transform.position.z), radius = 0.6f, hold = 0.5f });
+            foreach (var r in rocks)
+            {
+                var p = r.position; p.y = Mathf.Min(0, Seen(p.x, p.z)); r.position = p;
+                if (p.y < Lake.Level) things.Add(new Flow.Thing { at = new Vector2(p.x, p.z), radius = 0.55f * r.localScale.x, hold = 1 });
+            }
+            lake.SetFlow(Flow.Map((x, z) => z < ShoreZ - GroundCell ? -1.6f : Seen(x, z), things));
         }
 
         /// <summary>Where many feet leave bare earth: red around the fire, green around the workplaces and on the ways to the gates, from the second epoch on.</summary>

@@ -66,6 +66,35 @@ namespace Villages.Tests
             finally { UnityEngine.Object.DestroyImmediate(world.gameObject); }
         }
 
+        [Test] public void TheCurrentRunsAlongTheBankAndAroundRocks()
+        {
+            const int w = Flow.Width, d = Flow.Depth; const float t = Flow.Texel;
+            var world = new GameObject().AddComponent<World>(); Color[] map;
+            try { world.Build(New()); map = ((Texture2D)world.transform.Find("See").GetComponent<Renderer>().sharedMaterial.GetTexture("_FlowMap")).GetPixels(); }
+            finally { UnityEngine.Object.DestroyImmediate(world.gameObject); }
+            int wet = 0, east = 0; float most = 0, into = 0, leak = 0;
+            for (int k = 1; k < d - 1; k++)
+                for (int i = 1; i < w - 1; i++)
+                {
+                    Color c = map[k * w + i], l = map[k * w + i - 1], r = map[k * w + i + 1], b = map[(k - 1) * w + i], u = map[(k + 1) * w + i];
+                    foreach (float x in new[] { c.r, c.g, c.b, c.a }) Assert.IsTrue(!float.IsNaN(x) && !float.IsInfinity(x));
+                    if (c.b <= 0) { Assert.AreEqual(0, new Vector2(c.r, c.g).magnitude, "Strömung auf dem Land"); continue; }
+                    wet++; if (c.r > 0) east++;
+                    most = Mathf.Max(most, new Vector2(c.r, c.g).magnitude);
+                    if (Mathf.Min(l.b, r.b, b.b, u.b) <= 0) { into = Mathf.Max(into, Vector2.Dot(new Vector2(c.r, c.g), -new Vector2(r.b - l.b, u.b - b.b).normalized)); continue; }
+                    if (c.b > 1) leak = Mathf.Max(leak, Mathf.Abs(r.r - l.r + u.g - b.g) / (2 * t));
+                }
+            Assert.Greater(wet, 50000); Assert.Greater(east, wet * 0.95f, "Richtung");
+            Assert.That(most, Is.InRange(0.3f, 1f)); Assert.Less(into, 0.05f, "ins Ufer"); Assert.Less(leak, 0.02f, "Quellen");
+
+            // one rock in a straight lake: still inside, faster beside it, water turning back behind it
+            var rock = new List<Flow.Thing> { new Flow.Thing { at = new Vector2(0, -40), radius = 1, hold = 1 } };
+            var one = Flow.Map((x, z) => z < -31 ? -1 : 0, rock); var none = Flow.Map((x, z) => z < -31 ? -1 : 0, new List<Flow.Thing>());
+            Color At(Color[] m, float x, float z) => m[(int)((z - Flow.Corner.y) / t) * w + (int)((x - Flow.Corner.x) / t)];
+            Assert.Less(Mathf.Abs(At(one, 0, -40).r), 0.02f); Assert.Greater(At(one, 0, -41.5f).r, At(none, 0, -41.5f).r * 1.2f);
+            Assert.Less(At(one, 1.9f, -40).r, At(none, 1.9f, -40).r * 0.5f);
+        }
+
         [Test] public void MasksKeepTheirAreaInTheDistance()
         {
             foreach (string name in new[] { "broad", "needle", "tuft", "wheat", "blade" })
