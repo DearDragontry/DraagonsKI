@@ -110,7 +110,10 @@ namespace Villages
             p.enabled = false;
             p.cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
             yield return new WaitForSeconds(0.3f);
+            bool bare = name[0] == '3' || name[0] == '4';   // Grafikansichten ohne Anzeige und Werkzeug
+            Game.I.hud.ShowPlay(!bare); p.ShowHands(!bare);
             yield return Snap(name);
+            Game.I.hud.ShowPlay(true); p.ShowHands(true);
             p.enabled = true;
         }
 

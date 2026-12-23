@@ -34,7 +34,36 @@ namespace Villages.Tests
             for (int i = 0; i < Plans.GateAngles.Length; i++) for (float t = 0; t <= 1; t += 0.05f) { var p = Plans.GatePoint(i) * t; Assert.AreEqual(0, World.Relief(p.x, p.z), 1e-5f); }
             float most = 0;
             for (float x = -20; x <= 20; x++) for (float z = -18; z <= 30; z++) { float h = World.Relief(x, z); Assert.GreaterOrEqual(h, 0); most = Mathf.Max(most, h); }
-            Assert.That(most, Is.InRange(0.04f, 0.09f));
+            Assert.That(most, Is.InRange(0.1f, 0.15f));
+        }
+
+        [Test] public void FeetStandOnTheGroundTheShaderDraws()
+        {
+            var v = New(); var world = new GameObject().AddComponent<World>();
+            try
+            {
+                world.Build(v);
+                var ground = world.transform.Find("Boden").GetComponent<Renderer>().sharedMaterial;
+                var map = (Texture2D)ground.GetTexture("_HeightMap"); var area = ground.GetVector("_HeightArea");
+                var mesh = world.transform.Find("Boden").GetComponent<MeshFilter>().sharedMesh.vertices;
+                int seen = 0; float most = 0;
+                foreach (var p in mesh)
+                {
+                    if (new Vector2(p.x, p.z).magnitude > World.Border || p.z < World.ShoreZ) continue;
+                    float lift = map.GetPixelBilinear((p.x - area.x) * area.z, (p.z - area.y) * area.z).r;
+                    Assert.AreEqual(p.y + lift, world.Seen(p.x, p.z), 2e-3f, p.ToString());
+                    seen++; most = Mathf.Max(most, lift);
+                }
+                Assert.Greater(seen, 10000); Assert.Greater(most, 0.6f);
+                float worst = 0; string where = "";
+                void Flat(string what, Vector3 p, float up) { float h = Mathf.Abs(world.Seen(p.x, p.z) - up); if (h > worst) { worst = h; where = what + " " + p; } }
+                foreach (var t in world.trees) Flat("Baum", t.transform.position, t.transform.position.y);
+                foreach (var g in world.gathers) if (g.item != Item.Reed) Flat("Strauch", g.transform.position, 0);
+                foreach (var p in World.StationPos) Flat("Werkplatz", p, 0);
+                foreach (var s in v.sites) foreach (var slot in s.plan.slots) if (slot.pos.y < 0.5f) Flat(s.plan.id, s.ToWorld(slot.pos), 0);
+                Assert.Less(worst, 0.03f, where);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(world.gameObject); }
         }
 
         [Test] public void PartsFollowBuildingOrder()

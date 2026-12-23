@@ -180,9 +180,10 @@ namespace Villages
         void Update()
         {
             if ((wait -= Time.deltaTime) > 0) return;
-            var d = target - transform.localPosition;
+            var d = target - transform.localPosition; d.y = 0;
             if (d.magnitude < 0.1f) { var c = Random.insideUnitCircle * radius; target = home + new Vector3(c.x, 0, c.y); wait = Random.Range(2, 9f); if (Random.value < 0.2f) Sfx.At("goat", transform.position, 0.5f); return; }
             transform.localPosition += d.normalized * Mathf.Min(0.7f * Time.deltaTime, d.magnitude);
+            Game.I.world.OnGround(transform);
             transform.localRotation = Quaternion.Slerp(transform.localRotation, Quaternion.LookRotation(d), Time.deltaTime * 4);
         }
     }

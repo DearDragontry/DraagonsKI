@@ -13,7 +13,7 @@ namespace Villages
         public string prompt;
         public float cold;
         CharacterController body;
-        float yaw, pitch, fall, bob, placeWait, swing;
+        float yaw, pitch, fall, bob, placeWait, swing, lift;
         Transform axe, hand; Transform pile; int shown = -1;
 
         static Village V => Game.I.V;
@@ -69,7 +69,9 @@ namespace Villages
             if (p.y < -5) Teleport(Game.Spawn, yaw); else if (flat.x != p.x || flat.z != p.z) body.Move(new Vector3(flat.x - p.x, 0, flat.z - p.z));
             float before = bob; bob += move.magnitude * dt * 9;
             if (body.isGrounded && Mathf.Floor(bob / Mathf.PI) > Mathf.Floor(before / Mathf.PI)) Sfx.Play("step", 0.5f);
-            cam.transform.localPosition = new Vector3(0, 1.65f + (o.headBob ? Mathf.Sin(bob) * 0.03f : 0), 0);
+            // der Körper geht auf dem groben Netz, die Augen folgen weich dem sichtbaren Boden
+            if (body.isGrounded) lift = Mathf.Lerp(lift, Mathf.Max(0, Game.I.world.Seen(p.x, p.z) - p.y), 1 - Mathf.Exp(-9 * dt));
+            cam.transform.localPosition = new Vector3(0, 1.65f + lift + (o.headBob ? Mathf.Sin(bob) * 0.03f : 0), 0);
 
             swing = Mathf.MoveTowards(swing, 0, dt * 3);
             if (free) Work(dt, Options.Held(Act.Use), Options.Held(Act.Help));

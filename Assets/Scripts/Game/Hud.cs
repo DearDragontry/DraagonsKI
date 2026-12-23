@@ -334,6 +334,9 @@ namespace Villages
         void Assign(int job, int delta) { if (game.V.Assign(job, delta)) game.SyncVillagers(); BuildVillage(); }
 
         // ---------- laufende Anzeige ----------
+        /// <summary>Shows or hides everything over the running game, used by the picture run.</summary>
+        public void ShowPlay(bool on) => play.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+
         public void Toast(string text) { toast.text = text; toastTime = 4; }
         public void Banner(string title, string text, float seconds = 6) { bannerTitle.text = title; bannerText.text = text; bannerText.style.display = text == "" ? DisplayStyle.None : DisplayStyle.Flex; bannerTime = seconds; }
         public void Fade(float a) { black.style.backgroundColor = Dark(a); }

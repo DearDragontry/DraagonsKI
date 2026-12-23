@@ -19,6 +19,7 @@ namespace Villages
         public static Villager Create(Transform parent, Vector3 pos)
         {
             var v = Art.Make("v_body", parent, pos, Random.Range(0, 360), Random.Range(0.92f, 1.05f)).AddComponent<Villager>();
+            Game.I.world.OnGround(v.transform);
             v.limbs = new Transform[4];
             for (int i = 0; i < 4; i++)
             {
@@ -142,7 +143,7 @@ namespace Villages
                     var d = path[i] - transform.position; d.y = 0;
                     if (d.magnitude <= near) break;
                     transform.position += d.normalized * Mathf.Min(V.B.villagerSpeed * Pace * factor * Time.deltaTime, d.magnitude);
-                    transform.position = new Vector3(transform.position.x, World.Height(transform.position.x, transform.position.z), transform.position.z);
+                    Game.I.world.OnGround(transform);
                     transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d), Time.deltaTime * 9);
                     yield return null;
                 }
