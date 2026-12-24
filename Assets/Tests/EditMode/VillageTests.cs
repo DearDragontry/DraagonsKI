@@ -319,5 +319,15 @@ namespace Villages.Tests
                 Assert.That(peak, Is.InRange(0.05f, 1f), s.Key);
             }
         }
+
+        [Test] public void EverySoundFileIsThere()
+        {
+            var clips = Sfx.Recorded();
+            foreach (var name in "chop cut wood soft step creak fall buy done horn bird owl goat fire wind water cricket pluck drum stone".Split(' '))
+            {
+                Assert.IsTrue(clips.ContainsKey(name), name);
+                foreach (var c in clips[name]) Assert.AreEqual(1, c.channels, c.name + " must be mono to have a place in the world");
+            }
+        }
     }
 }
