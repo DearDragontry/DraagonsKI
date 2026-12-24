@@ -174,17 +174,27 @@ namespace Villages
     /// <summary>A goat that strolls around its pasture.</summary>
     public class Roamer : MonoBehaviour
     {
-        Vector3 home, target; float radius, wait;
+        Vector3 home, target; float radius, wait, swing, bow, own; Transform head; readonly Transform[] legs = new Transform[4];
         public static Roamer Create(Transform parent, Vector3 home, float radius)
         {
             var c = Random.insideUnitCircle * radius;
             var r = Art.Make("goat", parent, home + new Vector3(c.x, 0, c.y), Random.Range(0, 360)).AddComponent<Roamer>();
-            r.home = home; r.radius = radius; r.target = r.transform.localPosition; r.wait = Random.Range(0, 6f);
+            r.head = Art.Make("g_head", r.transform, new Vector3(0, 0.76f, 0.34f)).transform;
+            for (int i = 0; i < 4; i++) r.legs[i] = Art.Make("g_leg", r.transform, new Vector3(i % 2 * 0.22f - 0.11f, 0.5f, i / 2 * 0.52f - 0.3f)).transform;
+            string coat = new[] { "white_fur", "white_fur", "stone_fur", "hide_fur", "oakDark_fur", "cut_fur" }[Random.Range(0, 6)];
+            Art.Dye(r.gameObject, name => name == "white_fur" ? coat : name);
+            r.own = Random.Range(0, 100f); r.home = home; r.radius = radius; r.target = r.transform.localPosition; r.wait = Random.Range(0, 6f);
             return r;
         }
         void Update()
         {
-            if ((wait -= Time.deltaTime) > 0) return;
+            wait -= Time.deltaTime;
+            swing = Mathf.MoveTowards(swing, wait > 0 ? 0 : 1, Time.deltaTime * 4);
+            for (int i = 0; i < 4; i++) legs[i].localRotation = Quaternion.Euler((i == 0 || i == 3 ? 24 : -24) * swing * Mathf.Sin(Time.time * 6 + own), 0, 0);
+            // grazes while it stands, now and then it looks up
+            bow = Mathf.MoveTowards(bow, wait > 0.8f && Mathf.PerlinNoise(Time.time * 0.25f, own) < 0.6f ? 1 : 0, Time.deltaTime * 1.6f);
+            head.localRotation = Quaternion.Euler(Mathf.SmoothStep(0, 78, bow) + bow * 4 * Mathf.Sin(Time.time * 5 + own), 30 * (1 - bow) * (1 - swing) * (Mathf.PerlinNoise(own, Time.time * 0.3f) - 0.5f), 0);
+            if (wait > 0) return;
             var d = target - transform.localPosition; d.y = 0;
             if (d.magnitude < 0.1f) { var c = Random.insideUnitCircle * radius; target = home + new Vector3(c.x, 0, c.y); wait = Random.Range(2, 9f); if (Random.value < 0.2f) Sfx.At("goat", transform.position, 0.5f); return; }
             transform.localPosition += d.normalized * Mathf.Min(0.7f * Time.deltaTime, d.magnitude);

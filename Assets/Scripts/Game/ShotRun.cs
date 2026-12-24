@@ -431,7 +431,7 @@ namespace Villages
                 var mesh = cube.GetComponent<MeshFilter>().mesh; mesh.uv = new Vector2[mesh.vertexCount];
                 var r = cube.GetComponent<MeshRenderer>(); r.sharedMaterial = Art.Mat(names[i]); r.SetShaderUserValue(127);   // mittlerer Farbton
             }
-            string[] goods = { "stump", "i_log", "i_post", "plank", "pot", "goat" };
+            string[] goods = { "stump", "i_log", "i_post", "plank", "pot", "axe" };
             for (int i = 0; i < goods.Length; i++) Art.Make(goods[i], root.transform, new Vector3((i - 2.5f) * 0.9f, -0.5f, -1.6f), Quaternion.Euler(-25, 150, 0), Vector3.one);
             return root;
         }
