@@ -9,7 +9,7 @@ namespace Villages
 {
     /// <summary>
     /// Unattended check: start the game with -shots [folder]. It builds the village by the real rules, lets the
-    /// villagers work, takes pictures, writes bericht.txt and quits. "-menues" takes only the menus, with a half and a finished village, "-schnell" leaves out menus and working villagers, -nur "name,x,y,z,yaw,pitch,time;..." takes only these pictures of the finished village, with an eighth value like "ohne AO" without that part, -tempo measures parts of the picture there, "-tempo alles,name" only some. It never touches the player's save.
+    /// villagers work, takes pictures, writes bericht.txt and quits. "-anleitung" shows how to get on, as the player sees it, "-menues" takes only the menus, with a half and a finished village, "-schnell" leaves out menus and working villagers, -nur "name,x,y,z,yaw,pitch,time;..." takes only these pictures of the finished village, with an eighth value like "ohne AO" without that part, -tempo measures parts of the picture there, "-tempo alles,name" only some. It never touches the player's save.
     /// </summary>
     public class ShotRun : MonoBehaviour
     {
@@ -70,6 +70,7 @@ namespace Villages
                 File.WriteAllText(Path.Combine(dir, "bericht.txt"), report + "Fehler " + errors);
                 Application.Quit(errors == 0 ? 0 : 1); yield break;
             }
+            if (Array.IndexOf(args, "-anleitung") >= 0) { yield return Tour(); File.WriteAllText(Path.Combine(dir, "bericht.txt"), report + "Fehler " + errors); Application.Quit(errors == 0 ? 0 : 1); yield break; }
             int only = Array.IndexOf(args, "-nur") + 1;
             if (only > 0)
             {
@@ -409,6 +410,45 @@ namespace Villages
             foreach (var s in v.sites)
                 if (s.plan.epoch == epoch)
                     while (!s.Complete) for (int i = 0; i < s.done.Length; i++) v.Place(s, i);
+        }
+
+        /// <summary>The way through the game as the player sees it, with display, hints and load.</summary>
+        IEnumerator Tour()
+        {
+            var g = Game.I; var v = g.V;
+            Site Id(string id) => v.sites.First(s => s.plan.id == id);
+            Vector3 Next(Site s, Item item) => s.ToWorld(s.plan.slots[Enumerable.Range(0, s.done.Length).First(i => s.IsOpen(i) && s.plan.slots[i].item == item)].Center);
+            void Load(Item item, int n) { v.DropAll(); v.carry[(int)item] = n; }
+            IEnumerator Face(string name, Vector3 target, Vector3 side, float height)
+            {
+                var from = target + side; from.y = World.Height(from.x, from.z) + 0.1f; target.y = height; var d = target - from - Vector3.up * 1.65f;
+                g.SetTime(0.4f); g.player.Teleport(from, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg);
+                yield return new WaitForSeconds(1.2f); yield return Snap(name);
+            }
+            yield return Shot("w1_anfang", new Vector3(0, 0.1f, 3.2f), 180, 5, 0.4f);
+            var tree = Nearest("tree2", new Vector3(-20, 0, -14)); yield return Face("w2_sammeln", tree, new Vector3(2.4f, 0, 0.8f), tree.y + 1.3f);
+            Load(Item.Log, 4); var hut = Id("hut1"); for (int i = 0; i < 5; i++) v.Place(hut, Enumerable.Range(0, hut.done.Length).First(hut.IsOpen));
+            var spot = Next(hut, Item.Log); yield return Face("w3_bauen", spot, (-spot).normalized * 4, spot.y);
+            Finish(0); yield return new WaitForSeconds(8);
+            var bench = v.stations[0]; for (int i = 0; i < 4; i++) bench.Put(); bench.Tick(v.B.processSeconds * 0.6f); Load(Item.Log, 2);
+            yield return Face("w4_werkplatz", World.StationPos[0], new Vector3(1.2f, 0, 2.2f), 0.5f);
+            v.DropAll(); v.Buy(0); v.Buy(1);
+            var last = v.sites.Last(s => s.plan.epoch == 1);
+            foreach (var s in v.sites.Where(s => s.plan.epoch == 1 && s != last)) while (!s.Complete) v.Place(s, Enumerable.Range(0, s.done.Length).First(s.IsOpen));
+            while (last.DoneCount < last.done.Length - 1) v.Place(last, Enumerable.Range(0, last.done.Length).First(last.IsOpen));
+            yield return new WaitForSeconds(8); v.Assign(0, 2); v.Assign(2, 1); g.SyncVillagers();
+            g.player.Teleport(new Vector3(3, 0.1f, -14), 350); g.SetTime(0.4f); yield return new WaitForSeconds(1);
+            Finish(1); yield return new WaitForSeconds(0.8f); yield return Snap("w5_epoche_fertig"); yield return new WaitForSeconds(8);
+            g.hud.ToggleVillage(); yield return Snap("w6_dorffenster"); g.hud.Close();
+            Finish(2); Finish(3); yield return new WaitForSeconds(12);
+            Load(Item.Stone, 4); spot = Next(Id("hall"), Item.Stone); yield return Face("w7_handwerkerdorf", spot, (-spot).normalized * 4.5f, 1);
+            Finish(4); yield return new WaitForSeconds(12);
+            for (int i = 0; i < 4; i++) v.stations[3].Put(); v.stations[3].Tick(v.B.processSeconds * 0.5f); Load(Item.Clay, 2);
+            yield return Face("w8_ziegel", World.StationPos[3], new Vector3(-2.2f, 0, 1.2f), 0.7f);
+            var timber = Id("timber"); while (timber.Phase < 4) v.Place(timber, Enumerable.Range(0, timber.done.Length).First(timber.IsOpen));
+            for (int i = 0; i < 12; i++) v.Place(timber, Enumerable.Range(0, timber.done.Length).First(timber.IsOpen));
+            Load(Item.Tile, 4); yield return Shot("w9_fachwerk", new Vector3(21, 0.1f, -27), 50, -6, 0.4f);
+            Finish(5); yield return new WaitForSeconds(1); yield return Snap("wa_geschafft");
         }
 
         static void Bare(bool on) { Game.I.hud.ShowPlay(!on); Game.I.player.ShowHands(!on); }

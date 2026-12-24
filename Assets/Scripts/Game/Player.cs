@@ -36,10 +36,10 @@ namespace Villages
         }
 
         /// <summary>Moves the player to a point; also used after fainting and to get unstuck.</summary>
-        public void Teleport(Vector3 pos, float newYaw)
+        public void Teleport(Vector3 pos, float newYaw, float newPitch = 0)
         {
             body.enabled = false; transform.position = pos; body.enabled = true;
-            yaw = newYaw; pitch = 0; fall = 0;
+            yaw = newYaw; pitch = newPitch; fall = 0;
             transform.rotation = Quaternion.Euler(0, yaw, 0);
         }
 

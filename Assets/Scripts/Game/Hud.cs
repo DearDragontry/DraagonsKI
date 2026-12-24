@@ -267,7 +267,7 @@ namespace Villages
             var (c, front) = House(menu, 1120, "So wird gespielt");
             foreach (var (icon, name, text) in new[]
             {
-                ("tree", "Sammeln", "Fälle Bäume und schneide Schilf: " + K(Act.Use) + " halten."),
+                ("tree", "Sammeln", "Fälle Bäume, schneide Schilf und Ruten, stich Lehm und sammle später Stein: " + K(Act.Use) + " halten."),
                 ("house", "Bauen", "Trage das Material zum leuchtenden Bauplan und setze es dort mit derselben Taste ein."),
                 ("slots", "Verarbeiten", "Ab den ersten Bauern machst du an Werkplätzen Pfosten, Strohlehm und Reetbündel. Lege Material ab und hilf mit: " + K(Act.Help) + " halten."),
                 ("people", "Bewohner", "In fertige Häuser ziehen Bewohner ein. Gib ihnen Aufgaben und kaufe Verbesserungen: " + K(Act.Village) + "."),
