@@ -9,7 +9,7 @@ namespace Villages
 {
     /// <summary>
     /// Unattended check: start the game with -shots [folder]. It builds the village by the real rules, lets the
-    /// villagers work, takes pictures, writes bericht.txt and quits. "-menues" takes only the menus, with a half and a finished village, "-schnell" leaves out menus and working villagers, -nur "name,x,y,z,yaw,pitch,time;..." takes only these pictures of the finished village. It never touches the player's save.
+    /// villagers work, takes pictures, writes bericht.txt and quits. "-menues" takes only the menus, with a half and a finished village, "-schnell" leaves out menus and working villagers, -nur "name,x,y,z,yaw,pitch,time;..." takes only these pictures of the finished village, -tempo measures parts of the picture there, "-tempo alles,name" only some. It never touches the player's save.
     /// </summary>
     public class ShotRun : MonoBehaviour
     {
@@ -75,17 +75,19 @@ namespace Villages
             {
                 for (int e = 0; e < 4; e++) Finish(e);
                 yield return new WaitForSeconds(6);
-                yield return People(); yield return Evening();
+                if (!quick) { yield return People(); yield return Evening(); }
                 foreach (var one in args[only].Split(';'))
                 {
                     var c = one.Split(','); float N(int i) => float.Parse(c[i], System.Globalization.CultureInfo.InvariantCulture);
                     yield return Shot(c[0], new Vector3(N(1), N(2), N(3)), N(4), N(5), N(6));
                 }
-                if (Array.IndexOf(args, "-tempo") >= 0)
+                int tempo = Array.IndexOf(args, "-tempo") + 1;
+                if (tempo > 0)
                 {
+                    var some = tempo < args.Length && args[tempo][0] != '-' ? args[tempo].Split(',') : null;
                     var urp = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)QualitySettings.renderPipeline ?? (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
                     var lake = GameObject.Find("See");
-                    var tries = new (string, Action)[] { ("alles", () => { }), ("ohne AO", () => g.world.Occlusion(0)), ("AO halb", () => g.world.Occlusion(1)), ("Sonne hart", () => Shader.SetGlobalVector("_SunShadow", new Vector4(0, 0, Shader.GetGlobalVector("_SunShadow").z))),
+                    var tries = new (string, Action)[] { ("alles", () => { }), ("ohne Wolken", () => Clouds.On = false), ("ohne AO", () => g.world.Occlusion(0)), ("AO halb", () => g.world.Occlusion(1)), ("Sonne hart", () => Shader.SetGlobalVector("_SunShadow", new Vector4(0, 0, Shader.GetGlobalVector("_SunShadow").z))),
                         ("Sonne 16/24", () => Shader.SetGlobalVector("_SunShadow", new Vector4(16, 24, Shader.GetGlobalVector("_SunShadow").z))), ("ohne Dunst", () => Haze.Share = 0), ("ohne Leuchten", () => g.world.ShowGlow(false)), ("Gras 1", () => g.world.ShowGrass(1)), ("Gras 0", () => g.world.ShowGrass(0)),
                         ("MSAA 2", () => urp.msaaSampleCount = 2), ("Schatten 55 m", () => urp.shadowDistance = 55), ("ohne See", () => lake.SetActive(false)), ("Muster 1", () => Shader.SetGlobalFloat("_PatternDetail", 1)), ("ohne Muster", () => Shader.SetGlobalFloat("_PatternDetail", -1)),
                         ("Leute starr", () => Folk((v, r) => v.enabled = false)), ("Leute ohne Schatten", () => Folk((v, r) => r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off)), ("Glieder ohne Schatten", () => Folk((v, r) => { if (r.name.StartsWith("v_leg") || r.name.StartsWith("v_arm") || r.name is "v_shin" or "v_fore") r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; })),
@@ -94,10 +96,11 @@ namespace Villages
                     void Folk(Action<Villager, Renderer> act) { foreach (var v in FindObjectsByType<Villager>()) foreach (var r in v.GetComponentsInChildren<Renderer>()) act(v, r); }
                     report.AppendLine("Teile je Bewohner: " + (shades.Count / 38f).ToString("0.0") + ", Farbflächen: " + (shades.Keys.Sum(r => r.sharedMaterials.Length) / 38f).ToString("0.0"));
                     int asked = Options.I.quality;
-                    foreach (int q in new[] { 2, 0 })
+                    foreach (int q in some == null ? new[] { 2, 0 } : new[] { 2 })
                     foreach (var (pos, yaw, pitch, at, name) in new[] { (new Vector3(-30, 27, -46), 32f, 30f, 0.4f, "oben"), (new Vector3(-2, 1.75f, -14), 350f, 4f, 0.3f, "Dorf"), (new Vector3(0, 1.75f, 9), 180f, 6f, 0.95f, "Feuer") })
                         foreach (var (what, act) in tries)
                         {
+                            if (some != null && !some.Contains(what)) continue;
                             if (Array.IndexOf(args, "-leute") >= 0 && !what.Contains("Leute") && !what.Contains("alles") && !what.Contains("Glieder") && !what.Contains("Einzel")) continue;
                             Options.I.quality = q; Options.Apply(); foreach (var l in FindObjectsByType<Light>()) l.enabled = true; lake.SetActive(true); g.world.ShowGlow(true); foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.one * one.Size;
                             Folk((v, r) => { v.Whole(false); v.enabled = true; r.enabled = !r.name.StartsWith("v_lap") && !r.name.StartsWith("v_leg+") && !r.name.StartsWith("v_arm+"); r.shadowCastingMode = shades[r]; });

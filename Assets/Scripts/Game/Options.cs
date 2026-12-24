@@ -19,7 +19,7 @@ namespace Villages
         public static Options I { get; private set; } = new Options();
 
         public float sensitivity = 1, fov = 72;
-        public bool invertY, headBob = true, vsync = true;
+        public bool invertY, headBob = true, vsync = true, clouds = true;   // clouds: nothing at quality 0
         public float master = 0.8f, music = 0.35f, effects = 0.9f, ambience = 0.7f;
         public int quality = 2, fps = 2, uiScale = 1, slot;   // slot: zuletzt gespieltes Dorf
         public bool window; public int width, height;   // 0 = Auflösung des Bildschirms
@@ -95,6 +95,7 @@ namespace Villages
             Game.I.world.Occlusion(I.quality);
             Game.I.world.Glow(I.quality);
             Shader.SetGlobalFloat("_PatternDetail", I.quality);
+            Clouds.On = I.clouds && I.quality > 0;
             Haze.Share = new[] { 0, 4, 2 }[I.quality];
             Shader.SetGlobalVector("_SunShadow", new Vector4(new[] { 0, 10, 24 }[I.quality], new[] { 0, 16, 40 }[I.quality], ShadowMap));
             // im Editor würde das die Projektdatei ändern

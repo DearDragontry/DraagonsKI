@@ -14,4 +14,17 @@ half3 SkyColor(float3 ray)
     float beside = dot(normalize(ray.xz + 1e-4), normalize(_SunAt.xz + 1e-4)) * 0.5 + 0.5;
     return color + _SkyGlow.rgb * (beside * beside * beside * exp(-6 * up) + 0.6 * pow(saturate(dot(ray, _SunAt.xyz)), 24));
 }
+
+// The picture of the whole sky with the clouds: a square, zenith in the middle, horizon at the rim. See Clouds.cs.
+float2 CloudPlace(float3 ray)
+{
+    float2 p = ray.xz / (abs(ray.x) + abs(ray.z) + max(ray.y, 0));
+    return float2(p.x + p.y, p.x - p.y) * 0.5 + 0.5;
+}
+
+float3 CloudRay(float2 uv)
+{
+    float2 p = float2(uv.x + uv.y - 1, uv.x - uv.y);
+    return normalize(float3(p.x, 1 - abs(p.x) - abs(p.y), p.y));
+}
 #endif

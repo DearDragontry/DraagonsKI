@@ -81,6 +81,7 @@ namespace Villages
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.skybox = Resources.Load<Material>("Sky");
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 55; RenderSettings.fogEndDistance = 210;
+            gameObject.AddComponent<Clouds>();
             var volume = gameObject.AddComponent<Volume>();
             var profile = volume.profile = ScriptableObject.CreateInstance<VolumeProfile>();
             // only lights are brighter than the threshold: flames, sparks, embers, fireflies, sun, moon, glints. White linen at noon stays below.
