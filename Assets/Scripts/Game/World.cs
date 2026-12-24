@@ -481,6 +481,8 @@ namespace Villages
             fireLight.intensity = Mathf.Lerp(3, 15, Night) * (0.8f + 0.4f * flicker);
             var halo = (Vector4)(Firelight.linear * (0.0027f * fireLight.intensity * Night)); halo.w = 1.1f;
             Shader.SetGlobalVector("_HazeFire", halo);
+            var bounce = (Vector4)(Firelight.linear * (0.022f * fireLight.intensity * Night)); bounce.w = 1 / 40f;
+            Shader.SetGlobalVector("_FireBounce", bounce);
             for (int i = 0; i < flames.Length; i++)
             {
                 float own = Mathf.PerlinNoise(Time.time * 4.5f, i * 7.7f), side = Mathf.PerlinNoise(Time.time * 2.2f, i * 3.1f + 50) - 0.5f, size = i == 0 ? 1.25f : 0.8f;

@@ -220,6 +220,7 @@ half3 Albedo(Varyings i)
     return color * (1 + _PatternStrength * (PatternOf(s, kind) + tint));
 }
 
+float4 _FireBounce;     // light that the ground around the campfire throws back at night, w: 1 / square of its reach. Set by World.Light
 float _ShowOcclusion;   // 1 in the test pictures that show nothing else
 
 // Cards bring the normal of their crown or of the ground below, the same for both sides, so a plant is lit as one body.
@@ -262,6 +263,9 @@ half4 LitFragment(Varyings i) : SV_Target
     gi.viewDirWS = input.viewDirectionWS;
     gi.positionSS = i.positionCS.xy;
     InitializeBakedGI(gi, input.bakedGI, input.shadowMask);
+
+    float near = 1 / (1 + dot(input.positionWS.xz, input.positionWS.xz) * _FireBounce.w);
+    input.bakedGI += _FireBounce.rgb * (near * near * (0.5 - 0.5 * input.normalWS.y));   // nothing on the ground itself
 
     if (_ShowOcclusion > 0) return half4(CreateAmbientOcclusionFactor(input, surface, false).indirectAmbientOcclusion.xxx, alpha);
     // flags: specular setup, highlights, premultiply, clear coat, receive shadows, transparent, reflections
