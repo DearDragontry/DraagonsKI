@@ -132,7 +132,7 @@ namespace Villages
                 float row = (top - eave).magnitude / 2;
                 for (int j = 0; j < 2; j++)
                     for (int c = 0; c < bays * 2; c++)
-                        Add(p, Item.Thatch, 1, Kinds[(j * 5 + c + (side + 1) / 2) % 3], eave + up * (row * j) + normal * (0.1f + 0.06f * j) + new Vector3(0, 0, z0 + 0.75f + c * 1.5f),
+                        Add(p, Item.Thatch, 1, Kinds[(j * 5 + c + (side + 1) / 2) % 3], eave + up * (row * j) + normal * (0.1f + 0.03f * j) + new Vector3(0, 0, z0 + 0.75f + c * 1.5f),
                             Quaternion.LookRotation(normal, up), new Vector3(1.56f, row * 1.06f, 1));
             }
             for (int phase = 2; phase <= 3; phase++)

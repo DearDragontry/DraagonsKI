@@ -193,6 +193,10 @@ class Model:
             self.mats.append(material)
         self.bm.faces.new([self.bm.verts.new(p) for p in points]).material_index = self.mats.index(material)
 
+    def trunk(self, material, rings, n=7, turn=0.0):
+        """Upright trunk through (x, y, z, radius) rings. They stay level, because the game stretches a post and would turn tilted ends into splinters."""
+        return self.solid(material, [[Vector((x + r * math.cos(turn + k * math.tau / n), y, z + r * math.sin(turn + k * math.tau / n))) for k in range(n)] for x, y, z, r in rings], (0, 1, 0))
+
     def lathe(self, material, profile, n=8, flat=1.0):
         """Closed body through (height, radius) rings around the y axis; flat below 1 makes it thinner from front to back."""
         return self.solid(material, [[Vector((r * math.cos((k + 0.5) * math.tau / n), y, r * flat * math.sin((k + 0.5) * math.tau / n))) for k in range(n)] for y, r in profile], (0, 1, 0))
@@ -220,7 +224,7 @@ class Model:
 def post():
     # unit post: 1 m long, 1 m thick; the game scales it to the slot. Grown, not turned: a little bent, with straight ends
     m = Model("post")
-    m.tube("oak", [Vector(p) for p in ((0, 0, 0), (0.07, 0.3, -0.05), (-0.05, 0.66, 0.06), (0, 0.985, 0))], (0.5, 0.49, 0.47, 0.43), 7)
+    m.trunk("oak", ((0, 0, 0, 0.5), (0.05, 0.3, -0.04, 0.48), (-0.04, 0.66, 0.05, 0.46), (0, 0.985, 0, 0.44)))
     m.cone("cut", (0, 0.985, 0), 0.4, 0.38, 0.015, 7)
     return m.done()
 
@@ -239,9 +243,9 @@ def palisade():
         x, h, r = (-0.417 + i / 6) * 2.36, 2.36 + rnd.uniform(-0.14, 0.16), rnd.uniform(0.168, 0.2)
         lean, back = rnd.uniform(-0.05, 0.05), rnd.uniform(-0.035, 0.035)
         bark = "oak_oakDark" if i in (1, 4) else "oakDark"
-        points = [Vector((x, 0, back)), Vector((x + lean, h * 0.5, back + rnd.uniform(-0.03, 0.03))), Vector((x + lean * 0.5, h, back))]
-        m.tube(bark, points, (r, r * 0.96, r * 0.88), 7)
-        m.cone("cut", points[2] - UP * 0.01, r * 0.88, r * 0.12, rnd.uniform(0.3, 0.4), 5, (rnd.uniform(-5, 5), rnd.uniform(0, 72), rnd.uniform(-5, 5)))
+        turn, top = rnd.uniform(0, 1), (x + lean * 0.5, h, back, r * 0.88)
+        m.trunk(bark, ((x, 0, back, r), (x + lean, h * 0.5, back + rnd.uniform(-0.03, 0.03), r * 0.96), top), 7, turn)
+        m.trunk("cut", (top, (top[0] + rnd.uniform(-0.03, 0.03), h + rnd.uniform(0.3, 0.4), back + rnd.uniform(-0.03, 0.03), r * 0.12)), 7, turn)
     for y, z in ((0.75, 1), (0.8, -1), (1.72, -1), (1.78, 1)):
         m.tube("hide_wood", [Vector((-1.18 + k * 0.3933, y + 0.03 * (-1) ** k, z * (0.13 + 0.09 * (k % 2)))) for k in range(7)], (0.032,) * 7, 4)
     return m.stretch(2.36, 2.7, 1).done()
@@ -288,7 +292,7 @@ def wattle():
         rows, bend = 17 if name else 11, {-0.5: 0, -0.42: 1, -0.21: -1, 0: 1, 0.21: -1, 0.42: 1, 0.5: 0}
         for row in range(rows):   # rods run in front of one stake and behind the next
             y = (row + 0.5) / rows
-            xs = [x for x in bend if top(x) >= y - 0.01]
+            xs = [x for x in bend if top(x) >= y + 0.03]
             if len(xs) > 1:
                 m.tube("hide_wood" if row % 3 else "oak", [Vector((x, y, bend[x] * (1 if row % 2 else -1) * 0.034)) for x in xs], (0.42 / rows,) * len(xs), 4)
         m.done()
@@ -745,7 +749,7 @@ def creatures():
     m.cone("linen", (0, -0.27, 0), 0.058, 0.072, 0.27, 7).cone("oakDark_hide", (0, -0.34, 0), 0.066, 0.07, 0.14, 7).box("oakDark_hide", (0, -0.335, 0.045), (0.115, 0.07, 0.24))
     m.done()
     m = Model("v_arm")
-    m.ball("hide", (0, -0.05, 0), (0.145, 0.2, 0.155), 2).cone("linen", (0, -0.29, 0), 0.054, 0.077, 0.25, 8).ball("linen", (0, -0.29, 0), (0.098, 0.098, 0.098), 1)
+    m.ball("hide", (0, -0.05, 0), (0.145, 0.2, 0.155), 2).cone("linen", (0, -0.29, 0), 0.054, 0.064, 0.25, 8).ball("linen", (0, -0.29, 0), (0.098, 0.098, 0.098), 1)
     m.done()
     m = Model("v_fore")
     m.cone("linen", (0, -0.075, 0), 0.05, 0.053, 0.075, 8).cone("skin", (0, -0.235, 0), 0.03, 0.043, 0.19, 7)
