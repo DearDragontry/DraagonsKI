@@ -9,7 +9,7 @@ namespace Villages
         public Site site;
         readonly Dictionary<int, GameObject> ghosts = new Dictionary<int, GameObject>();
         int ghostPhase = -1;
-        Light window;
+        Light[] hearths;
 
         public static SiteView Create(Transform parent, Site s)
         {
@@ -55,16 +55,19 @@ namespace Villages
                 foreach (int i in ghosts.Keys) if (site.done[i]) gone.Add(i);
                 foreach (int i in gone) { Destroy(ghosts[i]); ghosts.Remove(i); }
             }
-            if (site.Complete && window == null && site.plan.villagers > 0) MoveIn();
+            if (site.Complete && hearths == null && site.plan.villagers > 0) MoveIn();
         }
 
         /// <summary>A finished home: warm light at night and smoke from the hearth.</summary>
         void MoveIn()
         {
-            window = World.PointLight(transform, new Vector3(0, 2.2f, 0), 9);
+            bool hut = site.plan.epoch == 0; float back = 0.6f - site.plan.half.y;
+            hearths = new Light[hut ? 1 : Mathf.CeilToInt(-back / 3)];   // one every 6 m, the first behind the open gable
+            for (int i = 0; i < hearths.Length; i++) hearths[i] = World.PointLight(transform, hut ? new Vector3(0, 2.2f, 0) : new Vector3(0.4f, 2.1f, back + 1.5f + i * 6), hut ? 9 : 5.5f);
+            Game.I.world.Floor(site.plan);
             Fx.I.chimneys.Add(transform.position + Vector3.up * (site.plan.epoch == 0 ? 3.4f : 4.8f));
         }
 
-        void Update() { if (window != null) window.intensity = Game.I.world.Night * 15; }
+        void Update() { if (hearths != null) foreach (var l in hearths) l.intensity = Game.I.world.Night * (hearths.Length > 1 ? 10 : 12); }
     }
 }

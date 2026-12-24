@@ -71,7 +71,7 @@ Shader "Villages/Particle"
                 half alpha = i.color.a * saturate(distance(i.positionWS, _WorldSpaceCameraPos) * 1.2 - 0.5);   // never right before the eyes
                 if (_Glow > 0)
                 {
-                    if (_Flame > 0) color *= lerp(half3(1, 1.15, 0.3), half3(0.75, 0.24, 0.1), saturate(i.positionWS.y / _Flame));
+                    if (_Flame > 0) color *= lerp(half3(1, 0.95, 0.24), half3(0.75, 0.24, 0.1), saturate(i.positionWS.y / _Flame));
                     color *= _Glow * (0.35 + 0.65 * saturate(dot(n, view)));   // so that the facets show
                 }
                 else

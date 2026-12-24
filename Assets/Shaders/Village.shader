@@ -15,7 +15,7 @@ Shader "Villages/Village"
         [Toggle] _AlphaToMask("Alpha to coverage", Float) = 0
         [Enum(Villages.Pattern)] _Pattern("Pattern", Float) = 0
         _PatternStrength("Pattern strength", Range(0, 1)) = 0.1
-        [NoScaleOffset] _WornMap("Worn ground: red always, green from the second epoch on", 2D) = "black" {}
+        [NoScaleOffset] _WornMap("Worn ground: red always, green from the second epoch on, blue floors", 2D) = "black" {}
         _WornColor("Worn ground: colour, alpha 1 once the workplaces stand", Color) = (0, 0, 0, 0)
     }
 

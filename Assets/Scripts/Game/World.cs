@@ -303,11 +303,30 @@ namespace Villages
             foreach (var m in grounds) m.SetTexture("_WornMap", worn);
         }
 
+        /// <summary>Beaten earth inside a finished home, in the blue of the worn map: up to the walls and a step out of the door.</summary>
+        public void Floor(Plan plan)
+        {
+            int n = worn.width; var area = grounds[0].GetVector("_HeightArea"); var c = worn.GetPixels32(); bool hut = plan.epoch == 0;
+            float reach = plan.half.magnitude + 2, side = plan.half.x - 0.6f, end = plan.half.y - 0.6f;   // half has 0.6 m to walk around it
+            for (int k = 0; k < n; k++)
+                for (int i = 0; i < n; i++)
+                {
+                    var p = new Vector3(area.x + (i + 0.5f) / (area.z * n), 0, area.y + (k + 0.5f) / (area.z * n)) - plan.pos;
+                    if (Mathf.Abs(p.x) > reach || Mathf.Abs(p.z) > reach) continue;
+                    var l = Quaternion.Euler(0, -plan.yaw, 0) * p;
+                    float inside = hut ? 2.6f - l.magnitude : Mathf.Min(side - Mathf.Abs(l.x), end - Mathf.Abs(l.z));
+                    var door = hut ? new Vector2(0, 2.3f) : new Vector2(0.75f, -end);
+                    inside = Mathf.Max(inside, 0.9f - (new Vector2(l.x, l.z) - door).magnitude);
+                    c[k * n + i].b = (byte)(255 * Mathf.Max(c[k * n + i].b / 255f, Mathf.Clamp01(0.5f + inside)));
+                }
+            worn.SetPixels32(c); worn.Apply(false);
+        }
+
         /// <summary>0 on grass to 1 on trodden earth.</summary>
         public float Bare(Vector3 p)
         {
             var area = grounds[0].GetVector("_HeightArea"); var c = worn.GetPixelBilinear((p.x - area.x) * area.z, (p.z - area.y) * area.z);
-            return Mathf.Max(c.r, Game.I.V.Epoch > 0 ? c.g : 0);
+            return Mathf.Max(c.r, c.b, Game.I.V.Epoch > 0 ? c.g : 0);
         }
 
         readonly GameObject[] grass = new GameObject[3];

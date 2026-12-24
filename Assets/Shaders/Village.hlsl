@@ -198,13 +198,14 @@ half3 Albedo(Varyings i)
         float2 p = i.positionWS.xz;
         float large = Steps(0.65 * Noise(p * 0.16, 1) + 0.35 * Noise(p * 0.5, 2), 4, s.size), small = Fade(s, 2) * Steps(Noise(p * 1.9, 3), 3, s.size * 2);
         color *= 1 + _PatternStrength * (large + 0.45 * small + 0.35 * Layer(s, float3(p.x, 0, p.y) * 14, 14, 2, 4)) * half3(1.25, 1, 0.7);
-        half2 worn = SAMPLE_TEXTURE2D_LOD(_WornMap, sampler_LinearClamp, (p - _HeightArea.xy) * _HeightArea.z, 0).rg;
+        half3 worn = SAMPLE_TEXTURE2D_LOD(_WornMap, sampler_LinearClamp, (p - _HeightArea.xy) * _HeightArea.z, 0).rgb;
         float bare = max(worn.r, worn.g * _WornColor.a);
-        if (bare > 0)
+        if (bare + worn.b > 0)
         {
             float edge = bare + 0.5 * (Noise(p * 1.3, 5) - 0.5) + 0.3 * Fade(s, 5) * (Noise(p * 4.7, 6) - 0.5);
             half3 earth = _WornColor.rgb * (1 + _PatternStrength * (0.6 * small + Layer(s, float3(p.x, 0, p.y) * 9, 9, 3, 7)));
-            color = lerp(color, earth, 0.35 * Above(edge, 0.34, s.size) + 0.4 * Above(edge, 0.62, s.size));
+            earth *= lerp(1, half3(1.05, 1.2, 1.3), worn.b);   // swept floors are paler
+            color = lerp(color, earth, max(0.35 * Above(edge, 0.34, s.size) + 0.4 * Above(edge, 0.62, s.size), Above(worn.b, 0.5, s.size)));
         }
         return color;
     }
