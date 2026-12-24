@@ -423,13 +423,21 @@ namespace Villages
             {
                 var from = target + side; from.y = World.Height(from.x, from.z) + 0.1f; target.y = height; var d = target - from - Vector3.up * 1.65f;
                 g.SetTime(0.4f); g.player.Teleport(from, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg);
-                yield return new WaitForSeconds(1.2f); yield return Snap(name);
+                yield return new WaitForSeconds(1.2f); yield return Free(name);
+            }
+            IEnumerator Free(string name)   // nobody right in front of the camera
+            {
+                var close = FindObjectsByType<Villager>().Where(one => Vector3.Distance(one.transform.position, g.player.transform.position) < 5).ToList();
+                foreach (var one in close) one.gameObject.SetActive(false);
+                yield return Snap(name);
+                foreach (var one in close) one.gameObject.SetActive(true);
             }
             yield return Shot("w1_anfang", new Vector3(0, 0.1f, 3.2f), 180, 5, 0.4f);
+            yield return new WaitForSeconds(9);   // until the big message is gone
             var tree = Nearest("tree2", new Vector3(-20, 0, -14)); yield return Face("w2_sammeln", tree, new Vector3(2.4f, 0, 0.8f), tree.y + 1.3f);
             Load(Item.Log, 4); var hut = Id("hut1"); for (int i = 0; i < 5; i++) v.Place(hut, Enumerable.Range(0, hut.done.Length).First(hut.IsOpen));
             var spot = Next(hut, Item.Log); yield return Face("w3_bauen", spot, (-spot).normalized * 4, spot.y);
-            Finish(0); yield return new WaitForSeconds(8);
+            Finish(0); yield return new WaitForSeconds(20);
             var bench = v.stations[0]; for (int i = 0; i < 4; i++) bench.Put(); bench.Tick(v.B.processSeconds * 0.6f); Load(Item.Log, 2);
             yield return Face("w4_werkplatz", World.StationPos[0], new Vector3(1.2f, 0, 2.2f), 0.5f);
             v.DropAll(); v.Buy(0); v.Buy(1);
@@ -438,7 +446,7 @@ namespace Villages
             while (last.DoneCount < last.done.Length - 1) v.Place(last, Enumerable.Range(0, last.done.Length).First(last.IsOpen));
             yield return new WaitForSeconds(8); v.Assign(0, 2); v.Assign(2, 1); g.SyncVillagers();
             g.player.Teleport(new Vector3(3, 0.1f, -14), 350); g.SetTime(0.4f); yield return new WaitForSeconds(1);
-            Finish(1); yield return new WaitForSeconds(0.8f); yield return Snap("w5_epoche_fertig"); yield return new WaitForSeconds(8);
+            Finish(1); yield return new WaitForSeconds(0.8f); yield return Free("w5_epoche_fertig"); yield return new WaitForSeconds(8);
             g.hud.ToggleVillage(); yield return Snap("w6_dorffenster"); g.hud.Close();
             Finish(2); Finish(3); yield return new WaitForSeconds(12);
             Load(Item.Stone, 4); spot = Next(Id("hall"), Item.Stone); yield return Face("w7_handwerkerdorf", spot, (-spot).normalized * 4.5f, 1);
@@ -447,7 +455,7 @@ namespace Villages
             yield return Face("w8_ziegel", World.StationPos[3], new Vector3(-2.2f, 0, 1.2f), 0.7f);
             var timber = Id("timber"); while (timber.Phase < 4) v.Place(timber, Enumerable.Range(0, timber.done.Length).First(timber.IsOpen));
             for (int i = 0; i < 12; i++) v.Place(timber, Enumerable.Range(0, timber.done.Length).First(timber.IsOpen));
-            Load(Item.Tile, 4); yield return Shot("w9_fachwerk", new Vector3(21, 0.1f, -27), 50, -6, 0.4f);
+            Load(Item.Tile, 4); yield return new WaitForSeconds(20); yield return Shot("w9_fachwerk", new Vector3(21, 0.1f, -27), 50, -6, 0.4f);
             Finish(5); yield return new WaitForSeconds(1); yield return Snap("wa_geschafft");
         }
 

@@ -186,7 +186,7 @@ namespace Villages
             void Quad(Color c, Vector2 a, Vector2 b, Vector2 d, Vector2 e) => Poly(p, c, a.x, a.y, b.x, b.y, d.x, d.y, e.x, e.y);
 
             // a house outside the palisade gets a tongue of land
-            float Reach(Vector3 d) { float r = 33; foreach (var s0 in v.sites) if (v.Active(s0)) { var q = s0.plan.pos - mid; r = Mathf.Max(r, 33 + (q.magnitude - 26) * Mathf.Pow(Mathf.Max(0, Vector3.Dot(d, q.normalized)), 6)); } return r; }
+            float Reach(Vector3 d) { float r = 33; foreach (var s0 in v.sites) { var q = s0.plan.pos - mid; r = Mathf.Max(r, 33 + (q.magnitude - 26) * Mathf.Pow(Mathf.Max(0, Vector3.Dot(d, q.normalized)), 6)); } return r; }
             const int n = 18; var rim = new Vector2[n]; var low = new Vector2[n]; var heart = At(mid);
             for (int i = 0; i < n; i++)
             {
