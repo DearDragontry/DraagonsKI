@@ -285,7 +285,7 @@ namespace Villages
         void OnApplicationFocus(bool focus)
         {
             if (root == null) return;
-            if (focus) SetCursor(); else if (!Open && !ShotRun.Requested) Show(Page.Pause);
+            if (focus) SetCursor(); else if (!Open && !ShotRun.Requested && !Probe.Requested) Show(Page.Pause);
         }
 
         // ---------- Dorf ----------

@@ -72,7 +72,7 @@ namespace Villages
             if (!File.Exists(Res + "Water.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Water")), Res + "Water.mat");
             if (!File.Exists(Res + "Sky.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Sky")), Res + "Sky.mat");
             if (!File.Exists(Res + "Particle.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Particle")), Res + "Particle.mat");
-            if (!File.Exists(Res + "Glow.mat")) { var m = new Material(Shader.Find("Villages/Particle")) { renderQueue = (int)RenderQueue.Geometry }; m.SetFloat("_Glow", 2.2f); m.SetFloat("_ZWrite", 1); m.SetFloat("_Flame", 1.3f); AssetDatabase.CreateAsset(m, Res + "Glow.mat"); }   // flames and embers
+            if (!File.Exists(Res + "Glow.mat")) { var m = new Material(Shader.Find("Villages/Particle")) { renderQueue = (int)RenderQueue.Geometry }; m.SetFloat("_Glow", 3f); m.SetFloat("_ZWrite", 1); m.SetFloat("_Flame", 1.3f); AssetDatabase.CreateAsset(m, Res + "Glow.mat"); }   // flames and embers
             if (!File.Exists(Res + "Ghost.mat"))
             {
                 var m = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { renderQueue = 3000 };

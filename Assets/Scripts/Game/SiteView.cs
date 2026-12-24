@@ -65,6 +65,6 @@ namespace Villages
             Fx.I.chimneys.Add(transform.position + Vector3.up * (site.plan.epoch == 0 ? 3.4f : 4.8f));
         }
 
-        void Update() { if (window != null) window.intensity = Game.I.world.Night * 9; }
+        void Update() { if (window != null) window.intensity = Game.I.world.Night * 15; }
     }
 }

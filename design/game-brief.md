@@ -16,7 +16,7 @@ Das Spiel soll How they build the Villages heißen. Recherchiere bitte genau dar
 **Intent:** soft or no failure *(inferred (strong): wie im Pyramiden-Spiel führt Erschöpfung nur zum Aufwachen am sicheren Ort)*
 
 ## Look and references
-- Look: warmes, flach schattiertes Low-Poly. Palette: Wiese `#7FA650`, Laub `#4F7F3A`, Eiche `#8A5F3C`, Reet `#D8B45A`, Lehm `#C08A5A`, Wasser `#4FA3B5`, Akzent `#F2B134`. Nachts leuchten Feuer und fertige Häuser. *(guessed)*
+- Look: warmes, flach schattiertes Low-Poly. Palette: Wiese `#7FA650`, Laub `#4F7F3A`, Eiche `#8A5F3C`, Reet `#D8B45A`, Lehm `#C08A5A`, Wasser `#4FA3B5`, Akzent `#F2B134`. Muster auf Holz, Reet, Lehm und Stein sind gerechnet, keine Fototexturen. Morgens und abends fällt warmes Licht in Strahlen, nachts leuchten Feuer, fertige Häuser, Mond und Sterne. *(guessed)*
 - References: How they build the pyramids (Kreislauf, Freischaltungen, Helfer, Meilensteine).
 - View: 3D · Camera: First Person
 
@@ -65,6 +65,18 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 - [x] Titelbild, Pausenmenü, fünf Spielstände
 - [x] Einstellungen: Grafik, Ton, Maus, freie Tastenbelegung
 - [x] Leise Musik, die mit den Epochen wächst, und Naturgeräusche (im Code erzeugt, keine fremden Klänge)
+- [x] Grafik in elf Stufen, je nach Qualität (Niedrig, Mittel, Hoch) abgestuft:
+  1. Boden mit Relief, See mit Wellen
+  2. Bäume aus wachsenden Ästen (fraktal), vier Arten
+  3. Ausgeschnittene Blätter und Gräser
+  4. Gerechnete Muster für Rinde, Holz, Reet, Lehm, Stein, Fell
+  5. Weiche Schatten, die mit dem Abstand breiter werden
+  6. Dunklere Ecken, wo Dinge sich berühren
+  7. Spiegelung im See
+  8. Strömung, Schaum und Kräuselung auf dem See
+  9. Rauch, Funken, Späne, Laub, Glühwürmchen
+  10. Lichtstrahlen, Morgendunst, Himmel mit Sonne, Mond und Sternen
+  11. Leuchten um echte Lichtquellen
 
 ## Out of scope
 - Förderbänder, Antriebsnetz, Fernbau, Händler, Minispiele, Koop, Gamepad, weitere Sprachen: erst nach dem ersten Spielen

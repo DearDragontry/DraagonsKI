@@ -184,7 +184,7 @@ Shader "Villages/Water"
                 float foam = max(torn * smoothstep(-near, near, edge), smoothstep(0, 0.12, drift.foam + 0.75 * flow.w - 1.02));
                 color = lerp(color, _FoamColor.rgb * light, 0.5 * foam * saturate(2 - pixel * 12));
 
-                if (rich) color += Glints(p.xz, n + ripple * 0.1, view, sun.direction, pixel) * sun.shadowAttenuation * sun.color * half3(0.8, 0.66, 0.42);
+                if (rich) color += Glints(p.xz, n + ripple * 0.1, view, sun.direction, pixel) * sun.shadowAttenuation * sun.color * half3(2.6, 2.1, 1.3);
                 return half4(BlendDistanceFog(color, i.positionCS), 1);
             }
             ENDHLSL

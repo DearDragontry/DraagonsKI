@@ -63,7 +63,7 @@ Shader "Villages/Sky"
                 float3 on = (ray - _MoonAt.xyz) / 0.032;   // place on the moon, for a few darker patches
                 float patches = max(Disc(on, float3(0.1, 0.35, 0), 0.32, 0.05), max(Disc(on, float3(-0.35, -0.2, 0), 0.24, 0.05), Disc(on, float3(0.3, -0.4, 0), 0.18, 0.05)));
                 if (_Stars > 0) color += _MoonDisc.rgb * Stars(ray, pixel) * _Stars * (1 - moon);
-                color = lerp(color, _MoonDisc.rgb * (1 - 0.18 * patches), moon) + _MoonDisc.rgb * _MoonAt.w * 0.08 * pow(saturate(dot(ray, _MoonAt.xyz)), 60);
+                color = lerp(color, _MoonDisc.rgb * (1 - 0.4 * patches), moon) + _MoonDisc.rgb * _MoonAt.w * 0.08 * pow(saturate(dot(ray, _MoonAt.xyz)), 60);
                 return half4(color, 1);
             }
             ENDHLSL

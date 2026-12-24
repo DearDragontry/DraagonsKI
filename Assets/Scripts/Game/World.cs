@@ -17,6 +17,7 @@ namespace Villages
         public readonly List<Gather> gathers = new List<Gather>();
         readonly List<GameObject>[] byEpoch = { new List<GameObject>(), new List<GameObject>(), new List<GameObject>(), new List<GameObject>() };
         ScreenSpaceAmbientOcclusionVolumeOverride ao;
+        Bloom bloom; ColorAdjustments grading;
         Light sun, fireLight; readonly Transform[] flames = new Transform[5]; Material[] grounds; Lake lake; Vector3[,] seen; Texture2D map, worn;
         System.Random rnd;
 
@@ -41,7 +42,7 @@ namespace Villages
             var fire = Art.Make("fire", transform, Vector3.zero);
             fire.AddComponent<CapsuleCollider>().radius = 0.9f;
             for (int i = 0; i < flames.Length; i++) flames[i] = Art.Make("flame", fire.transform, i == 0 ? new Vector3(0, 0.08f, 0) : Quaternion.Euler(0, i * 90 + 20, 0) * new Vector3(0, 0.08f, 0.2f), i * 77).transform;
-            fireLight = PointLight(fire.transform, new Vector3(0, 1.4f, 0), 14);
+            fireLight = PointLight(fire.transform, new Vector3(0, 1.9f, 0), 14);
             foreach (var t in flames) foreach (var r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
             for (int i = 0; i < 3; i++)
             {
@@ -85,13 +86,14 @@ namespace Villages
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 55; RenderSettings.fogEndDistance = 210;
             var volume = gameObject.AddComponent<Volume>();
             var profile = volume.profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            var bloom = profile.Add<Bloom>(true); bloom.intensity.value = 0.35f; bloom.threshold.value = 1.1f;
+            // only lights are brighter than the threshold: flames, sparks, embers, fireflies, sun, moon, glints. White linen at noon stays below.
+            bloom = profile.Add<Bloom>(true); bloom.threshold.value = 1.35f; bloom.scatter.value = 0.74f; bloom.tint.value = new Color(1, 0.93f, 0.84f); bloom.clamp.value = 12;
             profile.Add<Tonemapping>(true).mode.value = TonemappingMode.Neutral;
             profile.Add<Vignette>(true).intensity.value = 0.2f;
             ao = profile.Add<ScreenSpaceAmbientOcclusionVolumeOverride>(true);
             ao.quality = ScreenSpaceAmbientOcclusionQuality.Custom;
             ao.radius = 1; ao.directLightingStrength = 0.25f; ao.falloffDistance = 60;
-            var color = profile.Add<ColorAdjustments>(true); color.saturation.value = 8; color.contrast.value = 6;
+            grading = profile.Add<ColorAdjustments>(true); grading.saturation.value = 8;
         }
 
         Gather AddGather(string model, Item item, string verb, Vector3 pos, float scale, float radius)
@@ -398,12 +400,14 @@ namespace Villages
             Vector4 At(float pitch, float seen) { var v = Quaternion.Euler(pitch, yaw, 0) * Vector3.back; return new Vector4(v.x, v.y, v.z, seen); }
             Shader.SetGlobalVector("_SunAt", At(high, h > 0 ? 1 : 0));
             Shader.SetGlobalVector("_MoonAt", At(35, Mathf.SmoothStep(0, 1, -h / 0.3f)));
-            Set("_SunDisc", Color.Lerp(Art.Col("sun"), Art.Col("ember"), Mathf.Sqrt(glow)), 2.5f);
-            Set("_MoonDisc", Color.Lerp(Art.Col("white"), Art.Col("day"), 0.4f), 1.2f);
+            Set("_SunDisc", Color.Lerp(Art.Col("sun"), Art.Col("ember"), Mathf.Sqrt(glow)), 5);
+            Set("_MoonDisc", Color.Lerp(Art.Col("white"), Art.Col("day"), 0.4f), 2);
             Shader.SetGlobalFloat("_Stars", Mathf.Clamp01(Night * 2 - 1));
 
             float low = h > 0 ? 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.1f, 0.65f, h)) : 0;
-            float thick = h > 0 ? 0.034f * low : 0.007f;   // haze per metre: none at noon
+            grading.contrast.value = Mathf.Lerp(8, 18, low);   // against the veil of the haze
+            bloom.intensity.value = Mathf.Lerp(1.2f, 5, Night);
+            float thick = h > 0 ? 0.028f * low : 0.007f;   // haze per metre: none at noon
             Set("_HazeSun", Color.Lerp(sun.color, Color.Lerp(Art.Col("dusk"), Art.Col("ember"), 0.5f), 0.75f * low), 1.3f * sun.intensity, thick);
             float mist = day < 0.5f ? 0.07f * Mathf.SmoothStep(0, 1, 1 - Mathf.Abs(day - 0.265f) / 0.07f) : 0;
             Set("_HazeMist", Color.Lerp(horizon, Art.Col("white"), 0.25f), Mathf.Lerp(0.4f, 0.9f, light), mist);
@@ -417,6 +421,16 @@ namespace Villages
             ao.intensity = quality > 0 ? 2.8f : 0;   // not "active = false": then URP falls back to its own values, which are on
             ao.downsample = quality < 2;
             ao.sampleCount = quality < 2 ? ScreenSpaceAmbientOcclusionSampleCount.Medium : ScreenSpaceAmbientOcclusionSampleCount.High;
+        }
+
+        /// <summary>Glow on or off, for pictures to compare.</summary>
+        public void ShowGlow(bool on) => bloom.active = on;
+        /// <summary>The glow around lights. Low quality has no post processing, so none either.</summary>
+        public void Glow(int quality)
+        {
+            bloom.highQualityFiltering.value = quality > 1;
+            bloom.downscale.value = quality > 1 ? BloomDownscaleMode.Half : BloomDownscaleMode.Quarter;
+            bloom.maxIterations.value = quality > 1 ? 6 : 4;
         }
 
         /// <summary>Sets sun, sky and fire for a time of day from 0 to 1, where 0.5 is noon.</summary>
@@ -440,8 +454,8 @@ namespace Villages
             Shader.SetGlobalFloat("_SunSize", Mathf.Lerp(0.018f, 0.03f, Night));
             fireLight.shadows = Night > 0.1f && Options.I.quality > 0 ? LightShadows.Soft : LightShadows.None;
             float flicker = Mathf.PerlinNoise(Time.time * 6, 0.3f);
-            fireLight.intensity = Mathf.Lerp(3, 22, Night) * (0.8f + 0.4f * flicker);
-            var halo = (Vector4)(Art.Col("ember").linear * (0.002f * fireLight.intensity * Night)); halo.w = 1.1f;
+            fireLight.intensity = Mathf.Lerp(3, 15, Night) * (0.8f + 0.4f * flicker);
+            var halo = (Vector4)(Art.Col("ember").linear * (0.0027f * fireLight.intensity * Night)); halo.w = 1.1f;
             Shader.SetGlobalVector("_HazeFire", halo);
             for (int i = 0; i < flames.Length; i++)
             {

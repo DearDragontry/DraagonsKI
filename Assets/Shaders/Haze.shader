@@ -87,7 +87,7 @@ Shader "Hidden/Villages/Haze"
         const float g = 0.68;
         float ahead = (1 - g * g) / pow(abs(1 + g * g - 2 * g * c), 1.5);
         half3 mistOnly = _HazeMist.rgb * (1 - through);
-        light = (light - mistOnly) * (0.08 + 0.3 * ahead) + mistOnly;
+        light = (light - mistOnly) * (0.05 + 0.3 * ahead) + mistOnly;
 
         // the campfire: the sum over the ray of 1 / distance squared, without steps
         float3 fire = float3(0, _HazeFire.w, 0) - eye;

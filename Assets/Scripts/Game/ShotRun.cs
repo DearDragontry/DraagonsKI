@@ -178,6 +178,17 @@ namespace Villages
             yield return Shot("ad_feuer_dunst", new Vector3(5, 0.1f, 9), 209, 4, 0.95f);
             Haze.Share = 4; yield return Against("af_wald_abend_mittel", trunkAt, 6, 0.715f); yield return Shot("ag_langhaus_mittel", new Vector3(-13.4f, 0.1f, 9), 172, 0, 0.72f); Options.Apply();
             yield return Against("b0_beil_gegen_licht", trunkAt, 3, 0.72f);
+            // Leuchten: dasselbe Bild mit und ohne, alles steht still
+            foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.one;
+            foreach (var (view, from, yaw, pitch, at) in new[] { ("mittag", new Vector3(3, 0.1f, -14), 350f, -2f, 0.5f), ("birke", Nearest("tree2", new Vector3(-20, 0, -14)) + new Vector3(1.5f, 0.1f, 0.4f), 255f, 0f, 0.5f), ("feuer", new Vector3(3.5f, 1.6f, 6.5f), 208f, 20f, 0.95f),
+                ("haus", new Vector3(-10.5f, 0.1f, -5), 325f, -4f, 0.95f), ("abend", new Vector3(4, 0.1f, -9), 345f, -2f, 0.735f), ("see", new Vector3(-6, 1.1f, -40), 185f, 4f, 0.72f), ("mond", new Vector3(-6, 0.1f, -20), 205f, -20f, 0.93f) })
+            {
+                yield return Shot("ah_" + view, from, yaw, pitch, at);
+                g.player.enabled = false; Bare(true); Time.timeScale = 0;
+                yield return Snap("ah_" + view); g.world.ShowGlow(false); yield return Snap("ai_" + view); g.world.ShowGlow(true);
+                Time.timeScale = 1; Bare(false); g.player.enabled = true;
+            }
+            foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.zero;
             yield return Against("ae_schritte", trunkAt, 6, 0.715f);
             g.player.enabled = false; Bare(true); Time.timeScale = 0; Directory.CreateDirectory(Path.Combine(dir, "strahlen"));
             for (int i = 0; i < 24; i++) { yield return Snap("strahlen/" + i.ToString("00")); g.player.cam.transform.position += g.player.cam.transform.right * 0.03f; }

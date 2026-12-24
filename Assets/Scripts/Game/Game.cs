@@ -73,7 +73,7 @@ namespace Villages
             if (loaded) SaveNote = WrittenAt(Options.I.slot);
             hud.Init(this, loaded);
             if (skipTitle) { skipTitle = false; hud.Close(); }
-            if (saveBlocked) gameObject.AddComponent<ShotRun>();
+            if (saveBlocked) gameObject.AddComponent<ShotRun>(); else Probe.Begin();
         }
 
         void OnSiteDone(Site s)
