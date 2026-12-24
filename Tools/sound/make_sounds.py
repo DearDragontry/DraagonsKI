@@ -30,17 +30,16 @@ def take(sound, start=0, end=None, **asked):
     return make
 
 
-# name: (takes, loudness, how it is made)
+# name: (number of takes or their seeds, loudness, how it is made)
 SOUNDS = {
     # work and menu
-    "chop": (4, -17, mix({"sound": "knife/chop", "pitch": -7, "cut": [.035, .17]}, {"sound": "hammer/nail", "pitch": -9, "cut": [0, .2], "gain": -5},
-                         {"sound": "twigs/snap", "cut": [0, .15], "at": .02, "gain": -12})),
-    "cut": (4, -24, mix({"sound": "twigs/snap", "cut": [0, .3]}, {"sound": "swish/cane", "cut": [0, .3], "gain": -12})),
+    "chop": (4, -17, mix({"sound": "land/wood", "cut": [0, .35]}, {"sound": "hammer/nail", "pitch": -3, "cut": [0, .25], "gain": -3})),
+    "cut": (4, -24, take("twigs/snap", 0, .6)),
     "wood": (4, -20, mix({"sound": "land/wood", "pitch": 2, "cut": [0, .35]}, {"sound": "knock/hollow", "pitch": -4, "gain": -4})),
     "soft": (4, -20, mix({"sound": "step/mud", "cut": [0, .4]}, {"sound": "drop/sack", "gain": -5})),
-    "step": (6, -28, take("step/lawn")),
-    "creak": (2, -15, take("tree/fall", 0, 1.1)),       # one recording: first the trunk breaks ...
-    "fall": (2, -13, take("tree/fall", 1.55, 4.2)),     # ... then it crashes to the ground
+    "step": (6, -28, mix({"sound": "step/leaves", "cut": [0, .6]}, {"sound": "land/grass", "gain": -6})),
+    "creak": ([1], -15, mix({"sound": "floor/creak", "pitch": -4, "cut": [0, 1]}, {"sound": "twigs/snap", "pitch": -4, "cut": [0, .6], "at": .5, "gain": -3})),
+    "fall": (2, -13, take("tree/fall", 1.55, 4.2)),
     "buy": (3, -21, mix({"sound": "dice/throw", "pitch": 4}, {"sound": "tick/glass", "pitch": -5, "at": .04, "gain": -12})),
     "done": (1, -16, take("win/fanfare", voice="marimba")),
     "horn": (1, -14, mix({"sound": "brass/low", "cut": [0, 1.1], "fade_out": .15}, {"sound": "brass/low", "pitch": 7, "at": 1.1})),
@@ -67,7 +66,7 @@ def main(names):
         takes, loud, make = SOUNDS[name]
         for old in OUT.glob(f"{name}_*.ogg"):
             old.unlink()
-        for seed in range(takes):
+        for i, seed in enumerate(range(takes) if isinstance(takes, int) else takes, 1):
             y = np.asarray(make(seed), float)
             y = y.mean(1) if y.ndim == 2 else y
             if name not in ENDLESS:
@@ -76,8 +75,8 @@ def main(names):
             y *= 10 ** ((loud - lufs_max(np.stack([y, y], 1))) / 20)
             y *= min(1, .95 / np.abs(y).max())
             assert np.isfinite(y).all() and np.abs(y).max() > .02, name
-            master.write(str(OUT / f"{name}_{seed + 1}.ogg"), np.stack([y, y], 1), mono=True)
-            print(f"{name}_{seed + 1}: {len(y) / RATE:.2f} s, peak {np.abs(y).max():.2f}, {lufs_max(np.stack([y, y], 1)):.1f} LUFS")
+            master.write(str(OUT / f"{name}_{i}.ogg"), np.stack([y, y], 1), mono=True)
+            print(f"{name}_{i}: {len(y) / RATE:.2f} s, peak {np.abs(y).max():.2f}, {lufs_max(np.stack([y, y], 1)):.1f} LUFS")
 
 
 if __name__ == "__main__":
