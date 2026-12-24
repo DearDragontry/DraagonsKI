@@ -26,6 +26,13 @@ namespace Villages.Tests
                     Assert.IsTrue(s.plan.slots.Exists(x => x.phase == phase), s.plan.id);
         }
 
+        [Test] public void EveryPartHasItsModelAndOldSavesStillFit()
+        {
+            var v = New();
+            Assert.AreEqual(776, v.Total);   // a save holds one tick per part, in this order
+            foreach (var s in v.sites) foreach (var slot in s.plan.slots) Assert.IsNotNull(Resources.Load<GameObject>("Models/" + slot.model), slot.model);
+        }
+
         [Test] public void GroundIsFlatUnderEverythingThatStands()
         {
             foreach (var s in New().sites)

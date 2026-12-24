@@ -12,7 +12,7 @@ namespace Villages
         static readonly Dictionary<string, string> Palette = new Dictionary<string, string>
         {
             { "grass", "7FA650" }, { "grass2", "88AF57" }, { "grass3", "769C4A" }, { "leaf", "4F7F3A" }, { "leafLight", "6E9C46" }, { "oak", "8A5F3C" }, { "oakDark", "5E3F28" },
-            { "cut", "D9B27C" }, { "thatch", "D8B45A" }, { "thatchDark", "B08C40" }, { "reed", "8FA653" }, { "clay", "9A6540" }, { "daub", "C08A5A" }, { "stone", "8C8F8A" },
+            { "cut", "D9B27C" }, { "thatch", "D8B45A" }, { "thatchDark", "B08C40" }, { "straw", "C8A24C" }, { "reed", "8FA653" }, { "clay", "9A6540" }, { "daub", "C08A5A" }, { "stone", "8C8F8A" },
             { "stoneDark", "63676A" }, { "water", "4FA3B5" }, { "skin", "D9A277" }, { "hair", "4A3020" }, { "hide", "A9794C" }, { "linen", "D9CBA8" }, { "ember", "F2B134" },
             { "flame", "F27A2B" }, { "white", "EFE9DC" }, { "wheat", "E3C35F" }, { "black", "2A2420" }, { "day", "A9D3E8" }, { "dusk", "E8A877" }, { "duskTop", "6E7DB4" }, { "night", "1D2A44" }, { "sun", "FFF0D6" }
         };
@@ -22,7 +22,7 @@ namespace Villages
         {
             { "grass", (Pattern.Grass, 0.08f) }, { "grass2", (Pattern.Grass, 0.08f) }, { "grass3", (Pattern.Grass, 0.08f) }, { "leaf", (Pattern.Leaf, 0.06f) }, { "leafLight", (Pattern.Leaf, 0.06f) },
             { "oakDark", (Pattern.Bark, 0.26f) }, { "birch", (Pattern.Birch, 0.14f) }, { "oak", (Pattern.Wood, 0.2f) }, { "cut", (Pattern.Wood, 0.15f) }, { "wood", (Pattern.Wood, 0.16f) },
-            { "thatch", (Pattern.Straw, 0.17f) }, { "thatchDark", (Pattern.Straw, 0.17f) }, { "reed", (Pattern.Straw, 0.1f) }, { "daub", (Pattern.Clay, 0.12f) }, { "clay", (Pattern.Clay, 0.14f) },
+            { "thatch", (Pattern.Straw, 0.17f) }, { "thatchDark", (Pattern.Straw, 0.17f) }, { "straw", (Pattern.Straw, 0.17f) }, { "reed", (Pattern.Straw, 0.1f) }, { "daub", (Pattern.Clay, 0.12f) }, { "clay", (Pattern.Clay, 0.14f) },
             { "stone", (Pattern.Stone, 0.17f) }, { "stoneDark", (Pattern.Stone, 0.17f) }, { "hide", (Pattern.Hide, 0.15f) }, { "linen", (Pattern.Linen, 0.1f) }, { "hair", (Pattern.Hair, 0.2f) }, { "fur", (Pattern.Hair, 0.07f) }, { "plain", (Pattern.None, 0) }
         };
 

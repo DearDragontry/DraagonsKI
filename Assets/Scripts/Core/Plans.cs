@@ -85,20 +85,22 @@ namespace Villages
             const float r = 2.4f, h = 3.4f;
             var apex = new Vector3(0, h, 0);
             for (int i = 0; i < 10; i++)
-                Beam(p, Item.Log, 0, "post", Dir(i * 36) * r, apex + Dir(i * 36 + 180) * 0.25f, 0.13f);
-            float len = apex.magnitude * 0.5f * Mathf.Sqrt(1 + r * r / (h * h));
+                Beam(p, Item.Log, 0, "post", Dir(i * 36) * r, apex * 1.08f + Dir(i * 36 + 180) * 0.45f, 0.13f);
+            // the models are pieces of this very cone, see thatch() in make_models.py
             for (int i = 0; i < 10; i++)
-                if (i != 2) Cover(Dir(i * 36 + 18), 0.03f, 1.55f);   // 90° (Norden, zum Feuer) bleibt als Eingang offen
-            for (int i = 0; i < 5; i++) Cover(Dir(i * 72 + 18), 0.5f, 1.75f);
+                if (i != 2) Cover("thatchLow", Dir(i * 36 + 18), 0.03f, 0.53f, 0.12f);   // 90° (Norden, zum Feuer) bleibt als Eingang offen
+            for (int i = 0; i < 5; i++) Cover("thatchTop", Dir(i * 72 + 18), 0.5f, 0.47f, 0.2f);
             return p;
 
-            void Cover(Vector3 d, float t, float width)
+            void Cover(string model, Vector3 d, float t, float share, float above)
             {
                 var up = (apex - d * r).normalized;
                 var normal = Vector3.Cross(up, Vector3.Cross(d, up)).normalized;
-                Add(p, Item.Reed, 1, "thatch", Vector3.Lerp(d * r, apex, t) + normal * 0.12f, Quaternion.LookRotation(normal, up), new Vector3(width, len * 1.06f, 1));
+                Add(p, Item.Reed, 1, model, Vector3.Lerp(d * r, apex, t) + normal * above, Quaternion.LookRotation(normal, up), new Vector3(1, (apex - d * r).magnitude * share, 1));
             }
         }
+
+        static readonly string[] Kinds = { "thatch", "thatchb", "thatchc" };
 
         static Plan Longhouse(string id, string name, int epoch, int villagers, int bays, Vector3 pos, float yaw)
         {
@@ -130,7 +132,7 @@ namespace Villages
                 float row = (top - eave).magnitude / 2;
                 for (int j = 0; j < 2; j++)
                     for (int c = 0; c < bays * 2; c++)
-                        Add(p, Item.Thatch, 1, "thatch", eave + up * (row * j) + normal * (0.1f + 0.06f * j) + new Vector3(0, 0, z0 + 0.75f + c * 1.5f),
+                        Add(p, Item.Thatch, 1, Kinds[(j * 5 + c + (side + 1) / 2) % 3], eave + up * (row * j) + normal * (0.1f + 0.03f * j) + new Vector3(0, 0, z0 + 0.75f + c * 1.5f),
                             Quaternion.LookRotation(normal, up), new Vector3(1.56f, row * 1.06f, 1));
             }
             for (int phase = 2; phase <= 3; phase++)
@@ -144,8 +146,8 @@ namespace Villages
                     for (int k = 0; k < 4; k++)
                     {
                         if (end < 0 && k == 2) continue;   // Eingang an einer Schmalseite
-                        Add(p, item, phase, model, new Vector3(-2.25f + k * 1.5f, 0, end * len / 2), Quaternion.Euler(0, end < 0 ? 180 : 0, 0),
-                            new Vector3(1.5f, k == 0 || k == 3 ? wall : 3.2f, 1));
+                        bool outer = k == 0 || k == 3;   // both climb with the roof towards the ridge
+                        Add(p, item, phase, model + (outer ? "A" : "B"), new Vector3(-2.25f + k * 1.5f, 0, end * len / 2), Quaternion.Euler(0, k > 1 ? 180 : 0, 0), new Vector3(1.5f, outer ? 3.3f : 4.7f, 1));
                     }
             }
             return p;
@@ -159,10 +161,7 @@ namespace Villages
                 {
                     if (ring == 0 && i == 5) continue;   // Ofenloch
                     var d = Dir(i * 360f / (ring == 0 ? 7 : 4));
-                    var from = ring == 0 ? d * 1.05f : d * 0.85f + Vector3.up * 0.7f;
-                    var to = ring == 0 ? d * 0.85f + Vector3.up * 0.75f : d * 0.05f + Vector3.up * 1.2f;
-                    var up = (to - from).normalized;
-                    Add(p, Item.Daub, 0, "daub", from, Quaternion.LookRotation(Vector3.Cross(up, Vector3.Cross(d, up)), up), new Vector3(ring == 0 ? 1.0f : 1.2f, (to - from).magnitude * 1.08f, 1));
+                    Add(p, Item.Daub, 0, ring == 0 ? "daubLow" : "daubTop", d * (ring == 0 ? 1.1f : 0.89f) + Vector3.up * (ring == 0 ? 0 : 0.72f), Quaternion.LookRotation(d), new Vector3(1, 0.5f, 1));   // a piece of the dome
                 }
             return p;
         }

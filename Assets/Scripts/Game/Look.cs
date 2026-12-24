@@ -208,7 +208,7 @@ namespace Villages
                     var slot = site.plan.slots[i]; bool done = site.done[i]; int seed = i;
                     Vector3 World(float x, float y) => site.ToWorld(slot.pos + slot.rot * new Vector3(x * slot.scale.x, y * slot.scale.y, 0));
                     bool beam = slot.model == "post" || slot.model == "plank";
-                    Color c = slot.model == "thatch" ? Art.Col(i % 3 == 0 ? "thatchDark" : "thatch") : slot.model == "wattle" ? Art.Col("hide") : slot.model == "daub" ? Art.Col("daub") : slot.model == "palisade" ? Art.Col("oakDark") : Art.Col("oak");
+                    Color c = slot.model.StartsWith("thatch") ? Art.Col(i % 3 == 0 ? "thatchDark" : "thatch") : slot.model.StartsWith("wattle") ? Art.Col("hide") : slot.model.StartsWith("daub") ? Art.Col("daub") : slot.model == "palisade" ? Art.Col("oakDark") : Art.Col("oak");
                     parts.Add((Vector3.Dot(Forward, World(0, 0.5f)), () =>
                     {
                         if (beam)

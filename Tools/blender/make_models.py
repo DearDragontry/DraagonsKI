@@ -18,12 +18,13 @@ OUT = os.path.join(ROOT, "Assets", "Resources", "Models")
 
 PALETTE = {
     "grass": "7FA650", "leaf": "4F7F3A", "leafLight": "6E9C46", "oak": "8A5F3C", "oakDark": "5E3F28", "cut": "D9B27C",
-    "thatch": "D8B45A", "thatchDark": "B08C40", "reed": "8FA653", "clay": "9A6540", "daub": "C08A5A", "stone": "8C8F8A",
+    "thatch": "D8B45A", "thatchDark": "B08C40", "straw": "C8A24C", "reed": "8FA653", "clay": "9A6540", "daub": "C08A5A", "stone": "8C8F8A",
     "stoneDark": "63676A", "water": "4FA3B5", "skin": "D9A277", "hair": "4A3020", "hide": "A9794C", "linen": "D9CBA8",
     "ember": "F2B134", "flame": "F27A2B", "white": "EFE9DC", "wheat": "E3C35F", "black": "2A2420",
 }
 
 rnd = random.Random(7)
+VARIANTS = ("", "b", "c")   # the game picks one of them per tree or roof panel, Art.Variant
 UP = Vector((0, 1, 0))
 
 
@@ -56,7 +57,7 @@ class Model:
 
     def grain(self, faces, axis):
         """Writes the long direction of a part into the uv for the patterns of the shader; on the cut ends the place around their middle, moved by 10."""
-        axis = axis.normalized()
+        axis = Vector(axis).normalized()
         side = axis.orthogonal().normalized()
         up = axis.cross(side)
         flat = axis / sum(abs(x) for x in axis) * (-1 if axis.y < 0 else 1)
@@ -114,6 +115,98 @@ class Model:
             v[self.lit] = normal.normalized()
             loop[self.uv].uv = (x + 0.5, y)
 
+    def tube(self, material, points, radii, sides, flat=1.0):
+        """Tapering tube along points, open at the base, which always starts inside the parent or the ground. Flat below 1 makes it thinner in z."""
+        if material not in self.mats:
+            self.mats.append(material)
+        idx, rings = self.mats.index(material), []
+        for i, p in enumerate(points):
+            d = (points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]).normalized()
+            q = UP.rotation_difference(d)
+            rings.append([self.bm.verts.new(p + q @ Vector((math.cos(k * math.tau / sides), 0, math.sin(k * math.tau / sides) * flat)) * radii[i]) for k in range(sides)])
+        faces = [(a[k], b[k], b[(k + 1) % sides], a[(k + 1) % sides]) for a, b in zip(rings, rings[1:]) for k in range(sides)]
+        for i, f in enumerate(faces + [rings[-1]]):
+            face = self.bm.faces.new(f)
+            face.material_index = idx
+            k = min(i // sides, len(points) - 2)
+            self.grain([face], points[k + 1] - points[k])
+        return self
+
+    def solid(self, material, rings, axis=None):
+        """Closed shape through rings of the same number of points."""
+        if material not in self.mats:
+            self.mats.append(material)
+        rings = [[self.bm.verts.new(p) for p in ring] for ring in rings]
+        n = len(rings[0])
+        faces = [self.bm.faces.new((a[k], b[k], b[(k + 1) % n], a[(k + 1) % n])) for a, b in zip(rings, rings[1:]) for k in range(n)]
+        faces += [self.bm.faces.new(rings[0]), self.bm.faces.new(rings[-1])]
+        for f in faces:
+            f.material_index = self.mats.index(material)
+        if axis:
+            self.grain(faces, axis)
+        return self
+
+    def bundles(self, place, count, courses, own, thick):
+        """A coat of reed in overlapping courses. place(u, v, out) gives the point at u across, v up the slope (both 0 to 1) and out metres above it.
+        Every bundle is thick and ragged at its lower end, where the dark cut stalks show, and runs flat under the course above."""
+        self.mats += [m for m in ("thatch", "straw", "thatchDark") if m not in self.mats]
+        for row in range(courses):
+            n = count(row)
+            low, high = row / courses, min(1.0, (row + 1.45) / courses)
+            for i in range(n):
+                a, b = i / n, (i + 1) / n
+                v = low + own.uniform(-0.2, 0.06) / courses
+                fat, color = thick * own.uniform(0.7, 1.15), "straw" if own.random() < 0.35 else "thatch"
+                def ring(at, up, tuck=0.0):   # tucked in at the very end, like cut stalks
+                    top, l, r = up * fat, a + (b - a) * tuck, b - (b - a) * tuck
+                    return [place(x, at, y) for x, y in ((l, -0.03), (r, -0.03), (r, top * 0.72), (l + (r - l) * 0.68, top), (l + (r - l) * 0.32, top), (l, top * 0.72))]
+                foot, top = ring(v, 0.62, own.uniform(0.08, 0.24)), ring(high, 0.12)
+                self.solid(color, [foot, ring(v + 0.2 / courses, 1), top], place(a, high, 0) - place(a, v, 0))
+                self.bm.faces.ensure_lookup_table()
+                self.bm.faces[-2].material_index = self.mats.index("thatchDark")   # the cut ends of the stalks
+        return self
+
+    def slab(self, material, top, n, depth, own, low="clay"):
+        """Wall of rammed or thrown clay, 1 m wide around z 0. top(x) is its upper edge. Uneven inside, straight at the edges, so neighbours meet."""
+        xs = [-0.5 + i / n for i in range(n + 1)]
+        rows = [0, 0.1, 0.36, 0.68, 1]
+        for side in (1, -1):
+            grid = [[Vector((x + (own.uniform(-0.05, 0.05) if 0 < i < n and 0 < j < 4 else 0), y * top(x),
+                             side * (depth * (1.12 if j < 2 else 1) + (own.uniform(-0.018, 0.022) if 0 < i < n and j < 4 else 0)))) for i, x in enumerate(xs)] for j, y in enumerate(rows)]
+            for j in range(4):
+                for i in range(n):
+                    q = grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]
+                    for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])) if (i + j) % 2 else ((q[0], q[1], q[3]), (q[1], q[2], q[3])):
+                        self.face(low if j == 0 else material, t if side > 0 else t[::-1])
+        edge = lambda i, y: [Vector((xs[i], y * top(xs[i]), z * depth * (1.12 if y < 0.2 else 1))) for z in (1, -1)]
+        for i in range(n):
+            a, b = edge(i, 1), edge(i + 1, 1)
+            self.face(material, (a[0], b[0], b[1], a[1]))
+        for i in (0, n):
+            for y0, y1 in zip(rows, rows[1:]):
+                a, b = edge(i, y0), edge(i, y1)
+                self.face(material, (a[0], b[0], b[1], a[1]))
+        return self
+
+    def face(self, material, points):
+        if material not in self.mats:
+            self.mats.append(material)
+        self.bm.faces.new([self.bm.verts.new(p) for p in points]).material_index = self.mats.index(material)
+
+    def trunk(self, material, rings, n=7, turn=0.0):
+        """Upright trunk through (x, y, z, radius) rings. They stay level, because the game stretches a post and would turn tilted ends into splinters."""
+        return self.solid(material, [[Vector((x + r * math.cos(turn + k * math.tau / n), y, z + r * math.sin(turn + k * math.tau / n))) for k in range(n)] for x, y, z, r in rings], (0, 1, 0))
+
+    def lathe(self, material, profile, n=8, flat=1.0):
+        """Closed body through (height, radius) rings around the y axis; flat below 1 makes it thinner from front to back."""
+        return self.solid(material, [[Vector((r * math.cos((k + 0.5) * math.tau / n), y, r * flat * math.sin((k + 0.5) * math.tau / n))) for k in range(n)] for y, r in profile], (0, 1, 0))
+
+    def stretch(self, x, y, z):
+        """For parts that the game scales to their slot: they are built in metres and divided by that scale here."""
+        for v in self.bm.verts:
+            v.co = Vector((v.co.x / x, v.co.y / y, v.co.z / z))
+        return self
+
     def done(self):
         bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=1e-5)
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
@@ -129,9 +222,9 @@ class Model:
 
 
 def post():
-    # unit post: 1 m long, 1 m thick; the game scales it to the slot
+    # unit post: 1 m long, 1 m thick; the game scales it to the slot. Grown, not turned: a little bent, with straight ends
     m = Model("post")
-    m.cone("oak", (0, 0, 0), 0.5, 0.44, 0.985, 7)
+    m.trunk("oak", ((0, 0, 0, 0.5), (0.05, 0.3, -0.04, 0.48), (-0.04, 0.66, 0.05, 0.46), (0, 0.985, 0, 0.44)))
     m.cone("cut", (0, 0.985, 0), 0.4, 0.38, 0.015, 7)
     return m.done()
 
@@ -144,46 +237,90 @@ def plank():
 
 
 def palisade():
+    # six trunks in the bark, pointed with the axe, no two alike, tied with withies; scaled to 2.36 x 2.7 m in the game
     m = Model("palisade")
     for i in range(6):
-        h = 0.84 + rnd.uniform(0, 0.08)
-        x = -0.417 + i / 6
-        m.cone("oak" if i % 2 else "oakDark", (x, 0, 0), 0.08, 0.075, h, 6)
-        m.cone("cut", (x, h, 0), 0.075, 0.004, 0.1, 6)
-    m.box("thatchDark", (0, 0.55, 0.085), (1, 0.03, 0.03))
-    return m.done()
+        x, h, r = (-0.417 + i / 6) * 2.36, 2.36 + rnd.uniform(-0.14, 0.16), rnd.uniform(0.168, 0.2)
+        lean, back = rnd.uniform(-0.05, 0.05), rnd.uniform(-0.035, 0.035)
+        bark = "oak_oakDark" if i in (1, 4) else "oakDark"
+        turn, top = rnd.uniform(0, 1), (x + lean * 0.5, h, back, r * 0.88)
+        m.trunk(bark, ((x, 0, back, r), (x + lean, h * 0.5, back + rnd.uniform(-0.03, 0.03), r * 0.96), top), 7, turn)
+        m.trunk("cut", (top, (top[0] + rnd.uniform(-0.03, 0.03), h + rnd.uniform(0.3, 0.4), back + rnd.uniform(-0.03, 0.03), r * 0.12)), 7, turn)
+    for y, z in ((0.75, 1), (0.8, -1), (1.72, -1), (1.78, 1)):
+        m.tube("hide_wood", [Vector((-1.18 + k * 0.3933, y + 0.03 * (-1) ** k, z * (0.13 + 0.09 * (k % 2)))) for k in range(7)], (0.032,) * 7, 4)
+    return m.stretch(2.36, 2.7, 1).done()
+
+
+HUT = 2.4, 3.4   # radius and height, Plans.Hut
 
 
 def thatch():
-    # 1 m wide, 1 m along the slope, outside is +z
-    m = Model("thatch")
-    for row in range(3):
-        for i in range(5):
-            w = 0.2
-            m.box("thatch" if (row + i) % 3 else "thatchDark", (-0.4 + i * w, 0.18 + row * 0.32, 0.03 + rnd.uniform(0, 0.03)),
-                  (w * 1.02, 0.42 + rnd.uniform(0, 0.05), 0.1), (5, 0, 0))
-    return m.done()
+    # 1 m wide, 1 m along the slope, outside is +z; about 1.56 x 2.7 m in the game
+    for v in VARIANTS:
+        own = random.Random("thatch" + v)
+        Model("thatch" + v).bundles(lambda u, t, out: Vector((u - 0.5, t, out)), lambda row: 9 + row % 2, 3, own, 0.1).done()
+    # the cone of a hut: a ring of ten and above it one of five, each a piece of the cone itself, so they close without gaps
+    r, h = HUT
+    apex = Vector((0, h, 0))
+    for name, angle, low, high, up in (("thatchLow", 36, 0.03, 0.56, 0.12), ("thatchTop", 72, 0.5, 0.97, 0.2)):
+        foot, own = Vector((0, 0, r)), random.Random(name)
+        slope = (apex - foot).normalized()
+        normal = slope.cross(foot.cross(slope)).normalized() * -1
+        normal = normal if normal.z > 0 else -normal
+        size, start = (apex - foot).length * (high - low), foot.lerp(apex, low) + normal * up
+        side = slope.cross(normal)
+
+        def place(u, t, out):
+            a, k = math.radians((u - 0.5) * angle), low + (high - low) * t
+            d = Vector((math.sin(a), 0, math.cos(a)))
+            n = Vector((d.x * normal.z, normal.y, d.z * normal.z))
+            p = d * r * (1 - k) + UP * h * k + n * (up + out) - start
+            return Vector((p.dot(side), p.dot(slope) / size, p.dot(normal)))
+        Model(name).bundles(place, lambda row: angle // 6 - row * (angle // 36), 3, own, 0.1).done()
+
+
+# Upper edges of the wall panels in 0 to 1. A and B climb with the roof towards the ridge, B leaves a hole for the smoke under it. Heights in Plans.Longhouse.
+TOPS = {"": lambda x: 1, "A": lambda x: 0.576 + 0.424 * (x + 0.5), "B": lambda x: min(0.7 + 0.298 * (x + 0.5), 0.9)}
 
 
 def wattle():
-    m = Model("wattle")
-    for i in range(5):
-        m.cone("oakDark", (-0.42 + i * 0.21, 0, 0), 0.025, 0.022, 1, 5)
-    for row in range(11):
-        for i in range(4):
-            s = 0.03 if (row + i) % 2 else -0.03
-            m.box("hide_wood" if row % 3 else "oak", (-0.375 + i * 0.25, 0.05 + row * 0.09, s), (0.26, 0.06, 0.025), (0, 0, 0))
-    return m.done()
+    for name, top in TOPS.items():
+        m = Model("wattle" + name)
+        for i in range(5):
+            x = -0.42 + i * 0.21
+            m.cone("oakDark", (x, 0, 0), 0.025, 0.022, top(x), 5)
+        rows, bend = 17 if name else 11, {-0.5: 0, -0.42: 1, -0.21: -1, 0: 1, 0.21: -1, 0.42: 1, 0.5: 0}
+        for row in range(rows):   # rods run in front of one stake and behind the next
+            y = (row + 0.5) / rows
+            xs = [x for x in bend if top(x) >= y + 0.03]
+            if len(xs) > 1:
+                m.tube("hide_wood" if row % 3 else "oak", [Vector((x, y, bend[x] * (1 if row % 2 else -1) * 0.034)) for x in xs], (0.42 / rows,) * len(xs), 4)
+        m.done()
 
 
 def daub():
-    m = Model("daub")
-    for i in range(3):
+    for name, top in TOPS.items():
+        own, tall = random.Random("daub" + name), {"": 1.9, "A": 3.3, "B": 4.7}[name]
+        m = Model("daub" + name).slab("daub", top, 4, 0.1, own)
+        for i in range(4):   # chopped straw shows in the clay
+            x = own.uniform(-0.4, 0.4)
+            m.box("straw", (x, own.uniform(0.2, 0.85) * top(x), 0.112), (0.1, 0.018 / tall * 1.9, 0.012), (0, 0, own.uniform(-25, 25)))
+        m.done()
+    # The dome of the oven: seven pieces around, four on top. Origin of a piece at its lower edge, outside is +z.
+    for name, angle, profile in (("daubLow", 360 / 7, ((0, 1.1), (0.28, 1.07), (0.55, 0.98), (0.76, 0.86))), ("daubTop", 90, ((0.72, 0.89), (0.94, 0.72), (1.1, 0.48), (1.19, 0.14)))):
+        own, m, n = random.Random(name), Model(name), 4 if angle < 60 else 5
+        y0, r0 = profile[0]
+        grid = [[Vector((math.sin(a) * k, y - y0, math.cos(a) * k - r0)) for i in range(n + 1) for a, k in ((math.radians(angle * (i / n - 0.5)), r + (own.uniform(-0.025, 0.025) if 0 < i < n else 0)),)] for y, r in profile]
+        inside = lambda p: Vector((p.x * 0.86, p.y - 0.02, (p.z + r0) * 0.86 - r0))
         for j in range(3):
-            m.box("daub", (-0.333 + i * 0.333, 0.167 + j * 0.333, 0), (0.345, 0.345, (rnd.random(), 0.2 + j * 0.012 + i % 2 * 0.006)[1]))   # the upper row stands out, so no bright ledge shows from above; the draw keeps the models below as they are
-    for _ in range(5):
-        m.box("thatch", (rnd.uniform(-.4, .4), rnd.uniform(.1, .9), 0.115), (0.12, 0.012, 0.01), (0, 0, rnd.uniform(0, 180)))
-    return m.done()
+            for i in range(n):
+                q = [grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]]
+                m.face("clay" if j == 0 and name == "daubLow" else "daub", q)
+                m.face("clay", [inside(p) for p in q][::-1])
+        rim = [row[0] for row in grid] + grid[-1][1:] + [row[-1] for row in grid[-2::-1]]
+        for a, b in zip(rim, rim[1:]):
+            m.face("daub", (a, b, inside(b), inside(a)))
+        m.stretch(1, 0.5, 1).done()
 
 
 def goods():
@@ -212,8 +349,6 @@ def nature():
     m = Model("stump")
     m.cone("oakDark", (0, 0, 0), 0.34, 0.24, 0.4, 7).cone("cut", (0, 0.4, 0), 0.22, 0.22, 0.02, 7)
     m.done()
-    for _ in range(741):   # the first trees were drawn here; this keeps all other models as they are
-        rnd.random()
     m = Model("reeds")
     for i in range(26):
         x, z, h = rnd.uniform(-.7, .7), rnd.uniform(-.7, .7), rnd.uniform(1.5, 2.3)
@@ -230,8 +365,6 @@ def nature():
     m = Model("rock")
     m.ball("stone", (0, 0.3, 0), (1.3, 0.9, 1.1), 1, 0.09).ball("stoneDark", (0.6, 0.15, 0.3), (0.6, 0.45, 0.5), 1, 0.04)
     m.done()
-    for _ in range(35):   # a grass tuft was drawn here, see World.Grass for the meadow of today
-        rnd.random()
     m = Model("wheat")
     for i in range(12):
         x, z = rnd.uniform(-.45, .45), rnd.uniform(-.45, .45)
@@ -242,8 +375,6 @@ def nature():
     m = Model("hill")
     m.ball("leaf", (0, 0, 0), (60, 22, 40), 2, 1.1).ball("leafLight", (22, 0, 6), (44, 15, 34), 2, 0.9)
     m.done()
-    for _ in range(12 * 36):
-        rnd.random()   # the pit once drew these, without them all trees would change
     m = Model("claypit")
     m.cone("clay", (0, 0.01, 0), 2.0, 1.9, 0.04, 12).cone("oakDark_daub", (0.1, 0.05, 0.1), 1.25, 1.2, 0.015, 9).cone("stoneDark_plain", (0.35, 0.065, 0.2), 0.55, 0.52, 0.01, 7)
     for i in range(15):
@@ -254,8 +385,6 @@ def nature():
     m.cone("thatchDark", (1.05, 0.05, -0.75), 0.2, 0.29, 0.28, 9).cone("thatch", (1.05, 0.31, -0.75), 0.3, 0.3, 0.035, 9).ball("clay", (1.05, 0.33, -0.75), (0.5, 0.26, 0.5), 1)
     m.done()
 
-
-VARIANTS = ("", "b", "c")   # World.cs picks one of them per tree
 
 # One rule per species. A branch of level n splits into smaller copies of itself: (place along the branch, angle to it in degrees, length ratio, radius ratio).
 # "sides", "bends" (pieces per branch) and "wild" (how crooked) go by level, "droop" pulls the direction down (below 0: up), "twist" turns the copies around the branch.
@@ -283,22 +412,6 @@ class Fractal(Model):
     def __init__(self, name, seed):
         super().__init__(name)
         self.rnd, self.tips = random.Random(seed), []
-
-    def tube(self, material, points, radii, sides):
-        """Tapering tube along points, open at the base, which always starts inside the parent."""
-        if material not in self.mats:
-            self.mats.append(material)
-        idx, rings = self.mats.index(material), []
-        for i, p in enumerate(points):
-            d = (points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]).normalized()
-            q = UP.rotation_difference(d)
-            rings.append([self.bm.verts.new(p + q @ Vector((math.cos(k * math.tau / sides), 0, math.sin(k * math.tau / sides))) * radii[i]) for k in range(sides)])
-        faces = [(a[k], b[k], b[(k + 1) % sides], a[(k + 1) % sides]) for a, b in zip(rings, rings[1:]) for k in range(sides)]
-        for i, f in enumerate(faces + [rings[-1]]):
-            face = self.bm.faces.new(f)
-            face.material_index = idx
-            k = min(i // sides, len(points) - 2)
-            self.grain([face], points[k + 1] - points[k])
 
     def branch(self, s, pos, d, length, radius, level=0, turn=0.0):
         r, n = self.rnd, s["bends"][level]
@@ -509,24 +622,93 @@ def places():
     m.done()
 
 
+def hearth(m, x, z, r):
+    for i in range(8):
+        a = i * math.tau / 8
+        m.ball("stone" if i % 3 else "stoneDark", (x + r * math.cos(a), 0.05, z + r * math.sin(a)), (0.24, 0.2, 0.22), 1, 0.012)
+    m.cone("stoneDark_plain", (x, 0, z), r * 0.85, r * 0.8, 0.03, 8)
+    for i in range(3):
+        m.cone("oakDark", (x + 0.22 * math.cos(i * 2.1), 0.05, z + 0.22 * math.sin(i * 2.1)), 0.04, 0.035, 0.42, 5, (0, -math.degrees(i * 2.1), 62))
+        m.ball("ember", (x + 0.09 * math.cos(i * 2.1 + 1), 0.05, z + 0.09 * math.sin(i * 2.1 + 1)), (0.11, 0.07, 0.1), 1)
+
+
+def homes():
+    # What moves in when a house is finished, see SiteView.MoveIn. Lengths follow Plans.Longhouse: bays of 3 m, ridge at 4.85, walls at 3 m.
+    m = Model("d_bay")   # origin in the middle of a bay
+    for i in range(4):   # the ridge: rolls of reed, held down by crossed sticks
+        z = -1.5 + 0.75 * i
+        m.cone("thatch" if i % 2 else "straw", (rnd.uniform(-.02, .02), 4.98, z - 0.03), 0.23, 0.21, 0.81, 7, (90, 0, 0))
+        for s in (-1, 1):
+            low, high = Vector((s * 0.62, 4.5, z + 0.36 + s * 0.05)), Vector((-s * 0.2, 5.42 + rnd.uniform(-.06, .06), z + 0.36 + s * 0.05))
+            m.tube("oakDark", [low, high], (0.035, 0.028), 5)
+    for s in (-1, 1):   # beds along both walls
+        for x in (2.0, 2.75):
+            for z in (-1.15, 1.15):
+                m.cone("oakDark", (s * x, 0, z), 0.05, 0.045, 0.4, 5)
+        for i in range(4):
+            m.box("oak", (s * (1.98 + 0.25 * i), 0.42, 0), (0.23, 0.05, 2.75 + 0.1 * (i % 2)))
+        m.box("hide_fur" if s > 0 else "oak_fur", (s * 2.36, 0.47, -0.25), (0.86, 0.05, 1.7), (0, s * 4, 0)).box("hide_fur" if s > 0 else "oak_fur", (s * 1.93, 0.36, -0.3), (0.04, 0.26, 1.5), (0, s * 4, 0))
+        m.ball("linen", (s * 2.4, 0.55, 0.95), (0.6, 0.18, 0.34), 1)
+    m.done()
+
+    m = Model("d_home")   # origin on the ground in the middle of the gable with the door, which is between x 0 and 1.5; outside is -z
+    m.solid("daub", [[Vector((x, y, z)) for x, y in ((0.02, 2.2), (1.5, 2.2), (1.5, 3.3), (0.52, 4.23), (0.02, 4.23))] for z in (0.1, -0.1)])
+    m.box("oak", (0.75, 2.12, 0), (1.72, 0.17, 0.3))
+    for i in range(4):   # the hide in front of the door, drawn aside
+        m.box("hide_fur" if i % 2 else "hide", (1.42 - 0.12 * i, 1.12 + 0.03 * i, -0.17 - 0.035 * (i % 2)), (0.135, 1.84 - 0.07 * i, 0.03), (0, 24 * (-1) ** i, -1.5 * i))
+    m.box("thatchDark", (1.24, 1.05, -0.19), (0.54, 0.05, 0.12), (0, 0, 4))
+    m.box("white_plain", (0.75, 2.62, -0.14), (0.17, 0.3, 0.09), (-6, 0, 0)).box("white_plain", (0.75, 2.43, -0.16), (0.11, 0.18, 0.09), (-6, 0, 0))   # skull and horns of an aurochs
+    for s in (-1, 1):
+        m.tube("stoneDark_plain", [Vector((0.75 + s * x, y, z)) for x, y, z in ((0.07, 2.72, -0.14), (0.3, 2.74, -0.18), (0.42, 2.92, -0.24), (0.38, 3.08, -0.27))], (0.05, 0.043, 0.027, 0.006), 5)
+        m.box("black", (0.75 + s * 0.05, 2.62, -0.187), (0.04, 0.05, 0.02), (-6, 0, 0))
+    for row in range(4):   # firewood
+        for i in range(5 - row):
+            x = 1.86 + 0.225 * i + 0.1125 * row
+            m.cone("oakDark" if (row + i) % 3 else "white_birch", (x, 0.11 + 0.19 * row, -0.62), 0.11, 0.105, 0.5, 6, (90, 0, rnd.uniform(0, 60))).cone("cut", (x, 0.11 + 0.19 * row, -0.63), 0.09, 0.09, 0.012, 6, (90, 0, 0))
+    m.cone("oak", (-2.5, 0.36, -0.42), 0.16, 0.15, 1.7, 7, (0, 0, -90))   # a log to sit on
+    for x in (-2.2, -1.1):
+        m.cone("oakDark", (x, 0, -0.42), 0.14, 0.12, 0.26, 6)
+    m.ball("stone", (-0.35, 0.08, -0.62), (0.62, 0.2, 0.36), 1, 0.01).ball("stoneDark", (-0.33, 0.2, -0.62), (0.17, 0.12, 0.3), 1).ball("wheat", (-0.52, 0.175, -0.62), (0.2, 0.05, 0.2), 1)   # quern with grain
+    hearth(m, 0.75, 4.5, 0.42)
+    m.done()
+    Model("d_basket").lathe("thatchDark", [(0, 0.15), (0.13, 0.22), (0.3, 0.19)]).lathe("straw", [(0.29, 0.21), (0.335, 0.205)]).ball("wheat", (0, 0.31, 0), (0.34, 0.16, 0.34), 1).done()
+
+    m = Model("d_hut")   # the door is at +z
+    slope = lambda a, k, out: Vector((math.cos(math.radians(a)), 0, math.sin(math.radians(a)))) * (HUT[0] * (1 - k) + out) + UP * HUT[1] * k
+    for i in range(3):   # the hide of the door, laid back over the reed
+        a0, a1 = 107 + i * 7, 114.5 + i * 7
+        o0, o1 = 0.3 + 0.05 * (i % 2), 0.3 + 0.05 * ((i + 1) % 2)
+        ring = [slope(a0, 0.02 + 0.02 * i, o0), slope(a1, 0.04 + 0.02 * i, o1), slope(a1, 0.44, o1), slope(a0, 0.47, o0)]
+        m.solid("hide_fur" if i % 2 else "hide", [ring, [p * 0.985 for p in ring]])
+    m.tube("oakDark", [slope(68, 0.49, 0.3), slope(112, 0.49, 0.3)], (0.045, 0.04), 5)
+    hearth(m, 0, 0, 0.36)
+    for s in (-1, 1):
+        m.box("hide_fur" if s > 0 else "oak_fur", (s * 1.25, 0.07, -0.35), (0.75, 0.1, 1.6), (0, s * 18, 0)).ball("linen", (s * 1.55, 0.16, -1.05), (0.5, 0.16, 0.3), 1)
+    for i, x in enumerate((1.02, 1.2)):   # two spears against the hut
+        m.tube("oak", [Vector((x + 0.1 * i, 0, 2.62)), Vector((x * 0.72, 2.15 + 0.1 * i, 1.32))], (0.022, 0.017), 5).cone("stoneDark", (x * 0.72, 2.13 + 0.1 * i, 1.33), 0.045, 0.004, 0.2, 4, (-28, 0, 9))
+    m.done()
+
+
 def creatures():
     # Villagers: one of three bodies, a head with hair, and swinging limbs. The game dyes "hide", "linen", "skin" and "hair", see Villager.Dress.
     def body(name, cloth, hem, wide):   # origin at the feet
-        m = Model(name)
-        m.cone(cloth, (0, hem, 0), wide, 0.19, 0.95 - hem, 8).cone(cloth, (0, 0.95, 0), 0.19, 0.205, 0.35, 8).cone(cloth, (0, 1.3, 0), 0.205, 0.075, 0.08, 8)
-        return m.cone("oakDark_hide", (0, 0.92, 0), 0.206, 0.203, 0.06, 8)
+        m = Model(name).lathe(cloth, [(hem, wide), (0.95, 0.178), (1.17, 0.21), (1.31, 0.165), (1.38, 0.07)], 10, 0.84)
+        for i in range(7):   # shells on a string, the treasure of the time
+            a = math.radians(30 + 20 * i)
+            m.ball("white_plain", (0.125 * math.cos(a), 1.33 - 0.065 * math.sin(a), 0.03 + 0.125 * math.sin(a)), (0.03, 0.034, 0.022), 1)
+        return m.lathe("oakDark_hide", [(0.92, 0.195), (0.985, 0.193)], 10, 0.86).box("oak_hide", (0.13, 0.88, 0.125), (0.085, 0.1, 0.05), (0, 38, 0))
     body("v_body", "hide", 0.62, 0.265).done()
-    body("v_dress", "hide", 0.34, 0.33).cone("linen", (0, 0.33, 0), 0.338, 0.326, 0.05, 8).done()
+    body("v_dress", "hide", 0.34, 0.33).lathe("linen", [(0.325, 0.34), (0.38, 0.326)], 10, 0.84).done()
     m = Model("v_lap")   # the dress of somebody who sits: over the thighs and down in front of the shins
     m.cone("hide", (0, 0.6, -0.01), 0.225, 0.19, 0.35, 8).cone("hide", (0, 0.95, 0), 0.19, 0.205, 0.35, 8).cone("hide", (0, 1.3, 0), 0.205, 0.075, 0.08, 8).cone("oakDark_hide", (0, 0.92, 0), 0.206, 0.203, 0.06, 8)
     m.box("hide", (0, 0.7, 0.19), (0.38, 0.19, 0.4), (4, 0, 0)).box("hide", (0, 0.575, 0.375), (0.39, 0.32, 0.075), (-4, 0, 0)).box("linen", (0, 0.41, 0.385), (0.4, 0.05, 0.085), (-4, 0, 0))
     m.done()
     m = body("v_vest", "linen", 0.76, 0.225)
-    m.cone("hide", (0, 0.98, 0), 0.203, 0.216, 0.325, 8).cone("hide", (0, 1.305, 0), 0.216, 0.085, 0.082, 8).done()
+    m.lathe("hide", [(0.985, 0.195), (1.17, 0.222), (1.31, 0.177), (1.36, 0.1)], 10, 0.84).done()
     m = Model("v_cloak")
-    m.cone("white_fur", (0, 1.27, -0.015), 0.25, 0.12, 0.1, 8).box("oak_fur", (0, 0.99, -0.25), (0.28, 0.62, 0.025), (8, 0, 0))
+    m.lathe("white_fur", [(1.25, 0.225), (1.3, 0.24), (1.38, 0.12)], 9, 0.9).box("oak_fur", (0, 0.99, -0.225), (0.28, 0.62, 0.025), (8, 0, 0))
     for x in (-1, 1):
-        m.box("oak_fur", (x * 0.19, 1.0, -0.19), (0.2, 0.6, 0.025), (8, x * -40, 0))
+        m.box("oak_fur", (x * 0.19, 1.0, -0.165), (0.2, 0.6, 0.025), (8, x * -40, 0))
     m.done()
     m = Model("v_head")   # origin at the neck
     m.cone("skin", (0, -0.03, 0), 0.066, 0.06, 0.08, 7).ball("skin", (0, 0.18, 0.01), (0.28, 0.34, 0.29), 2)
@@ -567,7 +749,7 @@ def creatures():
     m.cone("linen", (0, -0.27, 0), 0.058, 0.072, 0.27, 7).cone("oakDark_hide", (0, -0.34, 0), 0.066, 0.07, 0.14, 7).box("oakDark_hide", (0, -0.335, 0.045), (0.115, 0.07, 0.24))
     m.done()
     m = Model("v_arm")
-    m.ball("hide", (0, -0.055, 0), (0.168, 0.24, 0.18), 2).cone("linen", (0, -0.29, 0), 0.054, 0.077, 0.25, 8).ball("linen", (0, -0.29, 0), (0.098, 0.098, 0.098), 1)
+    m.ball("hide", (0, -0.05, 0), (0.145, 0.2, 0.155), 2).cone("linen", (0, -0.29, 0), 0.054, 0.064, 0.25, 8).ball("linen", (0, -0.29, 0), (0.098, 0.098, 0.098), 1)
     m.done()
     m = Model("v_fore")
     m.cone("linen", (0, -0.075, 0), 0.05, 0.053, 0.075, 8).cone("skin", (0, -0.235, 0), 0.03, 0.043, 0.19, 7)
@@ -611,7 +793,8 @@ def tools():
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for f in (post, plank, palisade, thatch, wattle, daub, goods, nature, trees, places, creatures, tools):
+    for f in (post, plank, palisade, thatch, wattle, daub, goods, nature, trees, places, homes, creatures, tools):
+        rnd.seed(f.__name__)   # so a change in one group leaves the others as they are
         f()
     os.makedirs(OUT, exist_ok=True)
     faces = 0
