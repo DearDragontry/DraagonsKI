@@ -40,7 +40,7 @@ namespace Villages
             epoch = Text(left, 29, true); years = Text(left, 20); years.style.color = Look.Dim;
             bar = new StakeBar(22); bar.style.marginTop = 8; bar.style.marginBottom = 4; left.Add(bar);
             count = Text(left, 21);
-            var purse = Row(left, 8); Look.Icon(purse, "shell", 32); shells = Text(purse, 26, true); shells.style.marginRight = 26; Look.Icon(purse, "people", 32); people = Text(purse, 21);
+            var purse = Row(left, 8); Look.Icon(purse, "shell", 32); shells = Text(purse, 26, true); shells.style.marginRight = 26; Look.Icon(purse, "people", 32); people = Text(purse, 21); people.style.flexShrink = 1;
 
             var taskBox = Sign(play, 390); taskBox.style.right = 28;
             Text(taskBox, 29, true).text = "Als Nächstes"; tasks = new VisualElement { pickingMode = PickingMode.Ignore }; taskBox.Add(tasks);
@@ -192,7 +192,7 @@ namespace Villages
         void TitlePage()
         {
             var (c, front) = House(menu, 560, "");
-            var logo = new VisualElement { pickingMode = PickingMode.Ignore }; logo.style.flexShrink = 0; logo.style.marginBottom = 8; menu.Insert(0, logo);
+            var logo = new VisualElement { pickingMode = PickingMode.Ignore }; logo.style.flexShrink = 0; logo.style.marginBottom = 28; menu.Insert(0, logo);
             var small = Text(logo, 48, true); small.text = "How they build the"; small.style.marginLeft = 8;
             var big = Text(logo, 140, true); big.text = "Villages"; big.style.marginTop = -34; big.style.marginBottom = -18;
             foreach (var l in new[] { small, big }) l.style.textShadow = new TextShadow { color = Look.Fade(Look.Ink, 0.85f), offset = new Vector2(0, 4), blurRadius = 3 };
@@ -465,7 +465,7 @@ namespace Villages
                     continue;
                 }
                 var buy = Key(row, v.Price(i).ToString(), 144, () => { if (game.V.Buy(up)) Sfx.Play("buy"); BuildVillage(); }, v.CanBuy(i));
-                buy.Strong = true; Look.Icon(buy, "shell", 28).PlaceBehind(buy.label);
+                buy.Strong = true; Look.Icon(buy, "price", 28).PlaceBehind(buy.label);
             }
         }
 
@@ -492,7 +492,7 @@ namespace Villages
             epoch.text = Plans.EpochNames[e]; years.text = Plans.EpochYears[e];
             count.text = v.Placed + " von " + v.Total + " Teilen (" + v.Placed * 100 / v.Total + " %)";
             bar.Set((float)v.Placed / v.Total);
-            shells.text = v.Shells.ToString(); people.text = v.Population + " Bewohner" + (v.Idle > 0 ? ", " + v.Idle + " frei [" + Options.KeyName(Act.Village) + "]" : "");
+            shells.text = v.Shells.ToString(); people.text = v.Population + " Bewohner" + (v.Idle > 0 ? "\n" + v.Idle + " frei [" + Options.KeyName(Act.Village) + "]" : "");
             if (Time.frameCount % 10 == 0) ShowTasks(v);
             ShowLoad(v);
             coldBox.style.visibility = game.player.cold > 0.3f ? Visibility.Visible : Visibility.Hidden;
@@ -534,7 +534,7 @@ namespace Villages
                 for (int i = 0; i < s.done.Length; i++) if (s.IsOpen(i)) { open++; item = s.plan.slots[i].item; }
                 var row = Row(tasks, 10); Look.Icon(row, item, 38);
                 var words = new VisualElement { pickingMode = PickingMode.Ignore }; words.style.flexGrow = words.style.flexShrink = 1; words.style.flexBasis = 0; row.Add(words);
-                Text(words, 23).text = s.plan.name; Small(words, s.plan.phases[phase] + ": noch " + open + " × " + Names.Of(item)).style.fontSize = 20;
+                Text(words, 23).text = s.plan.name; Small(words, s.plan.phases[phase] + ": noch\u00a0" + open + "\u00a0×\u00a0" + Names.Of(item)).style.fontSize = 20;
                 var done = Text(row, 21, true); done.text = s.DoneCount * 100 / s.done.Length + " %"; done.style.color = Art.Col("ember");
             }
         }

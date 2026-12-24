@@ -51,7 +51,7 @@ namespace Villages
             Poly(p, c, x, y, x + w, y, x + w, y + h, x, y + h);
             int nx = Mathf.Max(1, Mathf.RoundToInt(w / cell)), ny = Mathf.Max(1, Mathf.RoundToInt(h / cell));
             Vector2 At(int i, int j) => new Vector2(x + w * (i + (i > 0 && i < nx ? (Rnd(i * 7 + j * 13) - 0.5f) * 0.7f : 0)) / nx, y + h * (j + (j > 0 && j < ny ? (Rnd(i * 5 + j * 17 + 3) - 0.5f) * 0.7f : 0)) / ny);
-            void Tri(float seed, Vector2 a, Vector2 b, Vector2 d) { float f = (Rnd(seed) - 0.45f) * 0.1f; Poly(p, f > 0 ? Fade(Light, f) : new Color(0, 0, 0, -2 * f), a.x, a.y, b.x, b.y, d.x, d.y); }
+            void Tri(float seed, Vector2 a, Vector2 b, Vector2 d) { float f = (Rnd(seed) - 0.45f) * 0.1f; Poly(p, f > 0 ? Fade(Light, f * 0.35f) : new Color(0, 0, 0, -3 * f), a.x, a.y, b.x, b.y, d.x, d.y); }
             for (int j = 0; j < ny; j++)
                 for (int i = 0; i < nx; i++) { Tri(i * 31 + j * 57, At(i, j), At(i + 1, j), At(i + 1, j + 1)); Tri(i * 31 + j * 57 + 9, At(i, j), At(i + 1, j + 1), At(i, j + 1)); }
         }
@@ -132,6 +132,7 @@ namespace Villages
         static readonly Dictionary<string, string[]> Icons = new Dictionary<string, string[]>
         {
             { "shell", new[] { "thatch 12,3 20,8 22,15 17,20 7,20 2,15 4,8", "cut 12,4 14,19 10,19", "cut 5,9 8,19 6,19 3,15", "cut 19,9 21,15 18,19 16,19", "daub 8,19 16,19 14,22 10,22" } },
+            { "price", new[] { "white 12,3 20,8 22,15 17,20 7,20 2,15 4,8", "hide 12,5 13.5,19 10.5,19", "hide 6,9 9,19 7,19 4.5,14", "hide 18,9 19.5,14 17,19 15,19", "oak 8,19 16,19 14,22 10,22" } },   // the shell on a glowing plank
             { "people", new[] { "daub 12,2 16,5 15,10 12,12 9,10 8,5", "oakDark 12,1 16,4 16,6 8,6 8,4", "hide 7,13 17,13 20,23 4,23", "ember 6,17 18,17 18.5,19 5.5,19" } },
             { "log", new[] { "oak 3,14 17,5 21,11 7,20", "oakDark 5,17 19,8 21,11 7,20", "cut 3,14 6,13 8,17 7,20 4,19" } },
             { "post", new[] { "oak 6,6 9,2 12,6 12,22 6,22", "oakDark 9,2 12,6 12,22 9,22", "oak 13,8 16,4 19,8 19,22 13,22", "oakDark 16,4 19,8 19,22 16,22" } },

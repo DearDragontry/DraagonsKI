@@ -3,6 +3,7 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Villages
 {
@@ -63,6 +64,7 @@ namespace Villages
                     g.hud.ToggleVillage(); yield return Snap("m7_dorffenster_" + size); g.hud.Close(); g.hud.Show(Page.Pause); yield return Snap("m7_pause_" + size); g.hud.Close();
                 }
                 Options.I.uiScale = 1; g.hud.Scale();
+                yield return Clicks();
                 g.hud.Show(Page.Title); yield return new WaitForSeconds(1); yield return Snap("m8_titel_dorf");
                 Options.I.uiScale = 3; g.hud.Scale(); yield return Snap("m8_titel_3");
                 File.WriteAllText(Path.Combine(dir, "bericht.txt"), report + "Fehler " + errors);
@@ -386,6 +388,41 @@ namespace Villages
         }
 
         static void Bare(bool on) { Game.I.hud.ShowPlay(!on); Game.I.player.ShowHands(!on); }
+
+        /// <summary>Works the menus with a made-up mouse: does every kind of control answer where it is drawn?</summary>
+        IEnumerator Clicks()
+        {
+            var g = Game.I; var v = g.V; var root = g.hud.GetComponent<UIDocument>().rootVisualElement;
+            void Check(bool good, string what) { if (!good) errors++; report.AppendLine((good ? "ok      " : "FEHLER  ") + what); }
+            Vector2 Of(string text, int nth = 0) => root.Query<Plank>().Where(p => p.label.text == text && p.worldBound.width > 0).ToList()[nth].worldBound.center;
+            void Mouse(EventType type, Vector2 at)
+            {
+                var e = new Event { type = type, mousePosition = at, button = 0, clickCount = 1 };
+                using EventBase sent = type == EventType.MouseDown ? PointerDownEvent.GetPooled(e) : type == EventType.MouseUp ? PointerUpEvent.GetPooled(e) : (EventBase)PointerMoveEvent.GetPooled(e);
+                root.panel.visualTree.SendEvent(sent);
+            }
+            IEnumerator Click(Vector2 at) { Mouse(EventType.MouseMove, at); yield return null; Mouse(EventType.MouseDown, at); yield return null; Mouse(EventType.MouseUp, at); yield return new WaitForSecondsRealtime(0.5f); }
+
+            g.hud.Show(Page.Pause); yield return new WaitForSecondsRealtime(0.5f);
+            Mouse(EventType.MouseMove, Of("Speichern")); yield return Snap("n0_maus_auf_knopf");
+            yield return Click(Of("Einstellungen")); yield return Click(Of("Ton"));
+            var slider = root.Query<Slider>().Where(s => s.ClassListContains("stakes")).First();
+            Check(slider != null, "Einstellungen und Reiter Ton geöffnet");
+            if (slider != null)
+            {
+                float before = Options.I.master; var box = slider.worldBound;
+                yield return Click(new Vector2(box.x + box.width * 0.25f, box.center.y));
+                Check(Mathf.Abs(Options.I.master - 0.25f) < 0.06f, "Regler auf ein Viertel geklickt: " + Options.I.master.ToString("0.00")); yield return Snap("n1_regler");
+                Options.I.master = before; Options.Apply();
+            }
+            yield return Click(Of("Grafik")); int quality = Options.I.quality; yield return Click(Of("Mittel"));
+            Check(Options.I.quality == 1, "Qualität Mittel gewählt"); Options.I.quality = quality; Options.Apply();
+            yield return Click(Of("Zurück")); yield return Click(Of("Weiterspielen")); Check(!g.hud.Open, "zurück ins Spiel");
+            g.hud.ToggleVillage(); yield return new WaitForSecondsRealtime(0.5f);
+            int job = v.jobs[1], level = v.upgrades[2]; yield return Click(Of("+", 1)); Check(v.jobs[1] == job + 1, "Aufgabe vergeben");
+            yield return Click(Of(v.Price(2).ToString())); Check(v.upgrades[2] == level + 1, "Fellschuhe gekauft");
+            yield return Click(Of("Schließen")); Check(!g.hud.Open, "Dorffenster geschlossen");
+        }
 
         /// <summary>A free evening by the fire: do people keep apart, out of fire and logs, and do some sit down?</summary>
         IEnumerator Evening()
