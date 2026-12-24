@@ -1,0 +1,32 @@
+ok      Spielstand geladen: Datei 312 Teile, Dorf 312
+ok      gespeichert nach 25 weiteren Teilen: 337
+ok      zurück am Titel und neu geladen: 337
+Spiel 0: Speicher 503 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 29, Netze 313, Materialien 157, Kameras 2
+ok      18 Bewohner sehen nach dem Laden gleich aus
+Spiel 1: Speicher 510 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 29, Netze 313, Materialien 158, Kameras 2
+Spiel 2: Speicher 504 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 29, Netze 313, Materialien 158, Kameras 2
+Spiel 3: Speicher 505 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 29, Netze 313, Materialien 158, Kameras 2
+Spiel 4: Speicher 499 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 29, Netze 313, Materialien 158, Kameras 2
+Spiel 5: Speicher 503 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 29, Netze 313, Materialien 158, Kameras 2
+ok      nach sechsmal Titel und Spiel: 337
+ok      neues Dorf auf Platz 2: 0 Teile
+neues Dorf nach einer Minute: Speicher 446 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 32, Netze 313, Materialien 158, Kameras 2
+ok      zurück auf Platz 1: 337
+Qualität gewechselt, Runde 0: Speicher 509 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 31, Netze 313, Materialien 158, Kameras 2
+Qualität gewechselt, Runde 1: Speicher 499 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 313, Materialien 158, Kameras 2
+Qualität gewechselt, Runde 2: Speicher 499 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 313, Materialien 158, Kameras 2
+Qualität gewechselt, Runde 3: Speicher 499 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 313, Materialien 158, Kameras 2
+Qualität gewechselt, Runde 4: Speicher 499 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 313, Materialien 158, Kameras 2
+Qualität gewechselt, Runde 5: Speicher 509 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 313, Materialien 158, Kameras 2
+Dauerlauf, Minute 0, 337 Teile: Speicher 509 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 313, Materialien 158, Kameras 2
+Dauerlauf, Minute 1, 386 Teile: Speicher 512 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 319, Materialien 174, Kameras 2
+Dauerlauf, Minute 2, 422 Teile: Speicher 464 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 320, Materialien 177, Kameras 2
+Dauerlauf, Minute 3, 455 Teile: Speicher 463 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 320, Materialien 177, Kameras 2
+Dauerlauf, Minute 4, 500 Teile: Speicher 469 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 406, Materialien 215, Kameras 2
+Dauerlauf, Minute 5, 548 Teile: Speicher 473 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 406, Materialien 215, Kameras 2
+Dauerlauf, Minute 6, 602 Teile: Speicher 465 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 406, Materialien 215, Kameras 2
+Dauerlauf, Minute 7, 657 Teile: Speicher 473 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 406, Materialien 215, Kameras 2
+Dauerlauf, Minute 8, 690 Teile: Speicher 477 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 406, Materialien 215, Kameras 2
+Dauerlauf, Minute 9, 733 Teile: Speicher 474 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 406, Materialien 215, Kameras 2
+Dauerlauf am Ende, 775 Teile: Speicher 473 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 406, Materialien 215, Kameras 2
+Fehler 0
