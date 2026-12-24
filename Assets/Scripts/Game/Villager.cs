@@ -10,7 +10,7 @@ namespace Villages
         public int job = -1;
         public float Size { get; private set; }
         public bool Sitting => sit > 0;
-        Transform[] limbs, joints; Transform head; GameObject held;
+        Transform[] limbs, joints; Transform head; GameObject held; public bool Carries(Renderer r) => held != null && r.transform.IsChildOf(held.transform);
         float swing, own, blow; bool walking;
         Item item; int count;
 

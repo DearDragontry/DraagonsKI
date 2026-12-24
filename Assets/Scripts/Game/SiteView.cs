@@ -8,7 +8,7 @@ namespace Villages
     {
         public Site site;
         readonly Dictionary<int, GameObject> ghosts = new Dictionary<int, GameObject>();
-        int ghostPhase = -1;
+        int ghostPhase = -1; GameObject plans;
         Light[] hearths;
 
         public static SiteView Create(Transform parent, Site s)
@@ -40,6 +40,7 @@ namespace Villages
         public void Refresh()
         {
             bool active = Game.I.V.Active(site);
+            if (plans == null) { plans = new GameObject("Geplant"); plans.transform.SetParent(transform, false); }
             int phase = active ? site.Phase : -1;
             if (phase != ghostPhase)
             {
@@ -47,7 +48,7 @@ namespace Villages
                 ghosts.Clear();
                 ghostPhase = phase;
                 for (int i = 0; active && i < site.done.Length; i++)
-                    if (site.IsOpen(i)) { var p = site.plan.slots[i]; ghosts[i] = Art.Make(p.model, transform, p.pos, p.rot, p.scale * 0.98f, true); }
+                    if (site.IsOpen(i)) { var p = site.plan.slots[i]; ghosts[i] = Art.Make(p.model, plans.transform, p.pos, p.rot, p.scale * 0.98f, true); }
             }
             else
             {
@@ -68,6 +69,10 @@ namespace Villages
             Fx.I.chimneys.Add(transform.position + Vector3.up * (site.plan.epoch == 0 ? 3.4f : 4.8f));
         }
 
-        void Update() { if (hearths != null) foreach (var l in hearths) l.intensity = Game.I.world.Night * (hearths.Length > 1 ? 10 : 12); }
+        void Update()
+        {
+            if (plans != null) plans.SetActive(!Game.I.hud.Title || Game.I.V.Epoch == 0);   // the title shows what stands, only an empty meadow shows the plan
+            if (hearths != null) foreach (var l in hearths) l.intensity = Game.I.world.Night * (hearths.Length > 1 ? 10 : 12);
+        }
     }
 }
