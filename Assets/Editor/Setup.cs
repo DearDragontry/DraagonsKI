@@ -53,6 +53,14 @@ namespace Villages
                 EditorUtility.SetDirty(renderer);
                 AssetDatabase.SaveAssets();
             }
+            if (!renderer.rendererFeatures.Exists(f => f is Bounce))
+            {
+                var bounce = ScriptableObject.CreateInstance<Bounce>(); bounce.name = "Bounce"; bounce.shader = Shader.Find("Hidden/Villages/Bounce");
+                AssetDatabase.AddObjectToAsset(bounce, renderer);
+                renderer.rendererFeatures.Add(bounce);
+                EditorUtility.SetDirty(renderer);
+                AssetDatabase.SaveAssets();
+            }
             urp.shadowDistance = 85; urp.shadowCascadeCount = 4; urp.shadowDepthBias = 0.4f; urp.shadowNormalBias = 0;   // a normal bias shrinks the parts and lets light through the joints
             var shadows = new SerializedObject(urp);
             foreach (var name in new[] { "m_AdditionalLightShadowsSupported", "m_SoftShadowsSupported" }) shadows.FindProperty(name).boolValue = true;   // for the campfire

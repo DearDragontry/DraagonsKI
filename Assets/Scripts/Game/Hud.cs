@@ -307,6 +307,7 @@ namespace Villages
                 Choice(c, "Auflösung", sizes.ConvertAll(s => s.x == 0 ? "Automatisch" : s.x + " × " + s.y).ToArray(), sizes.IndexOf(own), i => { o.width = sizes[i].x; o.height = sizes[i].y; Options.ApplyScreen(); }, true);
                 Choice(c, "Qualität", Options.Qualities, o.quality, i => { o.quality = i; Options.Apply(); });
                 Switch(c, "Volumenwolken", o.clouds, v => { o.clouds = v; Options.Apply(); });
+                Switch(c, "Globale Beleuchtung", o.bounce, v => { o.bounce = v; Options.Apply(); });
                 Switch(c, "VSync (kein Zerreißen)", o.vsync, v => { o.vsync = v; Options.Apply(); BuildMenu(); });
                 Choice(c, "Höchste Bildrate", o.vsync ? new[] { "wie Bildschirm" } : Options.FpsNames, o.vsync ? 0 : o.fps, i => { if (!o.vsync) { o.fps = i; Options.Apply(); } }, true);
                 Slider(c, "Sichtfeld", 60, 100, o.fov, v => { o.fov = v; Options.Apply(); }, v => Mathf.RoundToInt(v) + "°");

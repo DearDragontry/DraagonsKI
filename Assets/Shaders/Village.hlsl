@@ -12,6 +12,7 @@
 #ifdef VILLAGE_FORWARD
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DistanceFog.hlsl"
 #include "Patterns.hlsl"
+#include "Bounce.hlsl"
 #endif
 
 // the same in every pass, or the SRP batcher drops the shader
@@ -274,6 +275,8 @@ half4 LitFragment(Varyings i) : SV_Target
 
     float near = 1 / (1 + dot(input.positionWS.xz, input.positionWS.xz) * _FireBounce.w);
     input.bakedGI += _FireBounce.rgb * (near * near * (0.5 - 0.5 * input.normalWS.y));   // nothing on the ground itself
+
+    input.bakedGI += Bounced(input.normalizedScreenSpaceUV, LinearEyeDepth(i.positionCS.z, _ZBufferParams));
 
     if (_ShowOcclusion > 0) return half4(CreateAmbientOcclusionFactor(input, surface, false).indirectAmbientOcclusion.xxx, alpha);
     // flags: specular setup, highlights, premultiply, clear coat, receive shadows, transparent, reflections
