@@ -71,6 +71,7 @@ namespace Villages
                             yield return new WaitForSeconds(0.5f); yield return Speed(name + " " + what);
                         }
                 }
+                g.hud.Show(Page.Title); yield return new WaitForSeconds(1); yield return Snap("11_titel_dorf");
                 File.WriteAllText(Path.Combine(dir, "bericht.txt"), report.ToString());
                 Application.Quit(errors == 0 ? 0 : 1); yield break;
             }

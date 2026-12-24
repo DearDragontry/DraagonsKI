@@ -131,16 +131,16 @@ namespace Villages
                 saveWait += Time.unscaledDeltaTime;
                 if (saveWait > V.B.autosaveSeconds) { saveWait = 0; Save(); }
             }
-            world.Light(hud.Title ? 0.715f : time);
+            world.Light(hud.Title ? 0.742f : time);
         }
 
-        /// <summary>The title screen circles slowly around the village in evening light.</summary>
+        /// <summary>The title screen: from between the houses over the fire to the sun going down in the lake, slowly swaying. The menu lies on the left, the fire right of it.</summary>
         void LateUpdate()
         {
             if (!hud.Title) return;
-            bool camp = V.Epoch == 0; float r = camp ? 15 : 33;
-            var look = new Vector3(0, camp ? 1 : 0, camp ? -4 : 4);
-            var pos = look + Quaternion.Euler(0, 200 + Time.unscaledTime * 2, 0) * new Vector3(0, 0, -r) + Vector3.up * (camp ? 4.5f : 15);
+            bool camp = V.Epoch == 0;
+            var look = camp ? new Vector3(1.6f, 0.6f, -4) : new Vector3(2.5f, 0, -3);
+            var pos = new Vector3(-1.5f + 4.5f * Mathf.Sin(Time.unscaledTime * 0.05f), camp ? 2.6f : 5, camp ? 8.5f : 15.5f);
             player.cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos));
         }
 
