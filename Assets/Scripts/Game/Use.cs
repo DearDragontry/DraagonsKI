@@ -15,13 +15,13 @@ namespace Villages
     public class Tree : MonoBehaviour, IUse
     {
         GameObject crown, stump; CapsuleCollider body;
-        int hits; bool landed; float swing, regrow, falling = -1; Vector3 fallAxis;
+        int hits; bool landed; float swing, regrow, falling = -1; Vector3 fallAxis; Quaternion upright;
 
         public static Tree Create(Transform parent, string model, Vector3 pos, float yaw, float scale)
         {
             var t = new GameObject("Baum").AddComponent<Tree>();
             t.transform.SetParent(parent, false); t.transform.localPosition = pos;
-            t.crown = Art.Make(model, t.transform, Vector3.zero, yaw, scale);
+            t.crown = Art.Make(model, t.transform, Vector3.zero, yaw, scale); t.upright = t.crown.transform.localRotation;
             t.stump = Art.Make("stump", t.transform, Vector3.zero, yaw); t.stump.SetActive(false);
             t.body = t.gameObject.AddComponent<CapsuleCollider>(); t.body.radius = 0.45f; t.body.height = 5; t.body.center = new Vector3(0, 2.4f, 0);
             t.enabled = false;
@@ -40,6 +40,7 @@ namespace Villages
             if (swing < v.B.chopSeconds) return;
             swing = 0; hits++;
             Sfx.Play("chop"); Pop.Play(crown);
+            var me = Game.I.player.transform.position; Fx.Work(Item.Log, transform.position + (me - transform.position).normalized * 0.35f + Vector3.up * 1.1f, me); Fx.Leaves(transform.position + Vector3.up * 3.5f, 1.2f, 4);
             if (hits < v.B.chopHits) return;
             v.Gather(Item.Log, v.B.logsPerTree);
             Fell(Game.I.player.transform.right);
@@ -51,7 +52,7 @@ namespace Villages
             if (!Standing) return;
             hits = 0; falling = 0; landed = false; fallAxis = axis; regrow = Game.I.V.B.treeRegrowSeconds; enabled = true; body.enabled = false;
             stump.SetActive(true);
-            Sfx.At("creak", transform.position + Vector3.up, 0.8f);
+            Sfx.At("creak", transform.position + Vector3.up, 0.8f); Fx.Leaves(transform.position + Vector3.up * 3.5f, 1.6f, 26);
         }
 
         void Update()
@@ -60,13 +61,13 @@ namespace Villages
             {
                 falling += Time.deltaTime / 1.1f;
                 crown.transform.RotateAround(transform.position, fallAxis, 85 * (Curve(falling) - Curve(falling - Time.deltaTime / 1.1f)));
-                if (falling >= 1 && !landed) { landed = true; Sfx.At("fall", transform.position); }
+                if (falling >= 1 && !landed) { landed = true; Sfx.At("fall", transform.position); Fx.Landed(transform.position, Quaternion.AngleAxis(90, fallAxis) * Vector3.up); }
                 if (falling >= 1.3f) { falling = -1; crown.SetActive(false); }
                 return;
             }
             regrow -= Time.deltaTime;
             if (regrow > 0) return;
-            crown.transform.localPosition = Vector3.zero; crown.transform.localRotation = Quaternion.identity;
+            crown.transform.localPosition = Vector3.zero; crown.transform.localRotation = upright;
             crown.SetActive(true); Pop.Play(crown); stump.SetActive(false); body.enabled = true; enabled = false;
         }
         static float Curve(float t) { t = Mathf.Clamp01(t); return t * t; }
@@ -88,6 +89,8 @@ namespace Villages
             t = 0;
             v.Gather(item, 1);
             Sfx.Play(item == Item.Clay ? "soft" : "cut"); Pop.Play(gameObject);
+            var me = Game.I.player.transform.position; Fx.Work(item, Vector3.Lerp(transform.position, me, 0.35f) + Vector3.up * (item == Item.Clay ? 0.2f : 0.8f), me);
+            if (item == Item.Reed) Fx.Splash(transform.position);
         }
         public void Help(float dt) { }
     }
@@ -144,6 +147,8 @@ namespace Villages
             if (sound > 0) return;
             sound = 0.45f;
             Sfx.Play(s.raw == Item.Log ? "chop" : "soft", 0.7f); Pop.Play(gameObject);
+            var at = transform.position + Vector3.up * 0.7f; Fx.Work(s.raw, at, Game.I.player.transform.position, 0.7f);
+            if (s.raw == Item.Clay) Fx.Burst(Fx.Kind.Straw, at, 7, Art.Col("wheat"), Art.Col("thatch"), 0.4f, Vector3.up * 1.6f, 0.8f, 0.14f, 0.28f, 1);
         }
 
         void Update()
@@ -169,20 +174,31 @@ namespace Villages
     /// <summary>A goat that strolls around its pasture.</summary>
     public class Roamer : MonoBehaviour
     {
-        Vector3 home, target; float radius, wait;
+        Vector3 home, target; float radius, wait, swing, bow, own; Transform head; readonly Transform[] legs = new Transform[4];
         public static Roamer Create(Transform parent, Vector3 home, float radius)
         {
             var c = Random.insideUnitCircle * radius;
             var r = Art.Make("goat", parent, home + new Vector3(c.x, 0, c.y), Random.Range(0, 360)).AddComponent<Roamer>();
-            r.home = home; r.radius = radius; r.target = r.transform.localPosition; r.wait = Random.Range(0, 6f);
+            r.head = Art.Make("g_head", r.transform, new Vector3(0, 0.76f, 0.34f)).transform;
+            for (int i = 0; i < 4; i++) r.legs[i] = Art.Make("g_leg", r.transform, new Vector3(i % 2 * 0.22f - 0.11f, 0.5f, i / 2 * 0.52f - 0.3f)).transform;
+            string coat = new[] { "white_fur", "white_fur", "stone_fur", "hide_fur", "oakDark_fur", "cut_fur" }[Random.Range(0, 6)];
+            Art.Dye(r.gameObject, name => name == "white_fur" ? coat : name);
+            r.own = Random.Range(0, 100f); r.home = home; r.radius = radius; r.target = r.transform.localPosition; r.wait = Random.Range(0, 6f);
             return r;
         }
         void Update()
         {
-            if ((wait -= Time.deltaTime) > 0) return;
-            var d = target - transform.localPosition;
+            wait -= Time.deltaTime;
+            swing = Mathf.MoveTowards(swing, wait > 0 ? 0 : 1, Time.deltaTime * 4);
+            for (int i = 0; i < 4; i++) legs[i].localRotation = Quaternion.Euler((i == 0 || i == 3 ? 24 : -24) * swing * Mathf.Sin(Time.time * 6 + own), 0, 0);
+            // grazes while it stands, now and then it looks up
+            bow = Mathf.MoveTowards(bow, wait > 0.8f && Mathf.PerlinNoise(Time.time * 0.25f, own) < 0.6f ? 1 : 0, Time.deltaTime * 1.6f);
+            head.localRotation = Quaternion.Euler(Mathf.SmoothStep(0, 78, bow) + bow * 4 * Mathf.Sin(Time.time * 5 + own), 30 * (1 - bow) * (1 - swing) * (Mathf.PerlinNoise(own, Time.time * 0.3f) - 0.5f), 0);
+            if (wait > 0) return;
+            var d = target - transform.localPosition; d.y = 0;
             if (d.magnitude < 0.1f) { var c = Random.insideUnitCircle * radius; target = home + new Vector3(c.x, 0, c.y); wait = Random.Range(2, 9f); if (Random.value < 0.2f) Sfx.At("goat", transform.position, 0.5f); return; }
             transform.localPosition += d.normalized * Mathf.Min(0.7f * Time.deltaTime, d.magnitude);
+            Game.I.world.OnGround(transform);
             transform.localRotation = Quaternion.Slerp(transform.localRotation, Quaternion.LookRotation(d), Time.deltaTime * 4);
         }
     }

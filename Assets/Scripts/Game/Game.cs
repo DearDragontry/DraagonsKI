@@ -57,6 +57,7 @@ namespace Villages
             player = new GameObject("Spieler").AddComponent<Player>();
             player.Teleport(Spawn, 180);
             if (loaded) { time = saved.time; player.cold = saved.cold; player.Teleport(saved.player + Vector3.up * 0.1f, 180); }
+            Fx.Create();
             hud = new GameObject("Anzeige").AddComponent<Hud>();
             foreach (var s in V.sites) views[s] = SiteView.Create(world.transform, s);
             world.SetEpoch(V.Epoch);
@@ -72,12 +73,12 @@ namespace Villages
             if (loaded) SaveNote = WrittenAt(Options.I.slot);
             hud.Init(this, loaded);
             if (skipTitle) { skipTitle = false; hud.Close(); }
-            if (saveBlocked) gameObject.AddComponent<ShotRun>();
+            if (saveBlocked) gameObject.AddComponent<ShotRun>(); else Probe.Begin();
         }
 
         void OnSiteDone(Site s)
         {
-            Sfx.Play("done");
+            Sfx.Play("done"); Fx.Finished(s.plan);
             hud.Banner(s.plan.name + " ist fertig", s.plan.villagers > 0 ? s.plan.villagers + " Bewohner ziehen ein. Gib ihnen mit [" + Options.KeyName(Act.Village) + "] eine Aufgabe." : "");
             SyncVillagers();
             Save();
@@ -95,7 +96,7 @@ namespace Villages
         /// <summary>Creates missing villagers and hands out the tasks chosen in the village window.</summary>
         public void SyncVillagers()
         {
-            while (villagers.Count < V.Population) villagers.Add(Villager.Create(world.transform, Villager.FreeSpot()));
+            while (villagers.Count < V.Population) villagers.Add(Villager.Create(world.transform, Villager.FreeSpot(), villagers.Count));
             if (hud.Title) return;   // im Titelbild spazieren alle nur
             var left = (int[])V.jobs.Clone();
             foreach (var v in villagers) if (v.job >= 0) { if (left[v.job] > 0) left[v.job]--; else v.job = -1; }
@@ -130,16 +131,16 @@ namespace Villages
                 saveWait += Time.unscaledDeltaTime;
                 if (saveWait > V.B.autosaveSeconds) { saveWait = 0; Save(); }
             }
-            world.Light(hud.Title ? 0.715f : time, player.cam);
+            world.Light(hud.Title ? 0.742f : time);
         }
 
-        /// <summary>The title screen circles slowly around the village in evening light.</summary>
+        /// <summary>The title screen: from between the houses over the fire to the sun going down in the lake, slowly swaying. The menu lies on the left, the fire right of it.</summary>
         void LateUpdate()
         {
             if (!hud.Title) return;
-            bool camp = V.Epoch == 0; float r = camp ? 15 : 33;
-            var look = new Vector3(0, camp ? 1 : 0, camp ? -4 : 4);
-            var pos = look + Quaternion.Euler(0, 200 + Time.unscaledTime * 2, 0) * new Vector3(0, 0, -r) + Vector3.up * (camp ? 4.5f : 15);
+            bool camp = V.Epoch == 0;
+            var look = camp ? new Vector3(1.6f, 0.6f, -4) : new Vector3(2.5f, 0, -3);
+            var pos = new Vector3(-1.5f + 4.5f * Mathf.Sin(Time.unscaledTime * 0.05f), camp ? 2.6f : 5, camp ? 8.5f : 15.5f);
             player.cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos));
         }
 

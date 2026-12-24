@@ -8,8 +8,8 @@ namespace Villages
     {
         public Site site;
         readonly Dictionary<int, GameObject> ghosts = new Dictionary<int, GameObject>();
-        int ghostPhase = -1;
-        Light window; ParticleSystem smoke;
+        int ghostPhase = -1; GameObject plans; bool furnished;
+        Light[] hearths;
 
         public static SiteView Create(Transform parent, Site s)
         {
@@ -33,12 +33,14 @@ namespace Villages
         public void Placed(int i)
         {
             Pop.Play(Solid(i));
+            Fx.Snap(site.ToWorld(site.plan.slots[i].Center));
             Refresh();
         }
 
         public void Refresh()
         {
             bool active = Game.I.V.Active(site);
+            if (plans == null) { plans = new GameObject("Geplant"); plans.transform.SetParent(transform, false); }
             int phase = active ? site.Phase : -1;
             if (phase != ghostPhase)
             {
@@ -46,7 +48,7 @@ namespace Villages
                 ghosts.Clear();
                 ghostPhase = phase;
                 for (int i = 0; active && i < site.done.Length; i++)
-                    if (site.IsOpen(i)) { var p = site.plan.slots[i]; ghosts[i] = Art.Make(p.model, transform, p.pos, p.rot, p.scale * 0.98f, true); }
+                    if (site.IsOpen(i)) { var p = site.plan.slots[i]; ghosts[i] = Art.Make(p.model, plans.transform, p.pos, p.rot, p.scale * 0.98f, true); }
             }
             else
             {
@@ -54,26 +56,32 @@ namespace Villages
                 foreach (int i in ghosts.Keys) if (site.done[i]) gone.Add(i);
                 foreach (int i in gone) { Destroy(ghosts[i]); ghosts.Remove(i); }
             }
-            if (site.Complete && window == null && site.plan.villagers > 0) MoveIn();
+            if (site.Complete && hearths == null && site.plan.villagers > 0) MoveIn();
+            if (site.Complete && !furnished && (site.plan.id is "oven" or "well"))
+            {
+                furnished = true; Art.Make("d_" + site.plan.id, transform, Vector3.zero);
+                if (site.plan.id == "oven")
+                {
+                    Fx.I.chimneys.Add(transform.position + Vector3.up * 1.5f);
+                    float a = 5 * Mathf.PI * 2 / 7; hearths = new[] { World.PointLight(transform, new Vector3(Mathf.Cos(a) * 1.35f, 0.6f, Mathf.Sin(a) * 1.35f), 3.5f) };   // the glow in front of the mouth
+                }
+            }
         }
 
         /// <summary>A finished home: warm light at night and smoke from the hearth.</summary>
         void MoveIn()
         {
-            window = World.PointLight(transform, new Vector3(0, 1.6f, 0), 9);
-            smoke = new GameObject("Rauch").AddComponent<ParticleSystem>();
-            smoke.transform.SetParent(transform, false);
-            smoke.transform.localPosition = new Vector3(0, site.plan.epoch == 0 ? 3.4f : 4.8f, 0);
-            smoke.transform.localRotation = Quaternion.Euler(-90, 0, 0);
-            var main = smoke.main; main.startLifetime = 5; main.startSpeed = 0.8f; main.startSize = new ParticleSystem.MinMaxCurve(0.25f, 0.5f); main.maxParticles = 24; main.startRotation = new ParticleSystem.MinMaxCurve(0, 6);
-            var em = smoke.emission; em.rateOverTime = 2.5f;
-            var shape = smoke.shape; shape.angle = 6; shape.radius = 0.1f;
-            var size = smoke.sizeOverLifetime; size.enabled = true; size.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0, 0.5f), new Keyframe(0.6f, 1.4f), new Keyframe(1, 0)));
-            var wind = smoke.forceOverLifetime; wind.enabled = true; wind.x = 0.12f;
-            var r = smoke.GetComponent<ParticleSystemRenderer>();
-            r.renderMode = ParticleSystemRenderMode.Mesh; r.mesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx"); r.sharedMaterial = Art.Mat("white");
+            bool hut = site.plan.epoch == 0; float back = 0.6f - site.plan.half.y;
+            hearths = new Light[hut ? 1 : Mathf.CeilToInt(-back / 3)];   // one every 6 m, the first behind the open gable
+            for (int i = 0; i < hearths.Length; i++) hearths[i] = World.PointLight(transform, hut ? new Vector3(0, 2.2f, 0) : new Vector3(0.4f, 2.1f, back + 1.5f + i * 6), hut ? 9 : 5.5f);
+            Game.I.world.Floor(site.plan);
+            Fx.I.chimneys.Add(transform.position + Vector3.up * (site.plan.epoch == 0 ? 3.4f : 4.8f));
         }
 
-        void Update() { if (window != null) window.intensity = Game.I.world.Night * 9; }
+        void Update()
+        {
+            if (plans != null) plans.SetActive(!Game.I.hud.Title || Game.I.V.Epoch == 0);   // the title shows what stands, only an empty meadow shows the plan
+            if (hearths != null) foreach (var l in hearths) l.intensity = Game.I.world.Night * (site.plan.villagers == 0 ? 0.8f : hearths.Length > 1 ? 10 : 12);
+        }
     }
 }

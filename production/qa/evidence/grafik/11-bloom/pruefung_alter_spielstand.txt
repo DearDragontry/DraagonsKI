@@ -1,0 +1,22 @@
+ok      Spielstand geladen: Datei 0 Teile, Dorf 0
+ok      gespeichert nach 25 weiteren Teilen: 25
+ok      zurück am Titel und neu geladen: 25
+Spiel 0: Speicher 436 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 29, Netze 158, Materialien 126, Kameras 2
+Spiel 1: Speicher 422 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 29, Netze 158, Materialien 126, Kameras 2
+Spiel 2: Speicher 417 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 29, Netze 158, Materialien 126, Kameras 2
+Spiel 3: Speicher 417 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 29, Netze 158, Materialien 126, Kameras 2
+Spiel 4: Speicher 416 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 29, Netze 158, Materialien 126, Kameras 2
+Spiel 5: Speicher 417 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 29, Netze 158, Materialien 126, Kameras 2
+ok      nach sechsmal Titel und Spiel: 25
+ok      neues Dorf auf Platz 2: 0 Teile
+neues Dorf nach einer Minute: Speicher 411 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 29, Netze 158, Materialien 126, Kameras 2
+ok      zurück auf Platz 1: 25
+Qualität gewechselt, Runde 0: Speicher 428 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 31, Netze 158, Materialien 126, Kameras 2
+Qualität gewechselt, Runde 1: Speicher 418 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 158, Materialien 126, Kameras 2
+Qualität gewechselt, Runde 2: Speicher 418 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 158, Materialien 126, Kameras 2
+Qualität gewechselt, Runde 3: Speicher 418 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 158, Materialien 126, Kameras 2
+Qualität gewechselt, Runde 4: Speicher 418 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 158, Materialien 126, Kameras 2
+Qualität gewechselt, Runde 5: Speicher 428 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 158, Materialien 126, Kameras 2
+Dauerlauf, Minute 0, 25 Teile: Speicher 428 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 158, Materialien 126, Kameras 2
+Dauerlauf am Ende, 34 Teile: Speicher 416 MB, C# 6 MB, Grafik 0 MB, Bildspeicher 31, Netze 159, Materialien 128, Kameras 2
+Fehler 0

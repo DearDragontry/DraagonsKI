@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 
 namespace Villages
 {
@@ -13,7 +14,7 @@ namespace Villages
         public string prompt;
         public float cold;
         CharacterController body;
-        float yaw, pitch, fall, bob, placeWait, swing;
+        float yaw, pitch, fall, bob, placeWait, swing, lift;
         Transform axe, hand; Transform pile; int shown = -1;
 
         static Village V => Game.I.V;
@@ -24,12 +25,14 @@ namespace Villages
             body.height = 1.75f; body.center = new Vector3(0, 0.9f, 0); body.radius = 0.3f; body.stepOffset = 0.35f;
             cam = new GameObject("Kamera").AddComponent<Camera>();
             cam.transform.SetParent(transform, false); cam.transform.localPosition = new Vector3(0, 1.65f, 0);
-            cam.nearClipPlane = 0.05f; cam.farClipPlane = 300; cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.nearClipPlane = 0.05f; cam.farClipPlane = 300; cam.clearFlags = CameraClearFlags.Skybox; cam.GetUniversalAdditionalCameraData().dithering = true;   // no steps in the night sky
+           
             cam.gameObject.AddComponent<AudioListener>();
             axe = new GameObject("Werkzeug").transform; axe.SetParent(cam.transform, false); axe.localScale = Vector3.one * 0.6f;
             Art.Make("axe", axe, Vector3.zero); hand = Art.Make("hand", axe, new Vector3(0, 0, 0), 0).transform;
             hand.localRotation = Quaternion.Euler(20, 0, 0);
             pile = new GameObject("Last").transform; pile.SetParent(cam.transform, false); pile.localPosition = new Vector3(-0.42f, -0.42f, 0.8f);
+            Unmirrored(axe);
         }
 
         /// <summary>Moves the player to a point; also used after fainting and to get unstuck.</summary>
@@ -68,8 +71,10 @@ namespace Villages
             var flat = Vector3.ClampMagnitude(new Vector3(p.x, 0, Mathf.Max(p.z, World.ShoreZ - 2)), World.Border);
             if (p.y < -5) Teleport(Game.Spawn, yaw); else if (flat.x != p.x || flat.z != p.z) body.Move(new Vector3(flat.x - p.x, 0, flat.z - p.z));
             float before = bob; bob += move.magnitude * dt * 9;
-            if (body.isGrounded && Mathf.Floor(bob / Mathf.PI) > Mathf.Floor(before / Mathf.PI)) Sfx.Play("step", 0.5f);
-            cam.transform.localPosition = new Vector3(0, 1.65f + (o.headBob ? Mathf.Sin(bob) * 0.03f : 0), 0);
+            if (body.isGrounded && Mathf.Floor(bob / Mathf.PI) > Mathf.Floor(before / Mathf.PI)) { Sfx.Play("step", 0.5f); Fx.Step(new Vector3(p.x, p.y + lift, p.z)); }
+            // der Körper geht auf dem groben Netz, die Augen folgen weich dem sichtbaren Boden
+            if (body.isGrounded) lift = Mathf.Lerp(lift, Mathf.Max(0, Game.I.world.Seen(p.x, p.z) - p.y), 1 - Mathf.Exp(-9 * dt));
+            cam.transform.localPosition = new Vector3(0, 1.65f + lift + (o.headBob ? Mathf.Sin(bob) * 0.03f : 0), 0);
 
             swing = Mathf.MoveTowards(swing, 0, dt * 3);
             if (free) Work(dt, Options.Held(Act.Use), Options.Held(Act.Help));
@@ -147,7 +152,10 @@ namespace Villages
             for (int i = 0; i < V.carry.Length; i++)
                 for (int k = 0; k < V.carry[i] && n < 12; k++, n++)
                     Art.Make(Names.Model((Item)i), pile, new Vector3((n % 3) * 0.13f - 0.13f, n / 3 * 0.1f, 0), Quaternion.Euler(4, 62, 0), Vector3.one * 0.42f);
+            Unmirrored(pile);
         }
+
+        static void Unmirrored(Transform root) { foreach (var r in root.GetComponentsInChildren<Renderer>()) r.gameObject.layer = Lake.InHand; }
 
         void Freeze(float dt)
         {

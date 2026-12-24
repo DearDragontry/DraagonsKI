@@ -1,0 +1,6 @@
+﻿wiese fern: mit Muster 4,82 / 10,78%  ohne 4,78 / 10,77%
+wiese mittel: mit Muster 5,84 / 16,76%  ohne 5,74 / 16,61%
+wiese nah: mit Muster 4,18 / 11,66%  ohne 3,71 / 11,54%
+dorf fern: mit Muster 8,11 / 20,43%  ohne 7,71 / 20,26%
+dorf mittel: mit Muster 9,19 / 23,21%  ohne 8,60 / 23,14%
+dorf nah: mit Muster 4,42 / 11,31%  ohne 3,58 / 11,06%

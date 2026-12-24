@@ -26,6 +26,143 @@ namespace Villages.Tests
                     Assert.IsTrue(s.plan.slots.Exists(x => x.phase == phase), s.plan.id);
         }
 
+        [Test] public void GroundIsFlatUnderEverythingThatStands()
+        {
+            foreach (var s in New().sites)
+                foreach (var slot in s.plan.slots) { var p = s.ToWorld(slot.pos); if (slot.pos.y < 0.5f) Assert.AreEqual(0, World.Relief(p.x, p.z), 1e-5f, s.plan.id); }
+            foreach (var p in World.StationPos) Assert.AreEqual(0, World.Relief(p.x, p.z), 1e-5f);
+            for (int i = 0; i < Plans.GateAngles.Length; i++) for (float t = 0; t <= 1; t += 0.05f) { var p = Plans.GatePoint(i) * t; Assert.AreEqual(0, World.Relief(p.x, p.z), 1e-5f); }
+            float most = 0;
+            for (float x = -20; x <= 20; x++) for (float z = -18; z <= 30; z++) { float h = World.Relief(x, z); Assert.GreaterOrEqual(h, 0); most = Mathf.Max(most, h); }
+            Assert.That(most, Is.InRange(0.1f, 0.15f));
+        }
+
+        [Test] public void FeetStandOnTheGroundTheShaderDraws()
+        {
+            var v = New(); var world = new GameObject().AddComponent<World>();
+            try
+            {
+                world.Build(v);
+                var ground = world.transform.Find("Boden").GetComponent<Renderer>().sharedMaterial;
+                var map = (Texture2D)ground.GetTexture("_HeightMap"); var area = ground.GetVector("_HeightArea");
+                var mesh = world.transform.Find("Boden").GetComponent<MeshFilter>().sharedMesh.vertices;
+                int seen = 0; float most = 0;
+                foreach (var p in mesh)
+                {
+                    if (new Vector2(p.x, p.z).magnitude > World.Border || p.z < World.ShoreZ) continue;
+                    float lift = map.GetPixelBilinear((p.x - area.x) * area.z, (p.z - area.y) * area.z).r;
+                    Assert.AreEqual(p.y + lift, world.Seen(p.x, p.z), 2e-3f, p.ToString());
+                    seen++; most = Mathf.Max(most, lift);
+                }
+                Assert.Greater(seen, 10000); Assert.Greater(most, 0.6f);
+                float worst = 0; string where = "";
+                void Flat(string what, Vector3 p, float up) { float h = Mathf.Abs(world.Seen(p.x, p.z) - up); if (h > worst) { worst = h; where = what + " " + p; } }
+                foreach (var t in world.trees) Flat("Baum", t.transform.position, t.transform.position.y);
+                foreach (var g in world.gathers) if (g.item != Item.Reed) Flat("Strauch", g.transform.position, 0);
+                foreach (var p in World.StationPos) Flat("Werkplatz", p, 0);
+                foreach (var s in v.sites) foreach (var slot in s.plan.slots) if (slot.pos.y < 0.5f) Flat(s.plan.id, s.ToWorld(slot.pos), 0);
+                Assert.Less(worst, 0.03f, where);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(world.gameObject); }
+        }
+
+        [Test] public void TheCurrentRunsAlongTheBankAndAroundRocks()
+        {
+            const int w = Flow.Width, d = Flow.Depth; const float t = Flow.Texel;
+            var world = new GameObject().AddComponent<World>(); Color[] map;
+            try { world.Build(New()); map = ((Texture2D)world.transform.Find("See").GetComponent<Renderer>().sharedMaterial.GetTexture("_FlowMap")).GetPixels(); }
+            finally { UnityEngine.Object.DestroyImmediate(world.gameObject); }
+            int wet = 0, east = 0; float most = 0, into = 0, leak = 0;
+            for (int k = 1; k < d - 1; k++)
+                for (int i = 1; i < w - 1; i++)
+                {
+                    Color c = map[k * w + i], l = map[k * w + i - 1], r = map[k * w + i + 1], b = map[(k - 1) * w + i], u = map[(k + 1) * w + i];
+                    foreach (float x in new[] { c.r, c.g, c.b, c.a }) Assert.IsTrue(!float.IsNaN(x) && !float.IsInfinity(x));
+                    if (c.b <= 0) { Assert.AreEqual(0, new Vector2(c.r, c.g).magnitude, "Strömung auf dem Land"); continue; }
+                    wet++; if (c.r > 0) east++;
+                    most = Mathf.Max(most, new Vector2(c.r, c.g).magnitude);
+                    if (Mathf.Min(l.b, r.b, b.b, u.b) <= 0) { into = Mathf.Max(into, Vector2.Dot(new Vector2(c.r, c.g), -new Vector2(r.b - l.b, u.b - b.b).normalized)); continue; }
+                    if (c.b > 1) leak = Mathf.Max(leak, Mathf.Abs(r.r - l.r + u.g - b.g) / (2 * t));
+                }
+            Assert.Greater(wet, 50000); Assert.Greater(east, wet * 0.95f, "Richtung");
+            Assert.That(most, Is.InRange(0.3f, 1f)); Assert.Less(into, 0.05f, "ins Ufer"); Assert.Less(leak, 0.02f, "Quellen");
+
+            // one rock in a straight lake: still inside, faster beside it, water turning back behind it
+            var rock = new List<Flow.Thing> { new Flow.Thing { at = new Vector2(0, -40), radius = 1, hold = 1 } };
+            var one = Flow.Map((x, z) => z < -31 ? -1 : 0, rock); var none = Flow.Map((x, z) => z < -31 ? -1 : 0, new List<Flow.Thing>());
+            Color At(Color[] m, float x, float z) => m[(int)((z - Flow.Corner.y) / t) * w + (int)((x - Flow.Corner.x) / t)];
+            Assert.Less(Mathf.Abs(At(one, 0, -40).r), 0.02f); Assert.Greater(At(one, 0, -41.5f).r, At(none, 0, -41.5f).r * 1.2f);
+            Assert.Less(At(one, 1.9f, -40).r, At(none, 1.9f, -40).r * 0.5f);
+        }
+
+        [Test] public void ParticlesKeepTheirLimits()
+        {
+            var fx = Fx.Create();
+            try
+            {
+                foreach (Fx.Kind kind in Enum.GetValues(typeof(Fx.Kind)))
+                {
+                    var r = fx.transform.Find(kind.ToString()).GetComponent<ParticleSystemRenderer>();
+                    Assert.AreEqual("Villages/Particle", r.sharedMaterial.shader.name); Assert.AreEqual(1, r.mesh.bounds.size.z, 0.15f, kind.ToString());
+                    r.GetComponent<ParticleSystem>().Play();   // outside the game it does not start by itself
+                    Fx.Burst(kind, Vector3.zero, 3, Color.white, Color.white, 0, Vector3.zero, 0, 1, 1, 1, 1, false);
+                    Assert.AreEqual(3, fx.Count(kind), kind.ToString());
+                    Fx.Burst(kind, Vector3.zero, 1000, Color.white, Color.white, 0, Vector3.zero, 0, 1, 1, 1, 1, false);
+                    Assert.AreEqual(Fx.Limits[(int)kind], fx.Count(kind), kind.ToString());
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(fx.gameObject); }
+        }
+
+        [Test] public void MasksKeepTheirAreaInTheDistance()
+        {
+            foreach (string name in new[] { "broad", "needle", "tuft", "wheat", "blade" })
+            {
+                var mask = Masks.Get(name); float first = 0;
+                for (int level = 0; level < Masks.Levels; level++)
+                {
+                    float share = Masks.Share(Array.ConvertAll(mask.GetPixels(level), c => c.r), 0.5f);
+                    if (level == 0) { first = share; Assert.That(share, Is.InRange(0.15f, 0.75f), name); }
+                    Assert.AreEqual(first, share, 0.08f, name + " " + level);
+                }
+            }
+        }
+
+        [Test] public void GrassKeepsOffBareGround()
+        {
+            var world = new GameObject().AddComponent<World>();
+            try
+            {
+                world.Build(New()); int tufts = 0, chunks = 0;
+                foreach (var f in world.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (f.sharedMesh.name != "Gras") continue;
+                    var v = f.sharedMesh.vertices; tufts += v.Length / 8; chunks++;
+                    for (int i = 0; i < v.Length; i += 4)
+                    {
+                        var p = (v[i] + v[i + 1]) / 2; p.y = 0;
+                        Assert.Greater(p.z, World.ShoreZ + 3); Assert.Greater(World.Free(p), 0.19f, p.ToString());
+                    }
+                }
+                Assert.That(tufts, Is.InRange(12000, 40000)); Assert.Less(chunks, 200);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(world.gameObject); }
+        }
+
+        [Test] public void EveryTreeShapeKeepsItsHeightAndBudget()
+        {
+            foreach (var (model, height) in new[] { ("tree1", 5.5f), ("tree2", 5.7f), ("pine", 5.75f), ("hazel", 2.5f) })
+                for (int i = 0; i < 3; i++)
+                {
+                    var go = Art.Make(Art.Variant(model, i), null, Vector3.zero);
+                    var mesh = go.GetComponent<MeshFilter>().sharedMesh; int corners = 0;
+                    for (int s = 0; s < mesh.subMeshCount; s++) corners += (int)mesh.GetIndexCount(s);
+                    Assert.AreEqual(height, go.GetComponent<Renderer>().bounds.max.y, 0.02f, go.name);
+                    Assert.That(corners / 3, Is.InRange(1000, 3000), go.name);
+                    UnityEngine.Object.DestroyImmediate(go);
+                }
+        }
+
         [Test] public void PartsFollowBuildingOrder()
         {
             var v = New(); var hut = v.sites[0];
@@ -121,6 +258,26 @@ namespace Villages.Tests
                     }
                 prev = q;
             }
+        }
+
+        [Test] public void RoutesAvoidFireAndSeats()
+        {
+            var all = new List<Plan>(Plans.FirePlace); all.AddRange(Plans.All().FindAll(p => p.half.x > 0));
+            var ends = new List<Vector3>();
+            for (int i = 0; i < 12; i++) ends.Add(Quaternion.Euler(0, i * 30 + 7, 0) * Vector3.forward * (i % 2 == 0 ? 4.6f : 15.5f));
+            foreach (var log in Plans.FirePlace) if (log.id == "seat") ends.Add(log.pos * 0.76f);   // in front of a log
+            ends.RemoveAll(p => all.Exists(o => o.Covers(p)));
+            Assert.Greater(ends.Count, 10);
+            foreach (var a in ends)
+                foreach (var b in ends)
+                {
+                    var prev = a;
+                    foreach (var q in Route.Find(a, b, all, false))
+                    {
+                        for (float t = 0; t <= 1; t += 0.02f) foreach (var o in all) Assert.IsFalse(o.Covers(Vector3.Lerp(prev, q, t) * 0.9999f), o.id + " " + a + " " + b);
+                        prev = q;
+                    }
+                }
         }
 
         [Test] public void PalisadeRouteUsesGate()

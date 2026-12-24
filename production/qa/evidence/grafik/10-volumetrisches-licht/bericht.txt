@@ -1,0 +1,20 @@
+Bewohner setzten in 240 s Spielzeit: 26 Teile
+Bilder pro Sekunde bei der Arbeit, Hoch: 128
+Bilder pro Sekunde bei der Arbeit ohne Partikel, Hoch: 129
+Dabei gesetzt: 9 Teile
+Bilder pro Sekunde gegen die tiefe Sonne, Hoch: 133
+Bilder pro Sekunde gegen die tiefe Sonne ohne Strahlen, Hoch: 146
+Teile 776/776, Bewohner 38, Muscheln 4035, Fehler 0
+Bilder pro Sekunde im fertigen Dorf, Hoch: 157
+Bilder pro Sekunde von oben mit dem ganzen Wald, Hoch: 118
+Bilder pro Sekunde nachts am Feuer, Hoch: 157
+Bilder pro Sekunde über den See, Hoch: 166
+Bilder pro Sekunde im fertigen Dorf, Mittel: 268
+Bilder pro Sekunde von oben mit dem ganzen Wald, Mittel: 183
+Bilder pro Sekunde nachts am Feuer, Mittel: 276
+Bilder pro Sekunde über den See, Mittel: 193
+Bilder pro Sekunde im fertigen Dorf, Niedrig: 370
+Bilder pro Sekunde von oben mit dem ganzen Wald, Niedrig: 351
+Bilder pro Sekunde nachts am Feuer, Niedrig: 564
+Bilder pro Sekunde über den See, Niedrig: 362
+AMD Radeon RX 6600, Direct3D12, 1600x900

@@ -1,0 +1,56 @@
+Abend: 6 sitzen am Feuer, 0,0 % stehen zu eng, 0 mal in Feuer oder Stamm
+Teile je Bewohner: 14,0, Farbflächen: 14,0
+Bilder pro Sekunde Hoch oben alles: 154
+Bilder pro Sekunde Hoch oben Leute starr: 151
+Bilder pro Sekunde Hoch oben Leute ohne Schatten: 155
+Bilder pro Sekunde Hoch oben Glieder ohne Schatten: 155
+Bilder pro Sekunde Hoch oben ohne Einzelheiten: 154
+Bilder pro Sekunde Hoch oben ohne Glieder: 154
+Bilder pro Sekunde Hoch oben Hauslichter aus, alles: 153
+Bilder pro Sekunde Hoch oben ohne Leute: 164
+Bilder pro Sekunde Hoch oben alles noch einmal: 153
+Bilder pro Sekunde Hoch Dorf alles: 162
+Bilder pro Sekunde Hoch Dorf Leute starr: 162
+Bilder pro Sekunde Hoch Dorf Leute ohne Schatten: 165
+Bilder pro Sekunde Hoch Dorf Glieder ohne Schatten: 163
+Bilder pro Sekunde Hoch Dorf ohne Einzelheiten: 161
+Bilder pro Sekunde Hoch Dorf ohne Glieder: 165
+Bilder pro Sekunde Hoch Dorf Hauslichter aus, alles: 165
+Bilder pro Sekunde Hoch Dorf ohne Leute: 168
+Bilder pro Sekunde Hoch Dorf alles noch einmal: 161
+Bilder pro Sekunde Hoch Feuer alles: 197
+Bilder pro Sekunde Hoch Feuer Leute starr: 200
+Bilder pro Sekunde Hoch Feuer Leute ohne Schatten: 200
+Bilder pro Sekunde Hoch Feuer Glieder ohne Schatten: 198
+Bilder pro Sekunde Hoch Feuer ohne Einzelheiten: 195
+Bilder pro Sekunde Hoch Feuer ohne Glieder: 203
+Bilder pro Sekunde Hoch Feuer Hauslichter aus, alles: 199
+Bilder pro Sekunde Hoch Feuer ohne Leute: 212
+Bilder pro Sekunde Hoch Feuer alles noch einmal: 190
+Bilder pro Sekunde Niedrig oben alles: 297
+Bilder pro Sekunde Niedrig oben Leute starr: 293
+Bilder pro Sekunde Niedrig oben Leute ohne Schatten: 291
+Bilder pro Sekunde Niedrig oben Glieder ohne Schatten: 287
+Bilder pro Sekunde Niedrig oben ohne Einzelheiten: 289
+Bilder pro Sekunde Niedrig oben ohne Glieder: 282
+Bilder pro Sekunde Niedrig oben Hauslichter aus, alles: 284
+Bilder pro Sekunde Niedrig oben ohne Leute: 325
+Bilder pro Sekunde Niedrig oben alles noch einmal: 276
+Bilder pro Sekunde Niedrig Dorf alles: 267
+Bilder pro Sekunde Niedrig Dorf Leute starr: 280
+Bilder pro Sekunde Niedrig Dorf Leute ohne Schatten: 282
+Bilder pro Sekunde Niedrig Dorf Glieder ohne Schatten: 282
+Bilder pro Sekunde Niedrig Dorf ohne Einzelheiten: 270
+Bilder pro Sekunde Niedrig Dorf ohne Glieder: 300
+Bilder pro Sekunde Niedrig Dorf Hauslichter aus, alles: 270
+Bilder pro Sekunde Niedrig Dorf ohne Leute: 337
+Bilder pro Sekunde Niedrig Dorf alles noch einmal: 259
+Bilder pro Sekunde Niedrig Feuer alles: 329
+Bilder pro Sekunde Niedrig Feuer Leute starr: 357
+Bilder pro Sekunde Niedrig Feuer Leute ohne Schatten: 327
+Bilder pro Sekunde Niedrig Feuer Glieder ohne Schatten: 329
+Bilder pro Sekunde Niedrig Feuer ohne Einzelheiten: 320
+Bilder pro Sekunde Niedrig Feuer ohne Glieder: 352
+Bilder pro Sekunde Niedrig Feuer Hauslichter aus, alles: 329
+Bilder pro Sekunde Niedrig Feuer ohne Leute: 413
+Bilder pro Sekunde Niedrig Feuer alles noch einmal: 320

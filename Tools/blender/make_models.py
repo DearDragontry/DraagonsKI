@@ -24,6 +24,7 @@ PALETTE = {
 }
 
 rnd = random.Random(7)
+UP = Vector((0, 1, 0))
 
 
 def srgb(h):
@@ -37,10 +38,10 @@ def mat(name):
         m = bpy.data.materials.new(name)
         m.use_nodes = True
         b = m.node_tree.nodes["Principled BSDF"]
-        b.inputs["Base Color"].default_value = srgb(PALETTE[name])
+        b.inputs["Base Color"].default_value = srgb(PALETTE[name.split("_")[0]])
         b.inputs["Roughness"].default_value = 0.9
         if name in ("flame", "ember"):
-            b.inputs["Emission Color"].default_value = srgb(PALETTE[name])
+            b.inputs["Emission Color"].default_value = srgb(PALETTE[name.split("_")[0]])
             b.inputs["Emission Strength"].default_value = 3
     return m
 
@@ -50,8 +51,23 @@ class Model:
 
     def __init__(self, name):
         self.name, self.bm, self.mats = name, bmesh.new(), []
+        self.uv, self.lit = self.bm.loops.layers.uv.new("UVMap"), self.bm.verts.layers.float_vector.new("lit")
+        self.cards = 0
 
-    def _finish(self, verts, material, matrix, jitter):
+    def grain(self, faces, axis):
+        """Writes the long direction of a part into the uv for the patterns of the shader; on the cut ends the place around their middle, moved by 10."""
+        axis = axis.normalized()
+        side = axis.orthogonal().normalized()
+        up = axis.cross(side)
+        flat = axis / sum(abs(x) for x in axis) * (-1 if axis.y < 0 else 1)
+        for f in faces:
+            f.normal_update()
+            end, middle = abs(f.normal.dot(axis)) > 0.95, f.calc_center_median()
+            for loop in f.loops:
+                d = loop.vert.co - middle
+                loop[self.uv].uv = (10 + d.dot(side), 10 + d.dot(up)) if end else (flat.x, flat.z)
+
+    def _finish(self, verts, material, matrix, jitter, axis=None):
         if material not in self.mats:
             self.mats.append(material)
         idx = self.mats.index(material)
@@ -61,6 +77,8 @@ class Model:
                 v.co += Vector([rnd.uniform(-jitter, jitter) for _ in range(3)])
         for f in {f for v in verts for f in v.link_faces}:
             f.material_index = idx
+        if axis:
+            self.grain({f for v in verts for f in v.link_faces}, matrix.to_3x3() @ Vector(axis))
         return self
 
     @staticmethod
@@ -71,17 +89,30 @@ class Model:
 
     def box(self, material, pos, size, rot=(0, 0, 0), jitter=0.0):
         v = bmesh.ops.create_cube(self.bm, size=1)["verts"]
-        return self._finish(v, material, self._trs(pos, rot, size), jitter)
+        return self._finish(v, material, self._trs(pos, rot, size), jitter, [float(x == size.index(max(size))) for x in range(3)])
 
     def cone(self, material, pos, r1, r2, h, n=6, rot=(0, 0, 0), jitter=0.0):
         """Cone or cylinder with its base at pos, pointing up before rotation."""
         v = bmesh.ops.create_cone(self.bm, cap_ends=True, segments=n, radius1=r1, radius2=max(r2, 0.0001), depth=h)["verts"]
         up = Matrix.Rotation(-math.pi / 2, 4, "X") @ Matrix.Translation((0, 0, h / 2))
-        return self._finish(v, material, self._trs(pos, rot, (1, 1, 1)) @ up, jitter)
+        return self._finish(v, material, self._trs(pos, rot, (1, 1, 1)) @ up, jitter, (0, 0, 1))
 
     def ball(self, material, pos, size, sub=1, jitter=0.0, rot=(0, 0, 0)):
         v = bmesh.ops.create_icosphere(self.bm, subdivisions=sub, radius=0.5)["verts"]
         return self._finish(v, material, self._trs(pos, rot, size), jitter)
+
+    def card(self, material, root, up, side, normal):
+        """Cut-out card "colour_mask" from its root along up. It is lit by the given normal on both sides, see Masks.cs for the shapes."""
+        if material not in self.mats:
+            self.mats.append(material)
+        corners = ((-0.5, 0), (0.5, 0), (0.5, 1), (-0.5, 1))
+        verts = [self.bm.verts.new(root + side * x + up * y) for x, y in corners]
+        f = self.bm.faces.new(verts)
+        f.material_index = self.mats.index(material)
+        self.cards += 1
+        for v, loop, (x, y) in zip(verts, f.loops, corners):
+            v[self.lit] = normal.normalized()
+            loop[self.uv].uv = (x + 0.5, y)
 
     def done(self):
         bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=1e-5)
@@ -92,6 +123,7 @@ class Model:
         for m in self.mats:
             me.materials.append(mat(m))
         ob = bpy.data.objects.new(self.name, me)
+        ob["cards"] = self.cards
         bpy.context.scene.collection.objects.link(ob)
         return ob
 
@@ -140,7 +172,7 @@ def wattle():
     for row in range(11):
         for i in range(4):
             s = 0.03 if (row + i) % 2 else -0.03
-            m.box("hide" if row % 3 else "oak", (-0.375 + i * 0.25, 0.05 + row * 0.09, s), (0.26, 0.06, 0.025), (0, 0, 0))
+            m.box("hide_wood" if row % 3 else "oak", (-0.375 + i * 0.25, 0.05 + row * 0.09, s), (0.26, 0.06, 0.025), (0, 0, 0))
     return m.done()
 
 
@@ -148,7 +180,7 @@ def daub():
     m = Model("daub")
     for i in range(3):
         for j in range(3):
-            m.box("daub", (-0.333 + i * 0.333, 0.167 + j * 0.333, 0), (0.345, 0.345, 0.2 + rnd.uniform(0, 0.03)))
+            m.box("daub", (-0.333 + i * 0.333, 0.167 + j * 0.333, 0), (0.345, 0.345, (rnd.random(), 0.2 + j * 0.012 + i % 2 * 0.006)[1]))   # the upper row stands out, so no bright ledge shows from above; the draw keeps the models below as they are
     for _ in range(5):
         m.box("thatch", (rnd.uniform(-.4, .4), rnd.uniform(.1, .9), 0.115), (0.12, 0.012, 0.01), (0, 0, rnd.uniform(0, 180)))
     return m.done()
@@ -163,7 +195,7 @@ def goods():
     m.done()
     m = Model("i_rods")
     for i in range(7):
-        m.cone("hide" if i % 2 else "oak", (rnd.uniform(-.07, .07), rnd.uniform(-.05, .05), -0.55), 0.018, 0.01, 1.1, 5, (90 + rnd.uniform(-3, 3), rnd.uniform(-3, 3), 0))
+        m.cone("hide_wood" if i % 2 else "oak", (rnd.uniform(-.07, .07), rnd.uniform(-.05, .05), -0.55), 0.018, 0.01, 1.1, 5, (90 + rnd.uniform(-3, 3), rnd.uniform(-3, 3), 0))
     m.box("thatch", (0, 0, 0), (0.18, 0.14, 0.05))
     m.done()
     for name, c in (("i_clay", "clay"), ("i_daub", "daub")):
@@ -177,34 +209,11 @@ def goods():
 
 
 def nature():
-    m = Model("tree1")
-    m.cone("oakDark", (0, 0, 0), 0.3, 0.18, 2.6, 7)
-    m.cone("oakDark", (0, 1.7, 0), 0.09, 0.05, 1.3, 5, (0, 0, 50)).cone("oakDark", (0, 1.9, 0), 0.09, 0.05, 1.2, 5, (0, 90, 45))
-    for p, s, c in (((0, 3.9, 0), 2.7, "leaf"), ((1.0, 3.2, 0.3), 1.7, "leafLight"), ((-1.1, 3.3, -0.2), 1.8, "leaf"), ((0.1, 3.1, -1.1), 1.6, "leafLight"), ((0.2, 4.9, 0.1), 1.6, "leafLight")):
-        m.ball(c, p, (s, s * 0.8, s), 1, 0.1)
-    m.done()
-    m = Model("tree2")
-    m.cone("white", (0, 0, 0), 0.16, 0.09, 3.6, 6)
-    for i in range(5):
-        m.box("black", (0.1 * math.cos(i * 2), 0.5 + i * 0.55, 0.1 * math.sin(i * 2)), (0.12, 0.05, 0.12))
-    for p, s in (((0, 3.4, 0), 1.6), ((0.35, 4.3, 0.1), 1.35), ((-0.25, 5.1, 0), 1.0)):
-        m.ball("leafLight", p, (s, s * 1.15, s), 1, 0.08)
-    m.done()
-    m = Model("pine")
-    m.cone("oakDark", (0, 0, 0), 0.2, 0.14, 1.2, 6)
-    for i in range(4):
-        m.cone("leaf", (0, 0.9 + i * 1.05, 0), 1.6 - i * 0.36, 0.1, 1.7, 7, (0, i * 23, 0), 0.05)
-    m.done()
     m = Model("stump")
     m.cone("oakDark", (0, 0, 0), 0.34, 0.24, 0.4, 7).cone("cut", (0, 0.4, 0), 0.22, 0.22, 0.02, 7)
     m.done()
-    m = Model("hazel")
-    for i in range(11):
-        m.cone("hide", (rnd.uniform(-.15, .15), 0, rnd.uniform(-.15, .15)), 0.03, 0.012, 2.3, 5, (rnd.uniform(4, 22), i * 33, 0))
-    for i in range(7):
-        a = i * 0.9
-        m.ball("leafLight" if i % 2 else "leaf", (0.65 * math.cos(a), 1.5 + (i % 3) * 0.35, 0.65 * math.sin(a)), (0.75, 0.6, 0.75), 1, 0.05)
-    m.done()
+    for _ in range(741):   # the first trees were drawn here; this keeps all other models as they are
+        rnd.random()
     m = Model("reeds")
     for i in range(26):
         x, z, h = rnd.uniform(-.7, .7), rnd.uniform(-.7, .7), rnd.uniform(1.5, 2.3)
@@ -212,29 +221,193 @@ def nature():
         m.cone("reed" if i % 3 else "leafLight", (x, 0, z), 0.03, 0.006, h, 4, r)
         if i % 3 == 0:
             m.cone("hide", (x - math.sin(math.radians(r[2])) * h * .85, h * 0.85, z + math.sin(math.radians(r[0])) * h * .85), 0.045, 0.04, 0.24, 5, r)
+    own = random.Random(3)
+    for i in range(14):   # leaves cut out of cards between the stalks
+        a, lean = own.uniform(0, math.tau), Vector((own.uniform(-.2, .2), 1, own.uniform(-.2, .2)))
+        m.card("reed_blade" if i % 3 else "leafLight_blade", Vector((own.uniform(-.65, .65), 0, own.uniform(-.65, .65))), lean * own.uniform(1.3, 1.9),
+               Vector((math.cos(a), 0, math.sin(a))) * 0.6, UP * 0.8 + Vector((lean.x, 0, lean.z)))
     m.done()
     m = Model("rock")
     m.ball("stone", (0, 0.3, 0), (1.3, 0.9, 1.1), 1, 0.09).ball("stoneDark", (0.6, 0.15, 0.3), (0.6, 0.45, 0.5), 1, 0.04)
     m.done()
-    m = Model("tuft")
-    for i in range(7):
-        m.cone("leafLight" if i % 2 else "leaf", (rnd.uniform(-.15, .15), 0, rnd.uniform(-.15, .15)), 0.035, 0.002, rnd.uniform(.22, .42), 3, (rnd.uniform(-22, 22), i * 50, rnd.uniform(-22, 22)))
-    m.done()
+    for _ in range(35):   # a grass tuft was drawn here, see World.Grass for the meadow of today
+        rnd.random()
     m = Model("wheat")
     for i in range(12):
         x, z = rnd.uniform(-.45, .45), rnd.uniform(-.45, .45)
-        m.cone("wheat", (x, 0, z), 0.018, 0.012, 0.75, 4).cone("wheat", (x, 0.7, z), 0.05, 0.01, 0.22, 5)
+        for k in range(2):   # three stalks with their ears on every card
+            a = i * 1.3 + k * 1.5
+            m.card("wheat_wheat", Vector((x, 0, z)), Vector((math.sin(i * 2) * 0.06, 0.86 + (i % 4) * 0.05, math.cos(i * 2) * 0.06)), Vector((math.cos(a), 0, math.sin(a))) * 0.42, UP)
     m.done()
     m = Model("hill")
     m.ball("leaf", (0, 0, 0), (60, 22, 40), 2, 1.1).ball("leafLight", (22, 0, 6), (44, 15, 34), 2, 0.9)
     m.done()
+    for _ in range(12 * 36):
+        rnd.random()   # the pit once drew these, without them all trees would change
     m = Model("claypit")
-    for i in range(11):
-        a = i * math.tau / 11
-        m.ball("clay" if i % 2 else "daub", (2.1 * math.cos(a), 0.05, 2.1 * math.sin(a)), (1.3, 0.6 + (i % 3) * 0.15, 1.1), 1, 0.07)
-    m.cone("clay", (0, 0.02, 0), 2.1, 2.0, 0.05, 11)
-    m.ball("clay", (0.3, 0.15, 0.2), (1.5, 0.8, 1.3), 1, 0.08)
+    m.cone("clay", (0, 0.01, 0), 2.0, 1.9, 0.04, 12).cone("oakDark_daub", (0.1, 0.05, 0.1), 1.25, 1.2, 0.015, 9).cone("stoneDark_plain", (0.35, 0.065, 0.2), 0.55, 0.52, 0.01, 7)
+    for i in range(15):
+        a, big = i * math.tau / 15, (0.75, 1.15, 0.95, 1.25, 0.8)[i % 5]
+        m.ball("daub" if i % 3 == 1 else "clay", ((2.0 + 0.12 * (i % 2)) * math.cos(a), 0.02, (2.0 + 0.12 * (i % 2)) * math.sin(a)), (1.05 * big, 0.62 * big, 0.8 * big), 2, 0, (0, -math.degrees(a) + 90, 0))
+    m.ball("daub", (-0.95, 0.08, -0.5), (0.9, 0.5, 0.75), 2).ball("clay", (-0.55, 0.08, -0.95), (0.6, 0.36, 0.55), 2)
+    m.cone("oak", (-0.95, 0.1, -0.45), 0.03, 0.024, 1.15, 6, (14, 20, -16)).box("oakDark", (-0.95, 0.22, -0.45), (0.13, 0.26, 0.035), (14, 20, -16))
+    m.cone("thatchDark", (1.05, 0.05, -0.75), 0.2, 0.29, 0.28, 9).cone("thatch", (1.05, 0.31, -0.75), 0.3, 0.3, 0.035, 9).ball("clay", (1.05, 0.33, -0.75), (0.5, 0.26, 0.5), 1)
     m.done()
+
+
+VARIANTS = ("", "b", "c")   # World.cs picks one of them per tree
+
+# One rule per species. A branch of level n splits into smaller copies of itself: (place along the branch, angle to it in degrees, length ratio, radius ratio).
+# "sides", "bends" (pieces per branch) and "wild" (how crooked) go by level, "droop" pulls the direction down (below 0: up), "twist" turns the copies around the branch.
+OAK = dict(levels=4, length=2.95, trunk=1.18, radius=0.34, taper=0.72, sides=(7, 5, 4, 3, 3), bends=(3, 2, 2, 1, 1), wild=(5, 13, 16, 16, 16), twist=137, droop=(0, -0.12, -0.28, -0.22, -0.1),
+           copies=((1, 20, 0.74, 0.74), (0.97, 50, 0.62, 0.66), (0.84, 60, 0.58, 0.58)), bark=("oakDark",) * 5,
+           leaf=(1.05, 0.8, 1.05), colors=("leaf", "leaf", "leafLight"), height=5.5, clear=1.83)
+BIRCH = dict(levels=4, length=3.1, radius=0.17, taper=0.8, sides=(6, 5, 3, 3, 3), bends=(2, 2, 1, 1, 1), wild=(2, 4, 8, 10, 10), twist=180, droop=(0, 0, 0, 0.12, 0.4),
+             copies=((1, 6, 0.64, 0.8), (0.97, 36, 0.38, 0.5), (0.86, 42, 0.36, 0.45)), bark=("white_birch", "white_birch", "white_birch", "oakDark", "oakDark"),
+             leaf=(0.78, 1.0, 0.78), colors=("leafLight", "leafLight", "leaf"), height=5.7, clear=1.85)
+HAZEL = dict(levels=3, length=1.0, radius=0.035, taper=0.75, sides=(4, 3, 3, 3), bends=(2, 1, 1, 1), wild=(5, 8, 10, 10), twist=120, droop=(0, 0, 0, 0.1),
+             copies=((1, 14, 0.72, 0.8), (0.9, 38, 0.66, 0.7)), bark=("hide_wood",) * 4,
+             leaf=(0.56, 0.44, 0.56), colors=("leafLight", "leaf"), height=2.5, clear=0)
+
+
+def turned(d, angle, around):
+    """d tilted by an angle, the tilt direction turned around d; both in degrees."""
+    side = d.orthogonal().normalized()
+    side.rotate(Matrix.Rotation(math.radians(around), 3, d))
+    return (d * math.cos(math.radians(angle)) + side * math.sin(math.radians(angle))).normalized()
+
+
+class Fractal(Model):
+    """A model that grows by one rule used again on every branch. Its tips are where the foliage sits."""
+
+    def __init__(self, name, seed):
+        super().__init__(name)
+        self.rnd, self.tips = random.Random(seed), []
+
+    def tube(self, material, points, radii, sides):
+        """Tapering tube along points, open at the base, which always starts inside the parent."""
+        if material not in self.mats:
+            self.mats.append(material)
+        idx, rings = self.mats.index(material), []
+        for i, p in enumerate(points):
+            d = (points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]).normalized()
+            q = UP.rotation_difference(d)
+            rings.append([self.bm.verts.new(p + q @ Vector((math.cos(k * math.tau / sides), 0, math.sin(k * math.tau / sides))) * radii[i]) for k in range(sides)])
+        faces = [(a[k], b[k], b[(k + 1) % sides], a[(k + 1) % sides]) for a, b in zip(rings, rings[1:]) for k in range(sides)]
+        for i, f in enumerate(faces + [rings[-1]]):
+            face = self.bm.faces.new(f)
+            face.material_index = idx
+            k = min(i // sides, len(points) - 2)
+            self.grain([face], points[k + 1] - points[k])
+
+    def branch(self, s, pos, d, length, radius, level=0, turn=0.0):
+        r, n = self.rnd, s["bends"][level]
+        points, last = [pos], level == s["levels"]
+        for i in range(n):
+            d = turned(d, r.uniform(0.3, 1) * s["wild"][level], r.uniform(0, 360))
+            d = (d - UP * s["droop"][level]).normalized()
+            points.append(points[-1] + d * length / n * (s.get("trunk", 1) if level == 0 else 1))
+        end = radius * (0.35 if last else s["taper"])
+        if last and s.get("bough"):   # the last split is the needles themselves
+            self.needles("leafLight" if len(self.tips) % 5 == 0 else "leaf", pos.lerp(points[-1], 0.5), d, length * 0.62 + 0.07)
+            self.tips.append((points[-1], d))
+            return
+        self.tube(s["bark"][level], points, [radius + (end - radius) * i / n for i in range(n + 1)], s["sides"][level])
+        if last:
+            self.tips.append((points[-1], d))
+            return
+        for k, (at, angle, longer, thicker) in enumerate(s["copies"]):
+            x = at * n
+            i = min(int(x), n - 1)
+            start = points[i].lerp(points[i + 1], x - i) - d * radius * 0.35 * (at == 1)
+            self.branch(s, start, turned(d, angle * r.uniform(0.85, 1.15), turn + k * s["twist"] + r.uniform(-18, 18)),
+                        length * longer * r.uniform(0.88, 1.12), radius * thicker, level + 1, turn + 80)
+
+    def foliage(self, s):
+        """Leaf cards around every tip, and a small faceted core in every second one, so the crown stays full."""
+        r, middle = self.rnd, sum((p for p, _ in self.tips), Vector()) / len(self.tips)
+        floor = min(p.y for p, _ in self.tips) - 0.1   # nothing hangs into the player's view
+        for i, (p, d) in enumerate(self.tips):
+            k, color = r.uniform(0.85, 1.2), s["colors"][i % len(s["colors"])]
+            if i % 2:
+                self.ball(color, p, [x * k * 0.52 for x in s["leaf"]], 1, 0, (r.uniform(-20, 20), r.uniform(0, 360), r.uniform(-20, 20)))
+            for c in range(5):
+                out = turned(d, r.uniform(20, 100), c * 72 + r.uniform(-30, 30))
+                if out.y < 0.1:
+                    out = Vector((out.x, 0.1 - out.y, out.z)).normalized()
+                side = turned(out, 90, r.uniform(0, 360))
+                side.y *= 0.4
+                size = s["leaf"][0] * k * r.uniform(0.85, 1.05)
+                root = p - out * size * 0.15
+                root.y = max(root.y, floor + abs(side.y) * size / 2)
+                self.card((color if c else "leafLight") + "_broad", root, out * size, side * size, root + out * size - middle + UP * 0.4)
+
+    def needles(self, material, p, d, size):
+        """A flat bough: two cut-out twigs of needles, and in every second one a slim core of eight faces."""
+        side = d.cross(UP).normalized() if abs(d.y) < 0.95 else Vector((1, 0, 0))
+        up = side.cross(d) * self.rnd.uniform(0.35, 0.5)
+        a, b = d * 1.0, side * 0.45
+        for k, across in enumerate((side, (side * 0.5 + side.cross(d)).normalized())):
+            self.card(material + "_needle", p - d * size * 1.2, d * size * 2.7, across * size * 1.7, Vector((p.x, 0, p.z)).normalized() + UP * 0.9)
+        if len(self.tips) % 2:
+            return
+        ring = [self.bm.verts.new(p + v * size * self.rnd.uniform(0.85, 1.15)) for v in (a, b, -a, -b)]
+        ends = [self.bm.verts.new(p + v * size) for v in (up, -up)]
+        if material not in self.mats:
+            self.mats.append(material)
+        for e in ends:
+            for k in range(4):
+                self.bm.faces.new((ring[k], ring[(k + 1) % 4], e)).material_index = self.mats.index(material)
+
+    def fit(self, height, clear):
+        """Scales the tree to its height and checks that no branch hangs at eye height beside the trunk."""
+        k = height / max(v.co.y for v in self.bm.verts)
+        for v in self.bm.verts:
+            v.co *= k
+        low = min((v.co.y for v in self.bm.verts if v.co.xz.length > 0.5), default=height)
+        faces = sum(len(f.verts) - 2 for f in self.bm.faces)
+        assert low >= clear and faces <= 3000, (self.name, low, faces)
+        print(self.name, "triangles", faces, "tips", len(self.tips), "lowest branch", round(low, 2))
+        return self.done()
+
+
+def pine(name, seed):
+    """Whorls: the top of a pine is a smaller pine. Every limb of a whorl splits twice more."""
+    m = Fractal(name, seed)
+    r = m.rnd
+    limb = dict(levels=2, taper=0.7, sides=(4, 3, 3), bends=(2, 1, 1), wild=(4, 6, 8), twist=180, droop=(0.08, 0.04, 0.03),
+                copies=((0.95, 6, 0.72, 0.75), (0.55, 46, 0.72, 0.6), (0.53, 46, 0.72, 0.6)), bark=("oakDark",) * 3, bough=True)
+
+    def top(base, length, radius, turn, level):
+        tip = base + turned(UP, r.uniform(0, 2), r.uniform(0, 360)) * length
+        m.tube("oakDark", [base, tip], [radius, radius * 0.78], 6 if level < 2 else 4)
+        if level == 6:
+            m.cone("leaf", tip - UP * 0.45, 0.2, 0, 0.75, 5)
+            return
+        n = (0, 6, 5, 5, 5, 4)[level]
+        if level:
+            for i in range(n):
+                m.branch(limb, base, turned(UP, r.uniform(68, 78), turn + i * 360 / n + r.uniform(-9, 9)), (0, 1.0, 0.84, 0.68, 0.51, 0.34)[level] * r.uniform(0.9, 1.1), radius * 0.45)
+        top(tip - UP * radius * 0.3, length * (0.19 if level == 0 else 0.93 if level < 5 else 0.55), radius * 0.8, turn + 31, level + 1)
+
+    top(Vector((0, 0, 0)), 3.7, 0.2, r.uniform(0, 360), 0)
+    return m.fit(5.75, 1.85)
+
+
+def trees():
+    for i, v in enumerate(VARIANTS):
+        for name, s, stems in (("tree1", OAK, 1), ("tree2", BIRCH, 1), ("hazel", HAZEL, 7)):
+            m = Fractal(name + v, 100 * i + len(name) + stems + s["levels"] * (name[-1] == "1"))
+            for k in range(stems):   # hazel splits at the root already
+                d = UP if stems == 1 else turned(UP, m.rnd.uniform(10, 32), k * 360 / stems + m.rnd.uniform(-15, 15))
+                m.branch(s, d * Vector((1, 0, 1)) * 0.2, d, s["length"], s["radius"], 0, m.rnd.uniform(0, 360))
+            m.foliage(s)
+            if name == "tree2":   # dark marks on the white bark
+                for k in range(5):
+                    a = m.rnd.uniform(0, 6.28)
+                    m.box("black", (0.12 * math.cos(a), 0.4 + k * 0.38, 0.12 * math.sin(a)), (0.1, 0.045, 0.1), (0, -math.degrees(a), 0))
+            m.fit(s["height"], s["clear"])
+        pine("pine" + v, 40 + i)
 
 
 def places():
@@ -245,6 +418,14 @@ def places():
     m.cone("oakDark", (1.3, 0, 0.3), 0.32, 0.28, 0.5, 8).cone("cut", (1.3, 0.5, 0.3), 0.26, 0.26, 0.02, 8)
     for i in range(9):
         m.box("cut", (rnd.uniform(-1.3, 1.3), 0.02, rnd.uniform(-1.2, 1.2)), (0.16, 0.03, 0.06), (0, rnd.uniform(0, 180), 0))
+    m.box("black", (0.02, 0.885, -0.15), (0.03, 0.03, 1.9))   # the split, two wedges in it
+    for z in (-0.75, -0.3):
+        m.box("cut", (0.02, 0.95, z), (0.05, 0.16, 0.13), (0, 0, 6))
+    m.cone("oak", (1.3, 0.53, 0.3), 0.022, 0.03, 0.62, 6, (0, 30, -38)).ball("stone", (1.33, 0.55, 0.32), (0.07, 0.2, 0.26), 1, 0, (20, 30, -38))   # an axe left in the block
+    m.cone("oak", (-1.25, 0.05, 0.75), 0.035, 0.03, 0.4, 6, (90, 35, 0)).cone("oakDark", (-1.03, 0.09, 1.0), 0.1, 0.1, 0.24, 8, (90, 35, 0))   # mallet
+    for i in range(14):
+        a, r = i * 2.4, 0.25 + 0.05 * i
+        m.box("cut" if i % 3 else "oak", (1.25 + r * math.cos(a), 0.015 + 0.012 * (i % 3), 0.45 + r * math.sin(a)), (0.17 - 0.006 * i, 0.02, 0.05), (i * 7 % 20 - 10, i * 67, 0))
     m.done()
     m = Model("s_mix")
     m.cone("clay", (0, 0, 0), 1.45, 1.35, 0.1, 10).cone("daub", (0, 0.1, 0), 1.15, 1.1, 0.06, 10)
@@ -253,12 +434,61 @@ def places():
         m.ball("stone", (1.4 * math.cos(a), 0.1, 1.4 * math.sin(a)), (0.45, 0.32, 0.4), 1, 0.03)
     for i in range(10):
         m.box("thatch", (rnd.uniform(-.8, .8), 0.17, rnd.uniform(-.8, .8)), (0.3, 0.015, 0.02), (0, rnd.uniform(0, 180), 0))
+    for i in range(7):   # trodden by feet: wet hollows
+        a = i * 2.4
+        m.cone("clay_plain", (0.33 * math.sqrt(i) * math.cos(a), 0.155, 0.33 * math.sqrt(i) * math.sin(a)), 0.13, 0.11, 0.012, 7)
+    m.cone("daub", (1.75, 0, 1.0), 0.12, 0.23, 0.21, 8).cone("daub", (1.75, 0.21, 1.0), 0.23, 0.16, 0.16, 8).cone("clay", (1.75, 0.37, 1.0), 0.175, 0.185, 0.04, 8).cone("stoneDark_plain", (1.75, 0.405, 1.0), 0.14, 0.14, 0.01, 8)   # water
+    for i in range(3):   # straw in sheaves
+        m.cone("thatch", (-1.75 + 0.3 * (i % 2), 0, 0.75 + 0.3 * i), 0.15, 0.07, 0.42, 7, (0, i * 50, 7)).cone("wheat", (-1.75 + 0.3 * (i % 2) - 0.05, 0.4, 0.75 + 0.3 * i), 0.07, 0.17, 0.26, 7, (0, i * 50, 7)).cone("oakDark", (-1.75 + 0.3 * (i % 2) - 0.05, 0.37, 0.75 + 0.3 * i), 0.082, 0.082, 0.035, 7, (0, i * 50, 7))
+    m.cone("oak", (0.55, 0.12, -0.35), 0.03, 0.026, 1.35, 6, (28, 60, 0)).box("oak", (0.6, 0.2, -0.32), (0.2, 0.34, 0.035), (28, 60, 0))   # paddle
     m.done()
     m = Model("s_rack")
     for x in (-1.3, 1.3):
         m.cone("oakDark", (x, 0, -0.35), 0.06, 0.05, 2.0, 6, (10, 0, 0)).cone("oakDark", (x, 0, 0.35), 0.06, 0.05, 2.0, 6, (-10, 0, 0))
     for y in (0.75, 1.3, 1.85):
         m.cone("oak", (1.5, y, 0), 0.045, 0.045, 3.0, 6, (0, 0, 90))
+        for x in (-1.3, 1.3):   # tied, not nailed
+            m.box("thatch", (x, y, 0), (0.11, 0.05, 0.15), (0, 0, 38)).box("thatch", (x, y, 0), (0.11, 0.05, 0.15), (0, 0, -38))
+    for x in (-1.3, 1.3):
+        m.cone("thatch", (x, 1.88, 0), 0.075, 0.075, 0.1, 7)
+    for i in range(3):   # reed that waits its turn, tied in bundles, leaning on the end
+        m.cone("reed", (1.62 + 0.17 * i, 0, 0.35 - 0.3 * i), 0.1, 0.06, 1.3 - 0.1 * i, 7, (-8, 10 * i, 9)).cone("thatchDark", (1.55 + 0.17 * i, 0.5, 0.28 - 0.3 * i), 0.09, 0.088, 0.05, 7, (-8, 10 * i, 9))
+    for i in range(8):
+        m.box("reed" if i % 2 else "thatchDark", (-1.0 + 0.3 * i, 0.012, 0.35 * math.sin(i * 2.4)), (0.5, 0.014, 0.018), (0, i * 53, 0))
+    m.done()
+    # What makes a finished oven and well complete. The buildings themselves are made of parts, see Plans.cs.
+    m = Model("d_oven")   # the mouth is where the seventh of the ring is missing
+    m.ball("clay_daub", (0, 0.16, 0), (1.76, 2.0, 1.76), 2)
+    m.cone("clay_daub", (0, 1.1, 0), 0.36, 0.2, 0.36, 8).cone("black", (0, 1.455, 0), 0.14, 0.14, 0.012, 8)   # smoke hole
+    a = math.radians(5 * 360 / 7)
+    out, side, turn = Vector((math.cos(a), 0, math.sin(a))), Vector((-math.sin(a), 0, math.cos(a))), math.degrees(math.atan2(math.cos(a), math.sin(a)))
+    at = lambda o, s, y: tuple(out * o + side * s + Vector((0, y, 0)))
+    m.ball("black", at(0.83, 0, 0.1), (0.68, 0.98, 0.24), 2, 0, (0, turn, 0))   # soot and dark
+    for i in range(7):   # arch of stones
+        t = math.pi * i / 6
+        m.ball("stone" if i % 2 else "stoneDark", at(0.93 - 0.1 * math.sin(t), 0.41 * math.cos(t), 0.1 + 0.55 * math.sin(t)), (0.24, 0.21, 0.26), 1, 0, (0, turn, i * 30))
+    m.box("stone", at(1.02, 0, 0.04), (0.8, 0.09, 0.36), (0, turn, 0))   # hearth stone with embers
+    for i in range(6):
+        m.ball("ember" if i % 2 else "flame", at(0.95 + 0.05 * (i % 3), -0.23 + 0.092 * i, 0.105), (0.1, 0.07, 0.09), 1)
+    for i in range(3):
+        m.cone("oakDark", at(0.93, -0.16 + 0.16 * i, 0.12), 0.035, 0.03, 0.34, 6, (72, turn + 24 * (i - 1), 0))
+    for i in range(6):   # firewood
+        m.cone("oak", at(0.72 + 0.17 * (i % 3) + 0.08 * (i // 3), 0.8, 0.075 + 0.14 * (i // 3)), 0.075, 0.07, 0.5, 6, (90, turn + 90, 0))
+    m.cone("oak", at(1.12, -0.62, 0), 0.024, 0.024, 1.25, 6, (-24, turn, 0)).box("cut", at(0.61, -0.62, 1.17), (0.26, 0.3, 0.03), (-24, turn, 0))   # peel for the bread
+    m.done()
+    m = Model("d_well")
+    m.cone("stoneDark_plain", (0, 0.42, 0), 0.8, 0.8, 0.02, 8)   # dark water
+    m.cone("thatch", (-0.16, 2.4, 0), 0.128, 0.128, 0.32, 9, (0, 0, -90))   # rope around the beam
+    m.cone("thatch", (0.1, 1.66, 0), 0.02, 0.02, 0.78, 6)
+    def bucket(x, y, z, turn):
+        m.cone("oak", (x, y, z), 0.15, 0.19, 0.3, 9, (0, turn, 0)).cone("cut", (x, y + 0.298, z), 0.165, 0.165, 0.008, 9, (0, turn, 0)).cone("stoneDark_plain", (x, y + 0.302, z), 0.15, 0.15, 0.008, 9)
+        for h, r in ((0.05, 0.163), (0.21, 0.186)):
+            m.cone("thatchDark", (x, y + h, z), r, r + 0.004, 0.035, 9, (0, turn, 0))
+    bucket(0.1, 1.27, 0, 0)
+    for s in (-1, 1):
+        m.cone("thatch", (0.1 + s * 0.18, 1.55, 0), 0.014, 0.014, 0.21, 5, (0, 0, s * 58))
+    bucket(0.45, 0, 1.22, 20)
+    m.box("oakDark", (-0.35, 0.05, 1.3), (0.8, 0.1, 0.3), (0, 6, 0))   # step
     m.done()
     m = Model("fire")
     for i in range(9):
@@ -272,7 +502,7 @@ def places():
     m.cone("flame", (0, 0, 0), 0.26, 0.0, 0.85, 6, (0, 0, 0), 0.02).cone("ember", (0.05, 0, 0.05), 0.15, 0.0, 0.55, 5)
     m.done()
     m = Model("pot")
-    m.cone("daub", (0, 0, 0), 0.14, 0.27, 0.25, 8).cone("daub", (0, 0.25, 0), 0.27, 0.17, 0.2, 8).cone("clay", (0, 0.45, 0), 0.19, 0.2, 0.05, 8)
+    m.cone("daub", (0, 0, 0), 0.14, 0.27, 0.25, 8).cone("daub", (0, 0.25, 0), 0.27, 0.17, 0.2, 8).cone("clay", (0, 0.45, 0), 0.19, 0.2, 0.05, 8).cone("black", (0, 0.497, 0), 0.155, 0.155, 0.006, 8)
     m.done()
     m = Model("seat")
     m.cone("oakDark", (0.8, 0.2, 0), 0.2, 0.18, 1.6, 7, (0, 0, 90)).cone("cut", (-0.8, 0.2, 0), 0.15, 0.15, 0.01, 7, (0, 0, 90))
@@ -280,42 +510,108 @@ def places():
 
 
 def creatures():
-    m = Model("v_body")   # origin at the feet, limbs are separate so the game can swing them
-    m.cone("hide", (0, 0.68, 0), 0.26, 0.17, 0.68, 7).cone("oakDark", (0, 0.92, 0), 0.235, 0.225, 0.07, 7)
-    m.ball("skin", (0, 1.54, 0.01), (0.3, 0.34, 0.3), 1)
-    m.ball("hair", (0, 1.62, -0.04), (0.35, 0.3, 0.33), 1, 0.01)
-    m.box("skin", (0, 1.52, 0.16), (0.05, 0.07, 0.06)).box("black", (-0.065, 1.57, 0.145), (0.035, 0.045, 0.02)).box("black", (0.065, 1.57, 0.145), (0.035, 0.045, 0.02))
+    # Villagers: one of three bodies, a head with hair, and swinging limbs. The game dyes "hide", "linen", "skin" and "hair", see Villager.Dress.
+    def body(name, cloth, hem, wide):   # origin at the feet
+        m = Model(name)
+        m.cone(cloth, (0, hem, 0), wide, 0.19, 0.95 - hem, 8).cone(cloth, (0, 0.95, 0), 0.19, 0.205, 0.35, 8).cone(cloth, (0, 1.3, 0), 0.205, 0.075, 0.08, 8)
+        return m.cone("oakDark_hide", (0, 0.92, 0), 0.206, 0.203, 0.06, 8)
+    body("v_body", "hide", 0.62, 0.265).done()
+    body("v_dress", "hide", 0.34, 0.33).cone("linen", (0, 0.33, 0), 0.338, 0.326, 0.05, 8).done()
+    m = Model("v_lap")   # the dress of somebody who sits: over the thighs and down in front of the shins
+    m.cone("hide", (0, 0.6, -0.01), 0.225, 0.19, 0.35, 8).cone("hide", (0, 0.95, 0), 0.19, 0.205, 0.35, 8).cone("hide", (0, 1.3, 0), 0.205, 0.075, 0.08, 8).cone("oakDark_hide", (0, 0.92, 0), 0.206, 0.203, 0.06, 8)
+    m.box("hide", (0, 0.7, 0.19), (0.38, 0.19, 0.4), (4, 0, 0)).box("hide", (0, 0.575, 0.375), (0.39, 0.32, 0.075), (-4, 0, 0)).box("linen", (0, 0.41, 0.385), (0.4, 0.05, 0.085), (-4, 0, 0))
     m.done()
+    m = body("v_vest", "linen", 0.76, 0.225)
+    m.cone("hide", (0, 0.98, 0), 0.203, 0.216, 0.325, 8).cone("hide", (0, 1.305, 0), 0.216, 0.085, 0.082, 8).done()
+    m = Model("v_cloak")
+    m.cone("white_fur", (0, 1.27, -0.015), 0.25, 0.12, 0.1, 8).box("oak_fur", (0, 0.99, -0.25), (0.28, 0.62, 0.025), (8, 0, 0))
+    for x in (-1, 1):
+        m.box("oak_fur", (x * 0.19, 1.0, -0.19), (0.2, 0.6, 0.025), (8, x * -40, 0))
+    m.done()
+    m = Model("v_head")   # origin at the neck
+    m.cone("skin", (0, -0.03, 0), 0.066, 0.06, 0.08, 7).ball("skin", (0, 0.18, 0.01), (0.28, 0.34, 0.29), 2)
+    m.cone("skin", (0, 0.145, 0.148), 0.027, 0.009, 0.075, 4, (-10, 45, 0)).box("clay_plain", (0, 0.105, 0.139), (0.055, 0.011, 0.012))
+    for x in (-1, 1):
+        m.box("black", (x * 0.053, 0.2, 0.134), (0.026, 0.036, 0.014), (0, x * 22, 0)).box("skin", (x * 0.148, 0.18, 0), (0.024, 0.055, 0.04))
+    m.done()
+
+    def hair(name, cap=True):
+        m = Model(name)
+        if cap:
+            m.ball("hair", (0, 0.235, -0.025), (0.32, 0.3, 0.315), 2)
+        for x in (-1, 1):
+            m.box("hair", (x * 0.053, 0.234, 0.131), (0.046, 0.011, 0.014), (0, x * 22, 0))
+        return m
+    hair("h_short").done()
+    hair("h_long").ball("hair", (0, 0.08, -0.085), (0.3, 0.42, 0.18), 2).done()
+    hair("h_bun").ball("hair", (0, 0.36, -0.12), (0.15, 0.13, 0.15), 1).done()
+    m = hair("h_braids")
+    for x in (-1, 1):
+        m.cone("hair", (x * 0.135, -0.18, 0.06), 0.02, 0.036, 0.34, 6, (-6, 0, x * 3)).box("wheat_linen", (x * 0.135, -0.16, 0.06), (0.045, 0.02, 0.045))
+    m.done()
+    hair("h_bald", False).ball("hair", (0, 0.16, -0.04), (0.325, 0.2, 0.28), 2).done()
+    m = Model("b_short")
+    m.ball("hair", (0, 0.065, 0.062), (0.24, 0.135, 0.18), 2).box("hair", (0, 0.123, 0.146), (0.085, 0.016, 0.016))
+    m.done()
+    m = Model("b_long")
+    m.ball("hair", (0, 0.065, 0.062), (0.24, 0.135, 0.18), 2).box("hair", (0, 0.123, 0.146), (0.085, 0.016, 0.016)).cone("hair", (0, 0.05, 0.085), 0.085, 0.015, 0.23, 6, (170, 0, 0))
+    m.done()
+    m = Model("v_band")
+    m.cone("wheat_linen", (0, 0.262, -0.02), 0.167, 0.163, 0.03, 12)
+    m.done()
+    # Limbs hang from hip and shoulder; shin and forearm hang from knee and elbow, 0.33 and 0.29 further down.
     m = Model("v_leg")
-    m.cone("linen", (0, -0.62, 0), 0.07, 0.09, 0.64, 6).box("oakDark", (0, -0.66, 0.05), (0.13, 0.11, 0.26))
+    m.cone("linen", (0, -0.33, 0), 0.074, 0.095, 0.37, 7).ball("linen", (0, -0.33, 0), (0.136, 0.136, 0.136), 1)
+    m.done()
+    m = Model("v_shin")
+    m.cone("linen", (0, -0.27, 0), 0.058, 0.072, 0.27, 7).cone("oakDark_hide", (0, -0.34, 0), 0.066, 0.07, 0.14, 7).box("oakDark_hide", (0, -0.335, 0.045), (0.115, 0.07, 0.24))
     m.done()
     m = Model("v_arm")
-    m.cone("linen", (0, -0.28, 0), 0.065, 0.075, 0.3, 6).cone("skin", (0, -0.52, 0), 0.045, 0.055, 0.26, 6).ball("skin", (0, -0.55, 0), (0.12, 0.12, 0.12), 1)
+    m.ball("hide", (0, -0.055, 0), (0.168, 0.24, 0.18), 2).cone("linen", (0, -0.29, 0), 0.054, 0.077, 0.25, 8).ball("linen", (0, -0.29, 0), (0.098, 0.098, 0.098), 1)
     m.done()
+    m = Model("v_fore")
+    m.cone("linen", (0, -0.075, 0), 0.05, 0.053, 0.075, 8).cone("skin", (0, -0.235, 0), 0.03, 0.043, 0.19, 7)
+    m.box("skin", (0, -0.275, 0.005), (0.044, 0.1, 0.074)).box("skin", (0, -0.255, 0.05), (0.024, 0.055, 0.026), (20, 0, 0))
+    m.done()
+    # Goat: body with the origin at the feet, neck and head from the withers, legs from the hip. The game dyes "white".
     m = Model("goat")
-    m.ball("white", (0, 0.62, 0), (0.42, 0.45, 0.85), 1, 0.02).ball("white", (0, 0.92, 0.5), (0.22, 0.26, 0.36), 1)
+    m.ball("white_fur", (0, 0.66, -0.05), (0.38, 0.42, 0.86), 2).ball("white_fur", (0, 0.68, 0.24), (0.33, 0.44, 0.4), 2)
+    m.cone("white_fur", (0, 0.76, -0.42), 0.05, 0.012, 0.17, 5, (-48, 0, 0))
+    m.done()
+    m = Model("g_head")
+    m.cone("white_fur", (0, -0.08, -0.04), 0.135, 0.08, 0.36, 7, (42, 0, 0)).ball("white_fur", (0, 0.23, 0.26), (0.17, 0.2, 0.25), 2)
+    m.cone("white_fur", (0, 0.225, 0.3), 0.08, 0.05, 0.19, 7, (108, 0, 0)).box("black", (0, 0.178, 0.487), (0.06, 0.035, 0.02), (18, 0, 0))
+    m.cone("white_fur", (0, 0.13, 0.36), 0.035, 0.004, 0.15, 5, (175, 0, 0))
     for x in (-1, 1):
-        for z in (-0.27, 0.27):
-            m.cone("oakDark", (x * 0.13, 0, z), 0.035, 0.05, 0.5, 5)
-        m.cone("stoneDark", (x * 0.06, 1.02, 0.44), 0.035, 0.005, 0.26, 5, (-35, 0, 0))
-    m.cone("white", (0, 0.76, 0.6), 0.05, 0.005, 0.16, 5, (180, 0, 0))
+        m.box("white_fur", (x * 0.13, 0.26, 0.2), (0.13, 0.022, 0.06), (0, x * 20, x * -18)).box("black", (x * 0.077, 0.25, 0.32), (0.016, 0.03, 0.03))
+        m.cone("stoneDark", (x * 0.045, 0.3, 0.23), 0.03, 0.022, 0.15, 5, (-28, 0, x * -8)).cone("stoneDark", (x * 0.066, 0.43, 0.16), 0.023, 0.004, 0.17, 5, (-68, 0, x * -10))
+    m.done()
+    m = Model("g_leg")
+    m.cone("white_fur", (0, -0.24, 0), 0.036, 0.075, 0.3, 6).cone("white_fur", (0, -0.46, 0), 0.027, 0.034, 0.23, 6).cone("black", (0, -0.5, 0.005), 0.04, 0.03, 0.05, 6)
     m.done()
 
 
 def tools():
     m = Model("axe")   # grip at the origin, head at the top, blade towards +z
-    m.cone("oak", (0, -0.12, 0), 0.028, 0.034, 0.68, 6)
-    m.box("stone", (0, 0.47, 0.06), (0.05, 0.1, 0.24)).box("stoneDark", (0, 0.47, 0.2), (0.025, 0.14, 0.06))
-    m.box("thatch", (0, 0.47, 0), (0.085, 0.12, 0.085))
+    m.cone("oak", (0, -0.13, -0.012), 0.036, 0.029, 0.33, 7, (3, 0, 0)).cone("oak", (0, 0.195, 0.004), 0.029, 0.035, 0.37, 7, (-1, 0, 0))
+    m.ball("stone", (0, 0.47, 0.06), (0.075, 0.13, 0.3), 1).ball("linen_plain", (0, 0.47, 0.18), (0.036, 0.175, 0.15), 1)   # knapped flint, thin and wide at the edge
+    for y in (0.4, 0.437, 0.503, 0.54):
+        m.cone("thatch", (0, y - 0.013, 0), 0.047, 0.047, 0.026, 7)
+    for t in (-26, 26):
+        m.box("thatch", (0, 0.47, 0.004), (0.09, 0.024, 0.098), (t, 0, 0))
     m.done()
-    m = Model("hand")
-    m.box("skin", (0, 0, 0), (0.09, 0.07, 0.12)).box("skin", (0.055, 0.01, 0.0), (0.03, 0.04, 0.07)).cone("linen", (0, 0, -0.04), 0.05, 0.075, 0.4, 6, (-90, 0, 0))
+    m = Model("hand")   # right hand around the grip: knuckles in front, fingertips and thumb on the left, forearm towards the eye
+    m.box("skin", (0.036, 0.0, -0.028), (0.05, 0.115, 0.085))
+    for i in range(4):
+        y, w = -0.044 + 0.0295 * i, 1 - 0.08 * abs(i - 2)
+        m.box("skin", (0.044, y, 0.022), (0.03, 0.027, 0.05 * w), (0, -12, 0)).box("skin", (0.012, y, 0.047), (0.07 * w, 0.026, 0.028)).box("skin", (-0.036, y, 0.024), (0.024, 0.025, 0.05 * w), (0, -14, 0))
+    m.box("skin", (0.004, 0.052, -0.044), (0.064, 0.03, 0.032), (0, 0, 12)).box("skin", (-0.036, 0.054, -0.018), (0.026, 0.028, 0.062), (0, 10, 0))
+    m.cone("skin", (0.034, -0.004, -0.05), 0.042, 0.036, 0.13, 7, (-90, 0, 0)).cone("linen", (0.034, -0.004, -0.135), 0.056, 0.082, 0.42, 8, (-90, 0, 0)).cone("hide", (0.034, -0.004, -0.13), 0.06, 0.061, 0.035, 8, (-90, 0, 0))
     m.done()
-
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for f in (post, plank, palisade, thatch, wattle, daub, goods, nature, places, creatures, tools):
+    for f in (post, plank, palisade, thatch, wattle, daub, goods, nature, trees, places, creatures, tools):
         f()
     os.makedirs(OUT, exist_ok=True)
     faces = 0
@@ -327,8 +623,11 @@ def main():
         keep = ob.data.copy()
         ob.data.transform(Matrix.Diagonal((-1, 1, 1, 1)))
         ob.data.flip_normals()
+        if ob["cards"]:
+            lit = [Vector((-n.vector.x, n.vector.y, n.vector.z)) for n in ob.data.attributes["lit"].data]
+            ob.data.normals_split_custom_set([lit[v] if lit[v].length > 0.5 else p.normal for p in ob.data.polygons for v in p.vertices])
         bpy.ops.wm.obj_export(filepath=os.path.join(OUT, ob.name + ".obj"), export_selected_objects=True, forward_axis="Y", up_axis="Z",
-                              export_uv=False, export_materials=True, export_triangulated_mesh=True)
+                              export_uv=True, export_materials=True, export_triangulated_mesh=True)
         ob.data = keep
     print("models", len(bpy.context.scene.objects), "faces", faces)
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []

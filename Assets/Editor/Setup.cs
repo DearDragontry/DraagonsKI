@@ -36,14 +36,43 @@ namespace Villages
                 urp = UniversalRenderPipelineAsset.Create(data);
                 AssetDatabase.CreateAsset(urp, pipe);
             }
-            urp.shadowDistance = 85; urp.shadowCascadeCount = 4; urp.shadowDepthBias = urp.shadowNormalBias = 0.4f; urp.msaaSampleCount = 4; urp.supportsHDR = true;
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/Settings/Renderer.asset");
+            if (!renderer.rendererFeatures.Exists(f => f is ScreenSpaceAmbientOcclusion))
+            {
+                var ao = ScriptableObject.CreateInstance<ScreenSpaceAmbientOcclusion>(); ao.name = "ScreenSpaceAmbientOcclusion";   // its settings are in World
+                AssetDatabase.AddObjectToAsset(ao, renderer);
+                renderer.rendererFeatures.Add(ao);
+                EditorUtility.SetDirty(renderer);
+                AssetDatabase.SaveAssets();
+            }
+            if (!renderer.rendererFeatures.Exists(f => f is Haze))
+            {
+                var haze = ScriptableObject.CreateInstance<Haze>(); haze.name = "Haze"; haze.shader = Shader.Find("Hidden/Villages/Haze");
+                AssetDatabase.AddObjectToAsset(haze, renderer);
+                renderer.rendererFeatures.Add(haze);
+                EditorUtility.SetDirty(renderer);
+                AssetDatabase.SaveAssets();
+            }
+            urp.shadowDistance = 85; urp.shadowCascadeCount = 4; urp.shadowDepthBias = 0.4f; urp.shadowNormalBias = 0;   // a normal bias shrinks the parts and lets light through the joints
+            var shadows = new SerializedObject(urp);
+            foreach (var name in new[] { "m_AdditionalLightShadowsSupported", "m_SoftShadowsSupported" }) shadows.FindProperty(name).boolValue = true;   // for the campfire
+            shadows.ApplyModifiedPropertiesWithoutUndo();
+             urp.msaaSampleCount = 4; urp.supportsHDR = true;
             EditorUtility.SetDirty(urp);
             GraphicsSettings.defaultRenderPipeline = urp;
             for (int i = 0; i < QualitySettings.names.Length; i++) { QualitySettings.SetQualityLevel(i, false); QualitySettings.renderPipeline = urp; }
 
-            var lit = Shader.Find("Universal Render Pipeline/Lit");
-            if (!File.Exists(Res + "Lit.mat")) AssetDatabase.CreateAsset(new Material(lit) { enableInstancing = true }, Res + "Lit.mat");
-            if (!File.Exists(Res + "Glow.mat")) { var m = new Material(lit); m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission; AssetDatabase.CreateAsset(m, Res + "Glow.mat"); }
+            if (!File.Exists(Res + "Lit.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Village")) { enableInstancing = true }, Res + "Lit.mat");
+            if (!File.Exists(Res + "Leaf.mat"))
+            {
+                var m = new Material(Shader.Find("Villages/Village")) { enableInstancing = true, renderQueue = (int)RenderQueue.AlphaTest };
+                m.SetFloat("_Smoothness", 0.05f); m.SetFloat("_AlphaClip", 1); m.EnableKeyword("_ALPHATEST_ON"); m.SetFloat("_Cull", 0); m.SetFloat("_AlphaToMask", 1); m.SetOverrideTag("RenderType", "TransparentCutout");
+                AssetDatabase.CreateAsset(m, Res + "Leaf.mat");
+            }
+            if (!File.Exists(Res + "Water.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Water")), Res + "Water.mat");
+            if (!File.Exists(Res + "Sky.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Sky")), Res + "Sky.mat");
+            if (!File.Exists(Res + "Particle.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Particle")), Res + "Particle.mat");
+            if (!File.Exists(Res + "Glow.mat")) { var m = new Material(Shader.Find("Villages/Particle")) { renderQueue = (int)RenderQueue.Geometry }; m.SetFloat("_Glow", 3f); m.SetFloat("_ZWrite", 1); m.SetFloat("_Flame", 1.3f); AssetDatabase.CreateAsset(m, Res + "Glow.mat"); }   // flames and embers
             if (!File.Exists(Res + "Ghost.mat"))
             {
                 var m = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { renderQueue = 3000 };
