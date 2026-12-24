@@ -1,1 +1,18 @@
 @import url("unity-theme://default");
+
+/* windows drop into place */
+.house { transition-property: translate; transition-duration: 0.28s; transition-timing-function: ease-out-back; }
+.house--away { translate: 0 -46px; }
+
+/* the planks of the main lists */
+.entry { transition-property: translate; transition-duration: 0.12s; }
+.entry:hover { translate: 8px 0; }
+
+/* sliders are drawn as stakes, only the area to click stays */
+.stakes .unity-base-slider__tracker, .stakes .unity-base-slider__dragger, .stakes .unity-base-slider__dragger-border { opacity: 0; }
+
+.unity-scroller--vertical { width: 12px; min-width: 12px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.unity-scroller--vertical > .unity-scroller__low-button, .unity-scroller--vertical > .unity-scroller__high-button { display: none; }
+.unity-scroller--vertical > .unity-scroller__slider { margin-top: 0; margin-bottom: 0; }
+.unity-scroller--vertical .unity-base-slider__tracker { background-color: rgba(0, 0, 0, 0.35); border-width: 0; }
+.unity-scroller--vertical .unity-base-slider__dragger { background-color: #B08C40; border-width: 0; border-radius: 3px; width: 12px; left: 0; }

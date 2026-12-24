@@ -1,0 +1,23 @@
+ok      Spielstand geladen: Datei 430 Teile, Dorf 430
+ok      gespeichert nach 25 weiteren Teilen: 455
+ok      zurück am Titel und neu geladen: 455
+Spiel 0: Speicher 518 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 29, Netze 379, Materialien 159, Kameras 2
+ok      26 Bewohner sehen nach dem Laden gleich aus
+Spiel 1: Speicher 518 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 29, Netze 379, Materialien 159, Kameras 2
+Spiel 2: Speicher 518 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 29, Netze 379, Materialien 159, Kameras 2
+Spiel 3: Speicher 513 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 29, Netze 379, Materialien 159, Kameras 2
+Spiel 4: Speicher 513 MB, C# 10 MB, Grafik 0 MB, Bildspeicher 29, Netze 379, Materialien 159, Kameras 2
+Spiel 5: Speicher 513 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 29, Netze 379, Materialien 159, Kameras 2
+ok      nach sechsmal Titel und Spiel: 455
+ok      neues Dorf auf Platz 2: 0 Teile
+neues Dorf nach einer Minute: Speicher 457 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 29, Netze 379, Materialien 159, Kameras 2
+ok      zurück auf Platz 1: 455
+Qualität gewechselt, Runde 0: Speicher 541 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 31, Netze 379, Materialien 159, Kameras 2
+Qualität gewechselt, Runde 1: Speicher 528 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 31, Netze 379, Materialien 159, Kameras 2
+Qualität gewechselt, Runde 2: Speicher 528 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 31, Netze 379, Materialien 159, Kameras 2
+Qualität gewechselt, Runde 3: Speicher 528 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 31, Netze 379, Materialien 159, Kameras 2
+Qualität gewechselt, Runde 4: Speicher 528 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 31, Netze 379, Materialien 159, Kameras 2
+Qualität gewechselt, Runde 5: Speicher 543 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 31, Netze 379, Materialien 159, Kameras 2
+Dauerlauf, Minute 0, 455 Teile: Speicher 543 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 31, Netze 379, Materialien 159, Kameras 2
+Dauerlauf am Ende, 485 Teile: Speicher 530 MB, C# 8 MB, Grafik 0 MB, Bildspeicher 31, Netze 387, Materialien 181, Kameras 2
+Fehler 0

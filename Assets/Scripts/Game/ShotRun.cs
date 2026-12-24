@@ -3,12 +3,13 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Villages
 {
     /// <summary>
     /// Unattended check: start the game with -shots [folder]. It builds the village by the real rules, lets the
-    /// villagers work, takes pictures, writes bericht.txt and quits. "-schnell" leaves out menus and working villagers, -nur "name,x,y,z,yaw,pitch,time;..." takes only these pictures of the finished village. It never touches the player's save.
+    /// villagers work, takes pictures, writes bericht.txt and quits. "-menues" takes only the menus, with a half and a finished village, "-schnell" leaves out menus and working villagers, -nur "name,x,y,z,yaw,pitch,time;..." takes only these pictures of the finished village. It never touches the player's save.
     /// </summary>
     public class ShotRun : MonoBehaviour
     {
@@ -43,6 +44,32 @@ namespace Villages
                 g.hud.Show(Page.Pause); yield return Snap("24_pause");
             }
             g.hud.Close();
+            if (Array.IndexOf(args, "-menues") >= 0)
+            {
+                yield return Shot("m0_anfang", new Vector3(0, 0.1f, 3.2f), 180, 5, 0.4f);
+                g.hud.ToggleVillage(); yield return Snap("m1_dorffenster_leer"); g.hud.Close();
+                Finish(0); Finish(1); v.Buy(0); v.Buy(1); v.Buy(1); v.Assign(0, 2); v.Assign(2, 1); g.SyncVillagers();
+                for (int i = 0; i < 90; i++) { var s = v.sites.First(x => v.Active(x) && !x.Complete); v.Place(s, Enumerable.Range(0, s.done.Length).First(s.IsOpen)); }
+                v.carry[(int)Item.Log] = 2; v.carry[(int)Item.Reed] = 3;
+                yield return Shot("m2_anzeige", new Vector3(3, 0.1f, -5), 330, 0, 0.4f);
+                g.hud.Toast("Last abgelegt"); g.player.prompt = "Baum fällen (halten)"; g.player.enabled = false; yield return Snap("m3_meldungen"); g.player.enabled = true;
+                g.hud.ToggleVillage(); yield return Snap("m4_dorffenster"); g.hud.Close();
+                g.hud.Show(Page.Pause); yield return Snap("m5_pause"); g.hud.Close();
+                Finish(2); Finish(3);
+                g.hud.ToggleVillage(); yield return Snap("m6_dorffenster_fertig"); g.hud.Close();
+                foreach (int size in new[] { 0, 3 })
+                {
+                    Options.I.uiScale = size;
+                    g.hud.Show(Page.Settings, 2); g.hud.Scale(); yield return Snap("m7_steuerung_" + size); g.hud.Show(Page.Saves); yield return Snap("m7_spielstaende_" + size); g.hud.Close();
+                    g.hud.ToggleVillage(); yield return Snap("m7_dorffenster_" + size); g.hud.Close(); g.hud.Show(Page.Pause); yield return Snap("m7_pause_" + size); g.hud.Close();
+                }
+                Options.I.uiScale = 1; g.hud.Scale();
+                yield return Clicks();
+                g.hud.Show(Page.Title); yield return new WaitForSeconds(1); yield return Snap("m8_titel_dorf");
+                Options.I.uiScale = 3; g.hud.Scale(); yield return Snap("m8_titel_3");
+                File.WriteAllText(Path.Combine(dir, "bericht.txt"), report + "Fehler " + errors);
+                Application.Quit(errors == 0 ? 0 : 1); yield break;
+            }
             int only = Array.IndexOf(args, "-nur") + 1;
             if (only > 0)
             {
@@ -361,6 +388,41 @@ namespace Villages
         }
 
         static void Bare(bool on) { Game.I.hud.ShowPlay(!on); Game.I.player.ShowHands(!on); }
+
+        /// <summary>Works the menus with a made-up mouse: does every kind of control answer where it is drawn?</summary>
+        IEnumerator Clicks()
+        {
+            var g = Game.I; var v = g.V; var root = g.hud.GetComponent<UIDocument>().rootVisualElement;
+            void Check(bool good, string what) { if (!good) errors++; report.AppendLine((good ? "ok      " : "FEHLER  ") + what); }
+            Vector2 Of(string text, int nth = 0) => root.Query<Plank>().Where(p => p.label.text == text && p.worldBound.width > 0).ToList()[nth].worldBound.center;
+            void Mouse(EventType type, Vector2 at)
+            {
+                var e = new Event { type = type, mousePosition = at, button = 0, clickCount = 1 };
+                using EventBase sent = type == EventType.MouseDown ? PointerDownEvent.GetPooled(e) : type == EventType.MouseUp ? PointerUpEvent.GetPooled(e) : (EventBase)PointerMoveEvent.GetPooled(e);
+                root.panel.visualTree.SendEvent(sent);
+            }
+            IEnumerator Click(Vector2 at) { Mouse(EventType.MouseMove, at); yield return null; Mouse(EventType.MouseDown, at); yield return null; Mouse(EventType.MouseUp, at); yield return new WaitForSecondsRealtime(0.5f); }
+
+            g.hud.Show(Page.Pause); yield return new WaitForSecondsRealtime(0.5f);
+            Mouse(EventType.MouseMove, Of("Speichern")); yield return Snap("n0_maus_auf_knopf");
+            yield return Click(Of("Einstellungen")); yield return Click(Of("Ton"));
+            var slider = root.Query<Slider>().Where(s => s.ClassListContains("stakes")).First();
+            Check(slider != null, "Einstellungen und Reiter Ton geöffnet");
+            if (slider != null)
+            {
+                float before = Options.I.master; var box = slider.worldBound;
+                yield return Click(new Vector2(box.x + box.width * 0.25f, box.center.y));
+                Check(Mathf.Abs(Options.I.master - 0.25f) < 0.06f, "Regler auf ein Viertel geklickt: " + Options.I.master.ToString("0.00")); yield return Snap("n1_regler");
+                Options.I.master = before; Options.Apply();
+            }
+            yield return Click(Of("Grafik")); int quality = Options.I.quality; yield return Click(Of("Mittel"));
+            Check(Options.I.quality == 1, "Qualität Mittel gewählt"); Options.I.quality = quality; Options.Apply();
+            yield return Click(Of("Zurück")); yield return Click(Of("Weiterspielen")); Check(!g.hud.Open, "zurück ins Spiel");
+            g.hud.ToggleVillage(); yield return new WaitForSecondsRealtime(0.5f);
+            int job = v.jobs[1], level = v.upgrades[2]; yield return Click(Of("+", 1)); Check(v.jobs[1] == job + 1, "Aufgabe vergeben");
+            yield return Click(Of(v.Price(2).ToString())); Check(v.upgrades[2] == level + 1, "Fellschuhe gekauft");
+            yield return Click(Of("Schließen")); Check(!g.hud.Open, "Dorffenster geschlossen");
+        }
 
         /// <summary>A free evening by the fire: do people keep apart, out of fire and logs, and do some sit down?</summary>
         IEnumerator Evening()
