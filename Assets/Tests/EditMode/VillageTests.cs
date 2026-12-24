@@ -260,6 +260,26 @@ namespace Villages.Tests
             }
         }
 
+        [Test] public void RoutesAvoidFireAndSeats()
+        {
+            var all = new List<Plan>(Plans.FirePlace); all.AddRange(Plans.All().FindAll(p => p.half.x > 0));
+            var ends = new List<Vector3>();
+            for (int i = 0; i < 12; i++) ends.Add(Quaternion.Euler(0, i * 30 + 7, 0) * Vector3.forward * (i % 2 == 0 ? 4.6f : 15.5f));
+            foreach (var log in Plans.FirePlace) if (log.id == "seat") ends.Add(log.pos * 0.76f);   // in front of a log
+            ends.RemoveAll(p => all.Exists(o => o.Covers(p)));
+            Assert.Greater(ends.Count, 10);
+            foreach (var a in ends)
+                foreach (var b in ends)
+                {
+                    var prev = a;
+                    foreach (var q in Route.Find(a, b, all, false))
+                    {
+                        for (float t = 0; t <= 1; t += 0.02f) foreach (var o in all) Assert.IsFalse(o.Covers(Vector3.Lerp(prev, q, t) * 0.9999f), o.id + " " + a + " " + b);
+                        prev = q;
+                    }
+                }
+        }
+
         [Test] public void PalisadeRouteUsesGate()
         {
             var path = Route.Find(new Vector3(-38, 0, 20), Vector3.zero, new List<Plan>(), true);

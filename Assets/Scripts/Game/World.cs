@@ -44,11 +44,7 @@ namespace Villages
             for (int i = 0; i < flames.Length; i++) flames[i] = Art.Make("flame", fire.transform, i == 0 ? new Vector3(0, 0.08f, 0) : Quaternion.Euler(0, i * 90 + 20, 0) * new Vector3(0, 0.08f, 0.2f), i * 77).transform;
             fireLight = PointLight(fire.transform, new Vector3(0, 2.4f, 0), 14);
             foreach (var t in flames) foreach (var r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
-            for (int i = 0; i < 3; i++)
-            {
-                float a = 30 + i * 120;
-                Art.Make("seat", transform, new Vector3(Mathf.Cos(a * Mathf.Deg2Rad), 0, Mathf.Sin(a * Mathf.Deg2Rad)) * 2.3f, 90 - a);
-            }
+            foreach (var p in Plans.FirePlace) if (p.id == "seat") Art.Make("seat", transform, p.pos, p.yaw);
             string[] kinds = { "tree1", "tree1", "tree2", "pine" };
             for (int i = 0; i < 190; i++)
             {

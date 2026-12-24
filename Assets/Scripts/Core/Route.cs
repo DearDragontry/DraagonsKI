@@ -30,7 +30,10 @@ namespace Villages
             var nodes = new List<Vector3> { from, to };
             foreach (var o in obstacles)
                 for (int c = 0; c < 4; c++)
-                    nodes.Add(o.pos + Quaternion.Euler(0, o.yaw, 0) * new Vector3((c % 2 * 2 - 1) * (o.half.x + Margin), 0, (c / 2 * 2 - 1) * (o.half.y + Margin)));
+                {
+                    var corner = o.pos + Quaternion.Euler(0, o.yaw, 0) * new Vector3((c % 2 * 2 - 1) * (o.half.x + Margin), 0, (c / 2 * 2 - 1) * (o.half.y + Margin));
+                    if (!obstacles.Exists(other => other.Covers(corner))) nodes.Add(corner);
+                }
             var dist = new float[nodes.Count]; var prev = new int[nodes.Count]; var closed = new bool[nodes.Count];
             for (int i = 0; i < dist.Length; i++) { dist[i] = float.MaxValue; prev[i] = -1; }
             dist[0] = 0;

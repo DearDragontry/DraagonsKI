@@ -67,6 +67,10 @@ namespace Villages
             Palisade()
         };
 
+        /// <summary>The stones of the fire and the three logs to sit on, for walking around them. The first is the fire.</summary>
+        public static readonly List<Plan> FirePlace = new List<Plan> { new Plan { id = "fire", half = new Vector2(1.2f, 1.2f) }, SeatLog(30), SeatLog(150), SeatLog(270) };
+        static Plan SeatLog(float a) => new Plan { id = "seat", pos = Dir(a) * 2.3f, yaw = 90 - a, half = new Vector2(1, 0.4f) };
+
         static Vector3 Dir(float degrees) => new Vector3(Mathf.Cos(degrees * Mathf.Deg2Rad), 0, Mathf.Sin(degrees * Mathf.Deg2Rad));
 
         static void Add(Plan p, Item item, int phase, string model, Vector3 pos, Quaternion rot, Vector3 scale)

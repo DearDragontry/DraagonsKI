@@ -48,7 +48,7 @@ namespace Villages
             {
                 for (int e = 0; e < 4; e++) Finish(e);
                 yield return new WaitForSeconds(6);
-                yield return People();
+                yield return People(); yield return Evening();
                 foreach (var one in args[only].Split(';'))
                 {
                     var c = one.Split(','); float N(int i) => float.Parse(c[i], System.Globalization.CultureInfo.InvariantCulture);
@@ -70,8 +70,8 @@ namespace Villages
                             g.player.enabled = false; g.player.Teleport(pos, yaw); g.player.cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
                             yield return new WaitForSeconds(0.5f); yield return Speed(name + " " + what);
                         }
-                    File.WriteAllText(Path.Combine(dir, "bericht.txt"), report.ToString());
                 }
+                File.WriteAllText(Path.Combine(dir, "bericht.txt"), report.ToString());
                 Application.Quit(errors == 0 ? 0 : 1); yield break;
             }
             yield return Shot("01_start", new Vector3(0, 0.1f, 3.2f), 180, 5, 0.4f);
@@ -262,6 +262,7 @@ namespace Villages
             yield return Shot("10_dorffenster", new Vector3(4, 0.1f, -9), 345, -2, 0.5f);
             if (!v.Won || v.Placed != v.Total) { errors++; report.AppendLine("Dorf nicht vollständig: " + v.Placed + "/" + v.Total); }
             report.AppendLine("Teile " + v.Placed + "/" + v.Total + ", Bewohner " + v.Population + ", Muscheln " + v.Shells + ", Fehler " + errors);
+            yield return Evening();
             g.hud.Show(Page.Title); yield return new WaitForSeconds(1);
             yield return Snap("11_titel_dorf");
             g.hud.Close();
@@ -350,6 +351,29 @@ namespace Villages
         }
 
         static void Bare(bool on) { Game.I.hud.ShowPlay(!on); Game.I.player.ShowHands(!on); }
+
+        /// <summary>A free evening by the fire: do people keep apart, out of fire and logs, and do some sit down?</summary>
+        IEnumerator Evening()
+        {
+            var g = Game.I; g.player.Teleport(new Vector3(0, 0.1f, 14), 180); g.SetTime(0.85f);
+            Time.timeScale = 4; int looks = 0, close = 0, wrong = 0;
+            for (int i = 0; i < 40; i++)
+            {
+                yield return new WaitForSeconds(1);
+                if (i < 10) continue;
+                foreach (var a in g.villagers)
+                {
+                    if (a.Sitting) continue;
+                    looks++; var p = a.transform.position;
+                    if (Plans.FirePlace.Exists(o => o.Covers(p))) wrong++;
+                    if (g.villagers.Exists(b => b != a && !b.Sitting && Vector3.Distance(p, b.transform.position) < 0.4f)) close++;
+                }
+            }
+            Time.timeScale = 1;
+            report.AppendLine("Abend: " + g.villagers.Count(a => a.Sitting) + " sitzen am Feuer, " + (100f * close / looks).ToString("0.0") + " % stehen zu eng, " + wrong + " mal in Feuer oder Stamm");
+            yield return Shot("77_abend_sitzen", new Vector3(0.4f, 0.1f, 4.2f), 183, 14, 0.9f);
+            yield return Shot("77_abend_sitzen_nah", new Vector3(-2.8f, 0.1f, -2.2f), 72, 14, 0.76f);
+        }
 
         /// <summary>The first twelve villagers in two rows high above the world, and three of them close up.</summary>
         IEnumerator People()
