@@ -66,7 +66,7 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 - [x] Speichern, Startmenü
 - [x] Titelbild, Pausenmenü, fünf Spielstände
 - [x] Einstellungen: Grafik, Ton, Maus, freie Tastenbelegung
-- [x] Leise Musik, die mit den Epochen wächst, und Naturgeräusche (im Code erzeugt, keine fremden Klänge)
+- [x] Leise Musik, die mit den Epochen wächst, und Naturgeräusche (Geräusche, Harfe, Trommel und Marimba mit earshot gerechnet, Flöte und Melodie im Code)
 - [x] Grafik in elf Stufen, je nach Qualität (Niedrig, Mittel, Hoch) abgestuft:
   1. Boden mit Relief, See mit Wellen
   2. Bäume aus wachsenden Ästen (fraktal), vier Arten
