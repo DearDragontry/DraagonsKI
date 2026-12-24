@@ -467,12 +467,13 @@ namespace Villages
             float low = h > 0 ? 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.1f, 0.65f, h)) : 0;
             grading.contrast.value = Mathf.Lerp(8, 18, low);   // against the veil of the haze
             bloom.intensity.value = Mathf.Lerp(1.2f, 5, Night);
-            float thick = h > 0 ? 0.028f * low : 0.007f;   // haze per metre: none at noon
+            float forenoon = (1 - low) * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.7f, 0.97f, h)));   // and afternoon: thin beams beside posts and trees
+            float thick = h > 0 ? 0.028f * low + 0.014f * forenoon : 0.007f;   // haze per metre: none at noon
             Set("_HazeSun", Color.Lerp(sun.color, Color.Lerp(Art.Col("dusk"), Art.Col("ember"), 0.5f), 0.75f * low), 1.3f * sun.intensity, thick);
             float mist = day < 0.5f ? 0.07f * Mathf.SmoothStep(0, 1, 1 - Mathf.Abs(day - 0.265f) / 0.07f) : 0;
             Set("_HazeMist", Color.Lerp(horizon, Art.Col("white"), 0.25f), Mathf.Lerp(0.4f, 0.9f, light), mist);
             Haze.Clear = thick + mist + Night <= 0;
-            Shader.SetGlobalVector("_HazePlace", new Vector4(Lake.Level, ShoreZ));
+            Shader.SetGlobalVector("_HazePlace", new Vector4(Lake.Level, ShoreZ, h > 0 ? 1 - low : 0));
         }
 
         /// <summary>Darker where things meet: 0 off, 1 half resolution, 2 full.</summary>

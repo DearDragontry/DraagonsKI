@@ -12,7 +12,7 @@ Shader "Hidden/Villages/Haze"
     half4 _HazeSun;      // light of sun or moon, w: haze per metre
     half4 _HazeMist;     // colour of the mist at dawn, w: mist per metre
     float4 _HazeFire;    // colour and strength of the campfire, w: height of its light
-    float4 _HazePlace;   // height of the lake, z of the shore
+    float4 _HazePlace;   // height of the lake, z of the shore, 1 by day and 0 with a low sun or at night
     // set by Haze.cs
     float4 _HazeSize;    // of the small picture
     float2 _HazeStep;    // direction of the blur
@@ -60,6 +60,7 @@ Shader "Hidden/Villages/Haze"
         float start = (order + 0.5) / 16;
 
         half3 light = 0;
+        float air = 0, shade = 0;
         float through = 1, before = 0;
         for (int k = 0; k < steps; k++)
         {
@@ -77,6 +78,7 @@ Shader "Hidden/Villages/Haze"
                 float bank = Noise(p.xz * 0.11 + _Time.y * float2(0.05, 0.02), 12);
                 mist = _HazeMist.w * max(lake, 0.55 * wood) * exp(-max(p.y, 0) / 1.1) * smoothstep(0.2, 0.8, bank);
             }
+            air += thin * wide; shade += thin * wide * (1 - lit);
             float stop = 1 - exp(-mist * wide);
             light += through * (_HazeSun.rgb * lit * (thin * wide + 0.35 * stop) + _HazeMist.rgb * stop);
             through *= 1 - stop;
@@ -87,7 +89,9 @@ Shader "Hidden/Villages/Haze"
         const float g = 0.68;
         float ahead = (1 - g * g) / pow(abs(1 + g * g - 2 * g * c), 1.5);
         half3 mistOnly = _HazeMist.rgb * (1 - through);
-        light = (light - mistOnly) * (0.05 + 0.3 * ahead) + mistOnly;
+        // by day beams only: hardly a veil in the open, more light where the ray passes through shade
+        float beam = lerp(1, 0.35 + 3 * shade / max(air, 1e-5), _HazePlace.z);
+        light = (light - mistOnly) * (0.05 + 0.3 * ahead) * beam + mistOnly;
 
         // the campfire: the sum over the ray of 1 / distance squared, without steps
         float3 fire = float3(0, _HazeFire.w, 0) - eye;
