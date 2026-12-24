@@ -85,7 +85,7 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
   9. Rauch, Funken, Späne, Laub, Glühwürmchen
   10. Lichtstrahlen, Morgendunst, Himmel mit Sonne, Mond und Sternen
   11. Leuchten um echte Lichtquellen
-- [ ] Zweite Grafikrunde nach Adrians Liste:
+- [x] Zweite Grafikrunde nach Adrians Liste:
   1. Felsen aus Abstandsfeldern (make_rocks.py) statt runder Klumpen
   2. Säulen, Figuren und Marmor, übertragen aufs Dorf: geschnitzte Eichensäulen und Ahnensteine mit Adern am Versammlungshaus
   3. Efeu an Fachwerkhaus und Felsen

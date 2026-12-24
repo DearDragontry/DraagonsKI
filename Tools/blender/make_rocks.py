@@ -147,7 +147,6 @@ def tone(c, n, green=0.72, low=-9.0):
     return "stoneDark" if noise(np.array([[c.x * .5, c.y * 1.6, c.z * .5]]), 4)[0] > 0.56 else "stone"
 
 
-LIP = (9.2, 2.0)   # height and z of the edge where the water falls on "cliff"
 
 
 def cliffs():

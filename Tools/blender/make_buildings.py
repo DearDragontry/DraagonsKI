@@ -155,8 +155,8 @@ def tiled(b, item, phase, surf, u0, u1, wide, courses, nu, nv, hidden=lambda p: 
                 q = surf((a + e) / 2, max(0.02, min(0.98, v))), normal(surf, (a + e) / 2, max(0.02, min(0.98, v)))
                 def p(x, y):
                     return surf(x + (skew if v < v1 else 0), v) + q[1] * y
-                w = r - l
-                return [p(l, out), p(r, out), p(r, out + h * .55), p(r - w * .24, out + h), p(l + w * .24, out + h), p(l, out + h * .55)]
+                w = r - l   # the lower edges reach under the neighbours, so no sun falls through the joints
+                return [p(l - .045, out), p(r + .045, out), p(r, out + h * .55), p(r - w * .24, out + h), p(l + w * .24, out + h), p(l, out + h * .55)]
             m.solid("tile" if own.random() < 0.72 else own.choice(("tileDark", "tileLight")), [ring(v0, lift, 0.012), ring((v0 + v1) / 2, lift * 0.62, 0), ring(v1, 0.01, 0.02)], surf(a, v1) - surf(a, v0))
 
 
@@ -165,7 +165,7 @@ def reeded(b, item, phase, surf, u0, u1, nu, courses=4, thick=0.2, nv=1, bundle=
     for k in range(nv):
         for i in range(nu):
             a, e = u0 + (u1 - u0) * i / nu, u0 + (u1 - u0) * (i + 1) / nu
-            lo, hi = k / nv, (k + 1) / nv
+            lo, hi = k / nv - 0.06 * (k > 0), (k + 1) / nv   # the upper row covers the joint
             def place(x, y, out, a=a, e=e, lo=lo, hi=hi):
                 u, v = a + (e - a) * x, lo + (hi - lo) * y
                 return surf(u, v) + normal(surf, u, min(0.98, max(0.02, v))) * out
