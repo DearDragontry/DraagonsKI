@@ -95,6 +95,25 @@ namespace Villages.Tests
             Assert.Less(At(one, 1.9f, -40).r, At(none, 1.9f, -40).r * 0.5f);
         }
 
+        [Test] public void ParticlesKeepTheirLimits()
+        {
+            var fx = Fx.Create();
+            try
+            {
+                foreach (Fx.Kind kind in Enum.GetValues(typeof(Fx.Kind)))
+                {
+                    var r = fx.transform.Find(kind.ToString()).GetComponent<ParticleSystemRenderer>();
+                    Assert.AreEqual("Villages/Particle", r.sharedMaterial.shader.name); Assert.AreEqual(1, r.mesh.bounds.size.z, 0.15f, kind.ToString());
+                    r.GetComponent<ParticleSystem>().Play();   // outside the game it does not start by itself
+                    Fx.Burst(kind, Vector3.zero, 3, Color.white, Color.white, 0, Vector3.zero, 0, 1, 1, 1, 1, false);
+                    Assert.AreEqual(3, fx.Count(kind), kind.ToString());
+                    Fx.Burst(kind, Vector3.zero, 1000, Color.white, Color.white, 0, Vector3.zero, 0, 1, 1, 1, 1, false);
+                    Assert.AreEqual(Fx.Limits[(int)kind], fx.Count(kind), kind.ToString());
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(fx.gameObject); }
+        }
+
         [Test] public void MasksKeepTheirAreaInTheDistance()
         {
             foreach (string name in new[] { "broad", "needle", "tuft", "wheat", "blade" })

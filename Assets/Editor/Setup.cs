@@ -54,7 +54,6 @@ namespace Villages
             GraphicsSettings.defaultRenderPipeline = urp;
             for (int i = 0; i < QualitySettings.names.Length; i++) { QualitySettings.SetQualityLevel(i, false); QualitySettings.renderPipeline = urp; }
 
-            var lit = Shader.Find("Universal Render Pipeline/Lit");
             if (!File.Exists(Res + "Lit.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Village")) { enableInstancing = true }, Res + "Lit.mat");
             if (!File.Exists(Res + "Leaf.mat"))
             {
@@ -63,7 +62,8 @@ namespace Villages
                 AssetDatabase.CreateAsset(m, Res + "Leaf.mat");
             }
             if (!File.Exists(Res + "Water.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Water")), Res + "Water.mat");
-            if (!File.Exists(Res + "Glow.mat")) { var m = new Material(lit); m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission; AssetDatabase.CreateAsset(m, Res + "Glow.mat"); }
+            if (!File.Exists(Res + "Particle.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Particle")), Res + "Particle.mat");
+            if (!File.Exists(Res + "Glow.mat")) { var m = new Material(Shader.Find("Villages/Particle")) { renderQueue = (int)RenderQueue.Geometry }; m.SetFloat("_Glow", 2.2f); m.SetFloat("_ZWrite", 1); m.SetFloat("_Flame", 1.3f); AssetDatabase.CreateAsset(m, Res + "Glow.mat"); }   // flames and embers
             if (!File.Exists(Res + "Ghost.mat"))
             {
                 var m = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { renderQueue = 3000 };

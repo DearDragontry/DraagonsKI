@@ -41,9 +41,9 @@ namespace Villages
             if (cut > 0 && !Patterns.ContainsKey(extra)) return mats[name] = Card(name, color, extra);
             bool glow = name == "flame" || name == "ember";
             m = new Material(Resources.Load<Material>(glow ? "Glow" : "Lit")) { name = name, color = Col(color), enableInstancing = true };
+            if (glow) return mats[name] = m;
             Surface(m, extra);
             m.SetFloat("_Smoothness", 0.05f);
-            if (glow) m.SetColor("_EmissionColor", Col(name) * 2.5f);
             return mats[name] = m;
         }
 

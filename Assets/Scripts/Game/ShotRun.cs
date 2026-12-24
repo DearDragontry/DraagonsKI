@@ -79,6 +79,39 @@ namespace Villages
             yield return Shot("05_bauern", new Vector3(3, 0.1f, -5), 330, 0, 0.55f);
             Finish(2);
             yield return Shot("06_dorf", new Vector3(3, 0.1f, -14), 350, -2, 0.6f);
+            // Rauch, Arbeit und Bildrate, während alle arbeiten, mit und ohne Partikel
+            g.SetTime(0.4f); yield return new WaitForSeconds(8);
+            yield return Series("rauch_tag", new Vector3(5, 0.1f, -15), 335, -9, 48, null);
+            // every kind of work side by side: wood, clay, reed, rods, straw, water, steps
+            var bench = new Vector3(0, 0.8f, 2);
+            yield return Series("arbeitsarten", new Vector3(0, 0.1f, 5), 180, 14, 10, () =>
+            {
+                foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.zero;   // nobody in the way
+                for (int i = 0; i < 4; i++) Fx.Work(new[] { Item.Log, Item.Clay, Item.Reed, Item.Rods }[i], bench + Vector3.right * (1.8f - i * 1.2f), g.player.transform.position);
+                Fx.Burst(Fx.Kind.Butterfly, bench + Vector3.up * 0.8f, 3, Art.Col("white"), Art.Col("ember"), 0.8f, Vector3.zero, 0.3f, 0.13f, 0.18f, 10, 1, false);
+                for (int i = 0; i < 4; i++) Fx.Step(new Vector3(i * 0.5f - 0.75f, 0.05f, 3));
+            });
+            foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.one;
+            var oak = g.world.trees.Where(t => t.Standing).OrderBy(t => Vector3.Distance(t.transform.position, new Vector3(-38, 0, 14))).First(); var trunkAt = oak.transform.position;
+            yield return Series("faellen", trunkAt + new Vector3(4.6f, 0.1f, 2.2f), 244, -8, 30, () => StartCoroutine(Chop(oak)));
+            var wall = v.sites.First(s => v.Active(s) && !s.Complete && s.plan.half.x > 0); int next = Enumerable.Range(0, wall.done.Length).First(wall.IsOpen); var spot = wall.ToWorld(wall.plan.slots[next].Center);
+            var side = (spot - wall.plan.pos); side.y = 0; side = side.sqrMagnitude > 0.01f ? side.normalized : Vector3.back;
+            var stand = spot + side * 3.2f; stand.y = 0.1f; var toSpot = spot - stand - Vector3.up * 1.65f;
+            yield return Series("einsetzen", stand, Mathf.Atan2(toSpot.x, toSpot.z) * Mathf.Rad2Deg, 18, 12, () => v.Place(wall, next));
+            for (int job = 0; job < 4; job++) v.Assign(job, 5);
+            g.SyncVillagers(); QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; int working = v.Placed;
+            g.player.enabled = false; g.player.Teleport(new Vector3(-3, 7, -20), 350); g.player.cam.transform.localRotation = Quaternion.Euler(16, 0, 0);
+            Time.timeScale = 8; yield return new WaitForSeconds(90); Time.timeScale = 1; yield return new WaitForSeconds(2);
+            yield return Speed("bei der Arbeit, Hoch"); yield return Snap("54_arbeit");
+            Fx.I.gameObject.SetActive(false); yield return Speed("bei der Arbeit ohne Partikel, Hoch"); Fx.I.gameObject.SetActive(true);
+            report.AppendLine("Dabei gesetzt: " + (v.Placed - working) + " Teile");
+            g.player.enabled = true; Options.Apply();
+            for (int job = 0; job < 4; job++) v.Assign(job, job == 0 ? 4 - v.jobs[0] : -v.jobs[job]);
+            g.SyncVillagers();
+            var last = v.sites.First(s => v.Active(s) && !s.Complete && s.plan.half.x > 0);
+            for (int left = last.done.Count(d => !d); left > 1;) for (int i = 0; i < last.done.Length && left > 1; i++) if (!last.done[i] && v.Place(last, i)) left--;
+            var away = Quaternion.Euler(0, last.plan.yaw, 0) * new Vector3(last.plan.half.x + 7, 0, 5); var watch = last.plan.pos + away; watch.y = 0.1f;
+            yield return Series("fertig", watch, Mathf.Atan2(-away.x, -away.z) * Mathf.Rad2Deg, -4, 30, () => { for (int i = 0; i < last.done.Length; i++) if (!last.done[i]) v.Place(last, i); });
             Finish(3);
             yield return Shot("07_dorf_oben", new Vector3(-30, 27, -46), 32, 30, 0.42f);
             yield return Shot("08_abend", new Vector3(4, 0.1f, -9), 345, -2, 0.76f);
@@ -126,6 +159,13 @@ namespace Villages
             yield return Look("77_feuerschatten", new Vector3(3, 0, 6.5f), new Vector3(1, 0.6f, 1), 0.95f);
             foreach (var o in others) o.SetActive(true);
             man.enabled = true;
+            g.SetTime(0.95f); yield return new WaitForSeconds(3);
+            yield return Series("feuer_nacht", new Vector3(1.2f, 0.1f, 5), 193, 12, 48, null);
+            g.SetTime(0.95f); yield return new WaitForSeconds(6);
+            yield return Series("gluehwuermchen", new Vector3(-13, 0.1f, -27.5f), 140, 2, 40, null);
+            yield return Shot("55_waldrand_nacht", new Vector3(-28, 0.1f, 4), 285, 0, 0.95f, 8);
+            yield return Shot("56_wiese_abend", new Vector3(-28, 0.1f, 4), 285, 2, 0.7f, 6);
+            yield return Shot("57_wiese_tag", new Vector3(-30, 0.1f, 14), 300, 2, 0.4f, 8);
             // der See: am Schilf entlang, vom Wasser zurück zum Dorf, steil hinunter und von oben
             yield return Look("90_see_schilf", new Vector3(-13, 0, -30), new Vector3(16, -0.4f, -37), 0.36f);
             foreach (var (name, time) in new[] { ("91_see_dorf", 0.4f), ("92_see_abend", 0.74f), ("93_see_nacht", 0.95f) }) yield return Shot(name, Lake, 352, 3, time);
@@ -199,13 +239,20 @@ namespace Villages
             foreach (var (name, pos, yaw, pitch) in new[] { ("ufer", new Vector3(-20, 0.1f, -30.2f), 130f, 24f), ("oben", new Vector3(-14, 5, -38), 0f, 60f) })
             {
                 yield return Shot("99_fluss_" + name, pos, yaw, pitch, 0.4f);
-                var p = Game.I.player; p.enabled = false; p.Teleport(pos, yaw); p.cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0); Bare(true);
-                Directory.CreateDirectory(Path.Combine(dir, "fluss_" + name));
-                Time.captureDeltaTime = 0.125f;
-                for (int i = 0; i < 32; i++) { yield return new WaitForEndOfFrame(); ScreenCapture.CaptureScreenshot(Path.Combine(dir, "fluss_" + name, i.ToString("00") + ".png")); }
-                Time.captureDeltaTime = 0; yield return null; yield return null;
-                Bare(false); p.enabled = true;
+                yield return Series("fluss_" + name, pos, yaw, pitch, 32, null);
             }
+        }
+
+        /// <summary>Moving pictures: a folder of pictures 0.125 s of the game apart. Something may happen in the fourth.</summary>
+        IEnumerator Series(string name, Vector3 pos, float yaw, float pitch, int count, Action start)
+        {
+            var p = Game.I.player; p.enabled = false; p.Teleport(pos, yaw); p.cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0); Bare(true);
+            Directory.CreateDirectory(Path.Combine(dir, name));
+            yield return new WaitForSeconds(0.5f);
+            Time.captureDeltaTime = 0.125f;
+            for (int i = 0; i < count; i++) { if (i == 3) start?.Invoke(); yield return new WaitForEndOfFrame(); ScreenCapture.CaptureScreenshot(Path.Combine(dir, name, i.ToString("00") + ".png")); }
+            Time.captureDeltaTime = 0; yield return null; yield return null;
+            Bare(false); p.enabled = true;
         }
 
         IEnumerator Speed(string where)
@@ -261,13 +308,21 @@ namespace Villages
             return root;
         }
 
-        IEnumerator Shot(string name, Vector3 pos, float yaw, float pitch, float time)
+        /// <summary>One blow, then the last one that fells the tree.</summary>
+        IEnumerator Chop(Tree tree)
+        {
+            var me = Game.I.player.transform.position;
+            for (int i = 0; i < 2; i++) { Fx.Work(Item.Log, tree.transform.position + (me - tree.transform.position).normalized * 0.35f + Vector3.up * 1.1f, me); yield return new WaitForSeconds(0.5f); }
+            tree.Fell(Game.I.player.transform.forward);   // to the side, seen from here
+        }
+
+        IEnumerator Shot(string name, Vector3 pos, float yaw, float pitch, float time, float wait = 0)
         {
             var p = Game.I.player;
             p.enabled = pos.y < 1;   // Luftbild: sonst fällt der Spieler herunter
             p.Teleport(pos, yaw);
             Game.I.SetTime(time);
-            yield return new WaitForSeconds(0.7f);
+            yield return new WaitForSeconds(0.7f + wait);
             p.enabled = false;
             p.cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
             yield return new WaitForSeconds(0.3f);

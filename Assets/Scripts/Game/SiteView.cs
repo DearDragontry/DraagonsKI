@@ -9,7 +9,7 @@ namespace Villages
         public Site site;
         readonly Dictionary<int, GameObject> ghosts = new Dictionary<int, GameObject>();
         int ghostPhase = -1;
-        Light window; ParticleSystem smoke;
+        Light window;
 
         public static SiteView Create(Transform parent, Site s)
         {
@@ -33,6 +33,7 @@ namespace Villages
         public void Placed(int i)
         {
             Pop.Play(Solid(i));
+            Fx.Snap(site.ToWorld(site.plan.slots[i].Center));
             Refresh();
         }
 
@@ -61,17 +62,7 @@ namespace Villages
         void MoveIn()
         {
             window = World.PointLight(transform, new Vector3(0, 1.6f, 0), 9);
-            smoke = new GameObject("Rauch").AddComponent<ParticleSystem>();
-            smoke.transform.SetParent(transform, false);
-            smoke.transform.localPosition = new Vector3(0, site.plan.epoch == 0 ? 3.4f : 4.8f, 0);
-            smoke.transform.localRotation = Quaternion.Euler(-90, 0, 0);
-            var main = smoke.main; main.startLifetime = 5; main.startSpeed = 0.8f; main.startSize = new ParticleSystem.MinMaxCurve(0.25f, 0.5f); main.maxParticles = 24; main.startRotation = new ParticleSystem.MinMaxCurve(0, 6);
-            var em = smoke.emission; em.rateOverTime = 2.5f;
-            var shape = smoke.shape; shape.angle = 6; shape.radius = 0.1f;
-            var size = smoke.sizeOverLifetime; size.enabled = true; size.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0, 0.5f), new Keyframe(0.6f, 1.4f), new Keyframe(1, 0)));
-            var wind = smoke.forceOverLifetime; wind.enabled = true; wind.x = 0.12f;
-            var r = smoke.GetComponent<ParticleSystemRenderer>();
-            r.renderMode = ParticleSystemRenderMode.Mesh; r.mesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx"); r.sharedMaterial = Art.Mat("white");
+            Fx.I.chimneys.Add(transform.position + Vector3.up * (site.plan.epoch == 0 ? 3.4f : 4.8f));
         }
 
         void Update() { if (window != null) window.intensity = Game.I.world.Night * 9; }

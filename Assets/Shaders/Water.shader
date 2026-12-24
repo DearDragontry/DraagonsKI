@@ -178,9 +178,9 @@ Shader "Villages/Water"
                 color = lerp(color, Mirrored(reflect(-view, calm)), fresnel);
 
                 // foam: a broken line that laps at the bank, rings and wakes from the map
-                float lap = 0.11 + 0.05 * sin(_Time.y * 0.8 + 6 * Noise(p.xz * 0.5, 3));
-                float edge = lap * saturate(5 * drift.foam - 2) - flow.z, near = max(pixel, 0.01);
-                float foam = max(smoothstep(-near, near, edge), smoothstep(0, 0.12, drift.foam + 0.75 * flow.w - 1.02));
+                float lap = 0.06 + 0.04 * sin(_Time.y * 0.8 + 6 * Noise(p.xz * 0.5, 3));
+                float torn = saturate(6 * drift.foam - 2.7), edge = lap * torn - flow.z, near = max(pixel, 0.01);   // the map is coarse: at the bank itself its distance can be below 0
+                float foam = max(torn * smoothstep(-near, near, edge), smoothstep(0, 0.12, drift.foam + 0.75 * flow.w - 1.02));
                 color = lerp(color, _FoamColor.rgb * light, 0.5 * foam * saturate(2 - pixel * 12));
 
                 if (rich) color += Glints(p.xz, n + ripple * 0.1, view, sun.direction, pixel) * sun.shadowAttenuation * sun.color * half3(0.8, 0.66, 0.42);

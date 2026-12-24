@@ -57,6 +57,7 @@ namespace Villages
             player = new GameObject("Spieler").AddComponent<Player>();
             player.Teleport(Spawn, 180);
             if (loaded) { time = saved.time; player.cold = saved.cold; player.Teleport(saved.player + Vector3.up * 0.1f, 180); }
+            Fx.Create();
             hud = new GameObject("Anzeige").AddComponent<Hud>();
             foreach (var s in V.sites) views[s] = SiteView.Create(world.transform, s);
             world.SetEpoch(V.Epoch);
@@ -77,7 +78,7 @@ namespace Villages
 
         void OnSiteDone(Site s)
         {
-            Sfx.Play("done");
+            Sfx.Play("done"); Fx.Finished(s.plan);
             hud.Banner(s.plan.name + " ist fertig", s.plan.villagers > 0 ? s.plan.villagers + " Bewohner ziehen ein. Gib ihnen mit [" + Options.KeyName(Act.Village) + "] eine Aufgabe." : "");
             SyncVillagers();
             Save();

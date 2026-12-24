@@ -90,7 +90,7 @@ namespace Villages
             for (float t = 0; t < V.B.villagerGatherSeconds; t += Time.deltaTime * Pace)
             {
                 limbs[2].localRotation = limbs[3].localRotation = Quaternion.Euler(-60 + 50 * Mathf.Sin(t * 9), 0, 0);
-                if (t >= blow) { blow += 2 * Mathf.PI / 9; Sfx.At(raw == Item.Log ? "chop" : raw == Item.Clay ? "soft" : "cut", transform.position, 0.45f); }
+                if (t >= blow) { blow += 2 * Mathf.PI / 9; Sfx.At(raw == Item.Log ? "chop" : raw == Item.Clay ? "soft" : "cut", transform.position, 0.45f); Fx.Work(raw, Vector3.Lerp(best.position, transform.position, 0.35f) + Vector3.up * (raw == Item.Clay ? 0.2f : 1), transform.position, 0.6f); }
                 yield return null;
             }
             if (tree != null) tree.Fell(transform.right);
@@ -155,7 +155,8 @@ namespace Villages
         {
             swing = Mathf.MoveTowards(swing, walking ? 1 : 0, Time.deltaTime * 5);
             if (!walking && swing <= 0) return;
-            float a = Mathf.Sin(Time.time * 9 * Pace) * 32 * swing;
+            float phase = Time.time * 9 * Pace, a = Mathf.Sin(phase) * 32 * swing;
+            if (walking && Mathf.Floor(phase / Mathf.PI) > Mathf.Floor((phase - Time.deltaTime * 9 * Pace) / Mathf.PI)) Fx.Step(transform.position);
             limbs[0].localRotation = Quaternion.Euler(a, 0, 0); limbs[1].localRotation = Quaternion.Euler(-a, 0, 0);
             limbs[2].localRotation = Quaternion.Euler(-a, 0, 0); limbs[3].localRotation = Quaternion.Euler(count > 0 ? -150 : a, 0, 0);
         }

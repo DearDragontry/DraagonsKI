@@ -40,6 +40,7 @@ namespace Villages
             if (swing < v.B.chopSeconds) return;
             swing = 0; hits++;
             Sfx.Play("chop"); Pop.Play(crown);
+            var me = Game.I.player.transform.position; Fx.Work(Item.Log, transform.position + (me - transform.position).normalized * 0.35f + Vector3.up * 1.1f, me); Fx.Leaves(transform.position + Vector3.up * 3.5f, 1.2f, 4);
             if (hits < v.B.chopHits) return;
             v.Gather(Item.Log, v.B.logsPerTree);
             Fell(Game.I.player.transform.right);
@@ -51,7 +52,7 @@ namespace Villages
             if (!Standing) return;
             hits = 0; falling = 0; landed = false; fallAxis = axis; regrow = Game.I.V.B.treeRegrowSeconds; enabled = true; body.enabled = false;
             stump.SetActive(true);
-            Sfx.At("creak", transform.position + Vector3.up, 0.8f);
+            Sfx.At("creak", transform.position + Vector3.up, 0.8f); Fx.Leaves(transform.position + Vector3.up * 3.5f, 1.6f, 26);
         }
 
         void Update()
@@ -60,7 +61,7 @@ namespace Villages
             {
                 falling += Time.deltaTime / 1.1f;
                 crown.transform.RotateAround(transform.position, fallAxis, 85 * (Curve(falling) - Curve(falling - Time.deltaTime / 1.1f)));
-                if (falling >= 1 && !landed) { landed = true; Sfx.At("fall", transform.position); }
+                if (falling >= 1 && !landed) { landed = true; Sfx.At("fall", transform.position); Fx.Landed(transform.position, Quaternion.AngleAxis(90, fallAxis) * Vector3.up); }
                 if (falling >= 1.3f) { falling = -1; crown.SetActive(false); }
                 return;
             }
@@ -88,6 +89,8 @@ namespace Villages
             t = 0;
             v.Gather(item, 1);
             Sfx.Play(item == Item.Clay ? "soft" : "cut"); Pop.Play(gameObject);
+            var me = Game.I.player.transform.position; Fx.Work(item, Vector3.Lerp(transform.position, me, 0.35f) + Vector3.up * (item == Item.Clay ? 0.2f : 0.8f), me);
+            if (item == Item.Reed) Fx.Splash(transform.position);
         }
         public void Help(float dt) { }
     }
@@ -144,6 +147,8 @@ namespace Villages
             if (sound > 0) return;
             sound = 0.45f;
             Sfx.Play(s.raw == Item.Log ? "chop" : "soft", 0.7f); Pop.Play(gameObject);
+            var at = transform.position + Vector3.up * 0.7f; Fx.Work(s.raw, at, Game.I.player.transform.position, 0.7f);
+            if (s.raw == Item.Clay) Fx.Burst(Fx.Kind.Straw, at, 7, Art.Col("wheat"), Art.Col("thatch"), 0.4f, Vector3.up * 1.6f, 0.8f, 0.14f, 0.28f, 1);
         }
 
         void Update()

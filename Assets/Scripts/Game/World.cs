@@ -17,11 +17,13 @@ namespace Villages
         public readonly List<Gather> gathers = new List<Gather>();
         readonly List<GameObject>[] byEpoch = { new List<GameObject>(), new List<GameObject>(), new List<GameObject>(), new List<GameObject>() };
         ScreenSpaceAmbientOcclusionVolumeOverride ao;
-        Light sun, fireLight; Transform flame; Material[] grounds; Lake lake; Vector3[,] seen; Texture2D map;
+        Light sun, fireLight; readonly Transform[] flames = new Transform[5]; Material[] grounds; Lake lake; Vector3[,] seen; Texture2D map, worn;
         System.Random rnd;
 
         /// <summary>0 at noon, 1 at midnight.</summary>
         public float Night { get; private set; }
+        /// <summary>1 while the sun is at the horizon.</summary>
+        public float LowSun { get; private set; }
 
         float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
 
@@ -38,9 +40,9 @@ namespace Villages
             Ground();
             var fire = Art.Make("fire", transform, Vector3.zero);
             fire.AddComponent<CapsuleCollider>().radius = 0.9f;
-            flame = Art.Make("flame", fire.transform, new Vector3(0, 0.1f, 0), 0, 1.3f).transform;
+            for (int i = 0; i < flames.Length; i++) flames[i] = Art.Make("flame", fire.transform, i == 0 ? new Vector3(0, 0.08f, 0) : Quaternion.Euler(0, i * 90 + 20, 0) * new Vector3(0, 0.08f, 0.2f), i * 77).transform;
             fireLight = PointLight(fire.transform, new Vector3(0, 1.4f, 0), 14);
-            foreach (var r in flame.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+            foreach (var t in flames) foreach (var r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
             for (int i = 0; i < 3; i++)
             {
                 float a = 30 + i * 120;
@@ -290,9 +292,16 @@ namespace Villages
                     foreach (var s in StationPos) work = Mathf.Max(work, 1 - Mathf.InverseLerp(1.2f, 4, (p - s).magnitude));
                     c[k * n + i] = new Color32((byte)(fire * 255), (byte)(work * 255), 0, 255);
                 }
-            var worn = new Texture2D(n, n, TextureFormat.RGBA32, false, true) { name = "Trampelstellen", wrapMode = TextureWrapMode.Clamp };
+            worn = new Texture2D(n, n, TextureFormat.RGBA32, false, true) { name = "Trampelstellen", wrapMode = TextureWrapMode.Clamp };
             worn.SetPixels32(c); worn.Apply(false);
             foreach (var m in grounds) m.SetTexture("_WornMap", worn);
+        }
+
+        /// <summary>0 on grass to 1 on trodden earth.</summary>
+        public float Bare(Vector3 p)
+        {
+            var area = grounds[0].GetVector("_HeightArea"); var c = worn.GetPixelBilinear((p.x - area.x) * area.z, (p.z - area.y) * area.z);
+            return Mathf.Max(c.r, Game.I.V.Epoch > 0 ? c.g : 0);
         }
 
         readonly GameObject[] grass = new GameObject[3];
@@ -394,6 +403,7 @@ namespace Villages
             if (h <= 0) sun.color = Color.Lerp(sun.color, Art.Col("day"), 0.7f);
             sun.intensity = Mathf.Lerp(0.22f, 1.25f, light);
             float glow = Mathf.Clamp01(1 - Mathf.Abs(h) * 3.5f);
+            LowSun = h > 0 ? glow : 0;
             var sky = Color.Lerp(Color.Lerp(Art.Col("night"), Art.Col("day"), light), Art.Col("dusk"), glow * 0.55f);
             cam.backgroundColor = RenderSettings.fogColor = sky;
             RenderSettings.ambientSkyColor = Color.Lerp(Art.Col("night") * 1.5f, Art.Col("day") * 0.75f, light);
@@ -403,7 +413,12 @@ namespace Villages
             fireLight.shadows = Night > 0.1f && Options.I.quality > 0 ? LightShadows.Soft : LightShadows.None;
             float flicker = Mathf.PerlinNoise(Time.time * 6, 0.3f);
             fireLight.intensity = Mathf.Lerp(3, 22, Night) * (0.8f + 0.4f * flicker);
-            flame.localScale = new Vector3(1.3f, 1.05f + 0.5f * flicker, 1.3f);
+            for (int i = 0; i < flames.Length; i++)
+            {
+                float own = Mathf.PerlinNoise(Time.time * 4.5f, i * 7.7f), side = Mathf.PerlinNoise(Time.time * 2.2f, i * 3.1f + 50) - 0.5f, size = i == 0 ? 1.25f : 0.8f;
+                flames[i].localScale = new Vector3(size * (1.15f - 0.35f * own), size * (0.55f + 0.95f * own), size * (1.15f - 0.35f * own));
+                flames[i].localRotation = Quaternion.Euler(side * 34, i * 77 + Time.time * 25, (own - 0.5f) * 20);
+            }
         }
     }
 }

@@ -69,7 +69,7 @@ namespace Villages
             var flat = Vector3.ClampMagnitude(new Vector3(p.x, 0, Mathf.Max(p.z, World.ShoreZ - 2)), World.Border);
             if (p.y < -5) Teleport(Game.Spawn, yaw); else if (flat.x != p.x || flat.z != p.z) body.Move(new Vector3(flat.x - p.x, 0, flat.z - p.z));
             float before = bob; bob += move.magnitude * dt * 9;
-            if (body.isGrounded && Mathf.Floor(bob / Mathf.PI) > Mathf.Floor(before / Mathf.PI)) Sfx.Play("step", 0.5f);
+            if (body.isGrounded && Mathf.Floor(bob / Mathf.PI) > Mathf.Floor(before / Mathf.PI)) { Sfx.Play("step", 0.5f); Fx.Step(new Vector3(p.x, p.y + lift, p.z)); }
             // der Körper geht auf dem groben Netz, die Augen folgen weich dem sichtbaren Boden
             if (body.isGrounded) lift = Mathf.Lerp(lift, Mathf.Max(0, Game.I.world.Seen(p.x, p.z) - p.y), 1 - Mathf.Exp(-9 * dt));
             cam.transform.localPosition = new Vector3(0, 1.65f + lift + (o.headBob ? Mathf.Sin(bob) * 0.03f : 0), 0);
