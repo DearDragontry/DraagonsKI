@@ -179,7 +179,7 @@ float PatternOf(Spot s, int kind)
         {
             float2 p = Flat(s);
             x = 0.55 * Layer(s, s.p * 2.6, 2.6, 3, 1) + 0.3 * Layer(s, s.p * 9, 9, 2, 2)
-                 - 1.7 * Cracks(s, p, 3.2) + 1.6 * Straws(s, p, 9, 0.16);
+                 - 1.0 * Cracks(s, p, 3.2) + 1.6 * Straws(s, p, 9, 0.16);
             break;
         }
         case PATTERN_STONE:
