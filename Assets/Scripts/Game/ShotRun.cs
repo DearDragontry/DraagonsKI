@@ -8,7 +8,7 @@ namespace Villages
 {
     /// <summary>
     /// Unattended check: start the game with -shots [folder]. It builds the village by the real rules, lets the
-    /// villagers work, takes pictures, writes bericht.txt and quits. "-schnell" leaves out menus and working villagers, -nur "name,x,y,z,yaw,pitch,time;..." takes only these pictures of the finished village. It never touches the player's save.
+    /// villagers work, takes pictures, writes bericht.txt and quits. "-menues" takes only the menus, with a half and a finished village, "-schnell" leaves out menus and working villagers, -nur "name,x,y,z,yaw,pitch,time;..." takes only these pictures of the finished village. It never touches the player's save.
     /// </summary>
     public class ShotRun : MonoBehaviour
     {
@@ -43,6 +43,31 @@ namespace Villages
                 g.hud.Show(Page.Pause); yield return Snap("24_pause");
             }
             g.hud.Close();
+            if (Array.IndexOf(args, "-menues") >= 0)
+            {
+                yield return Shot("m0_anfang", new Vector3(0, 0.1f, 3.2f), 180, 5, 0.4f);
+                g.hud.ToggleVillage(); yield return Snap("m1_dorffenster_leer"); g.hud.Close();
+                Finish(0); Finish(1); v.Buy(0); v.Buy(1); v.Buy(1); v.Assign(0, 2); v.Assign(2, 1); g.SyncVillagers();
+                for (int i = 0; i < 90; i++) { var s = v.sites.First(x => v.Active(x) && !x.Complete); v.Place(s, Enumerable.Range(0, s.done.Length).First(s.IsOpen)); }
+                v.carry[(int)Item.Log] = 2; v.carry[(int)Item.Reed] = 3;
+                yield return Shot("m2_anzeige", new Vector3(3, 0.1f, -5), 330, 0, 0.4f);
+                g.hud.Toast("Last abgelegt"); g.player.prompt = "Baum fällen (halten)"; g.player.enabled = false; yield return Snap("m3_meldungen"); g.player.enabled = true;
+                g.hud.ToggleVillage(); yield return Snap("m4_dorffenster"); g.hud.Close();
+                g.hud.Show(Page.Pause); yield return Snap("m5_pause"); g.hud.Close();
+                Finish(2); Finish(3);
+                g.hud.ToggleVillage(); yield return Snap("m6_dorffenster_fertig"); g.hud.Close();
+                foreach (int size in new[] { 0, 3 })
+                {
+                    Options.I.uiScale = size;
+                    g.hud.Show(Page.Settings, 2); g.hud.Scale(); yield return Snap("m7_steuerung_" + size); g.hud.Show(Page.Saves); yield return Snap("m7_spielstaende_" + size); g.hud.Close();
+                    g.hud.ToggleVillage(); yield return Snap("m7_dorffenster_" + size); g.hud.Close(); g.hud.Show(Page.Pause); yield return Snap("m7_pause_" + size); g.hud.Close();
+                }
+                Options.I.uiScale = 1; g.hud.Scale();
+                g.hud.Show(Page.Title); yield return new WaitForSeconds(1); yield return Snap("m8_titel_dorf");
+                Options.I.uiScale = 3; g.hud.Scale(); yield return Snap("m8_titel_3");
+                File.WriteAllText(Path.Combine(dir, "bericht.txt"), report + "Fehler " + errors);
+                Application.Quit(errors == 0 ? 0 : 1); yield break;
+            }
             int only = Array.IndexOf(args, "-nur") + 1;
             if (only > 0)
             {

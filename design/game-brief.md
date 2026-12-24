@@ -17,6 +17,7 @@ Das Spiel soll How they build the Villages heißen. Recherchiere bitte genau dar
 
 ## Look and references
 - Look: warmes, flach schattiertes Low-Poly. Palette: Wiese `#7FA650`, Laub `#4F7F3A`, Eiche `#8A5F3C`, Reet `#D8B45A`, Lehm `#C08A5A`, Wasser `#4FA3B5`, Akzent `#F2B134`. Muster auf Holz, Reet, Lehm und Stein sind gerechnet, keine Fototexturen. Morgens und abends fällt warmes Licht in Strahlen, nachts leuchten Feuer, fertige Häuser, Mond und Sterne. *(guessed)*
+- Menüs: jedes Fenster ist eine Hausfront aus Reetdach, Pfosten und Lehmwand, Knöpfe sind Bohlen, Balken sind Palisaden. Das eigene Dorf steht als kleines Modell aus den echten Bauteilen in Pause, Spielständen und Dorffenster. Alles ist gezeichnet (Look.cs). Schriften: Skranji und Alegreya Sans, beide OFL.
 - References: How they build the pyramids (Kreislauf, Freischaltungen, Helfer, Meilensteine).
 - View: 3D · Camera: First Person
 

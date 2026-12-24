@@ -191,14 +191,9 @@ namespace Villages
             return null;
         }
 
-        /// <summary>One line about a save for the menu, or null if the slot is empty.</summary>
-        public string Describe(int slot)
-        {
-            var v = new Village(V.B);
-            if (ReadSave(slot, v) == null) return null;
-            return Plans.EpochNames[Mathf.Min(v.Epoch, 3)] + " · " + v.Placed + " von " + v.Total + " Teilen\n" + WrittenAt(slot);
-        }
-        static string WrittenAt(int slot) => "Zuletzt gespeichert: " + File.GetLastWriteTime(File.Exists(PathOf(slot)) ? PathOf(slot) : PathOf(slot) + ".bak").ToString("dd.MM.yyyy, HH:mm") + " Uhr";
+        /// <summary>The village of a slot for the menu, or null if the slot is empty.</summary>
+        public Village Peek(int slot) { var v = new Village(V.B); return ReadSave(slot, v) == null ? null : v; }
+        public static string WrittenAt(int slot) => "Zuletzt gespeichert: " + File.GetLastWriteTime(File.Exists(PathOf(slot)) ? PathOf(slot) : PathOf(slot) + ".bak").ToString("dd.MM.yyyy, HH:mm") + " Uhr";
 
         /// <summary>First slot without a save, or -1.</summary>
         public static int FreeSlot() { for (int i = 0; i < Slots; i++) if (!File.Exists(PathOf(i)) && !File.Exists(PathOf(i) + ".bak")) return i; return -1; }
