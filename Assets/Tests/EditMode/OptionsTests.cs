@@ -24,7 +24,7 @@ namespace Villages.Tests
         [Test] public void OlderFileKeepsNewSwitchesOn()
         {
             var o = new Options(); JsonUtility.FromJsonOverwrite("{\"quality\":1,\"vsync\":false}", o); o.Check();
-            Assert.AreEqual(1, o.quality); Assert.IsFalse(o.vsync); Assert.IsTrue(o.clouds && o.bounce);
+            Assert.AreEqual(1, o.quality); Assert.IsFalse(o.vsync); Assert.IsTrue(o.clouds && o.bounce && o.film);
         }
 
         [Test] public void BrokenFileFallsBack()

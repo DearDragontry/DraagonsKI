@@ -53,7 +53,7 @@ Shader "Hidden/Villages/Haze"
     {
         float3 ray, eye = _WorldSpaceCameraPos;
         float far = Seen(i.uv, ray);
-        const int steps = 20;
+        int steps = lerp(20, 12, _HazePlace.z);   // the thin haze of the day needs fewer
         // sixteen starting points in a square of four by four, the blur takes exactly their mean
         uint2 cell = (uint2)i.positionCS.xy & 3;
         uint x = cell.x ^ cell.y, y = cell.y, order = (x & 1) << 3 | (y & 1) << 2 | (x & 2) | (y & 2) >> 1;

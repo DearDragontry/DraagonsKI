@@ -60,7 +60,7 @@ namespace Villages
                 foreach (int size in new[] { 0, 3 })
                 {
                     Options.I.uiScale = size;
-                    g.hud.Show(Page.Settings, 2); g.hud.Scale(); yield return Snap("m7_steuerung_" + size); g.hud.Show(Page.Saves); yield return Snap("m7_spielstaende_" + size); g.hud.Close();
+                    g.hud.Show(Page.Settings, 2); g.hud.Scale(); yield return Snap("m7_steuerung_" + size); g.hud.Show(Page.Settings, 0); yield return Snap("m7_grafik_" + size); g.hud.Show(Page.Saves); yield return Snap("m7_spielstaende_" + size); g.hud.Close();
                     g.hud.ToggleVillage(); yield return Snap("m7_dorffenster_" + size); g.hud.Close(); g.hud.Show(Page.Pause); yield return Snap("m7_pause_" + size); g.hud.Close();
                 }
                 Options.I.uiScale = 1; g.hud.Scale();
@@ -78,7 +78,7 @@ namespace Villages
                 if (!quick) { yield return People(); yield return Evening(); }
                 var urp = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)QualitySettings.renderPipeline ?? (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
                 var lake = GameObject.Find("See");
-                var tries = new (string, Action)[] { ("alles", () => { }), ("ohne Wolken", () => Clouds.On = false), ("ohne Beleuchtung", () => Bounce.On = false), ("ohne AO", () => g.world.Occlusion(0)), ("AO halb", () => g.world.Occlusion(1)), ("Sonne hart", () => Shader.SetGlobalVector("_SunShadow", new Vector4(0, 0, Shader.GetGlobalVector("_SunShadow").z))),
+                var tries = new (string, Action)[] { ("alles", () => { }), ("ohne Wolken", () => Clouds.On = false), ("ohne Beleuchtung", () => Bounce.On = false), ("ohne Kinobild", () => g.world.Film(false)), ("wie früher", () => { Clouds.On = Bounce.On = false; g.world.Film(false); if (g.world.LowSun <= 0 && g.world.Night <= 0) Haze.Share = 0; }), ("Mittel", () => { Options.I.quality = 1; Options.Apply(); }), ("Niedrig", () => { Options.I.quality = 0; Options.Apply(); }), ("ohne AO", () => g.world.Occlusion(0)), ("AO halb", () => g.world.Occlusion(1)), ("Sonne hart", () => Shader.SetGlobalVector("_SunShadow", new Vector4(0, 0, Shader.GetGlobalVector("_SunShadow").z))),
                     ("Sonne 16/24", () => Shader.SetGlobalVector("_SunShadow", new Vector4(16, 24, Shader.GetGlobalVector("_SunShadow").z))), ("ohne Dunst", () => Haze.Share = 0), ("ohne Leuchten", () => g.world.ShowGlow(false)), ("Gras 1", () => g.world.ShowGrass(1)), ("Gras 0", () => g.world.ShowGrass(0)),
                     ("MSAA 2", () => urp.msaaSampleCount = 2), ("Schatten 55 m", () => urp.shadowDistance = 55), ("ohne See", () => lake.SetActive(false)), ("Muster 1", () => Shader.SetGlobalFloat("_PatternDetail", 1)), ("ohne Muster", () => Shader.SetGlobalFloat("_PatternDetail", -1)),
                     ("Leute starr", () => Folk((v, r) => v.enabled = false)), ("Leute ohne Schatten", () => Folk((v, r) => r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off)), ("Glieder ohne Schatten", () => Folk((v, r) => { if (r.name.StartsWith("v_leg") || r.name.StartsWith("v_arm") || r.name is "v_shin" or "v_fore") r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; })),
@@ -87,7 +87,7 @@ namespace Villages
                 foreach (var one in args[only].Split(';'))
                 {
                     var c = one.Split(','); float N(int i) => float.Parse(c[i], System.Globalization.CultureInfo.InvariantCulture);
-                    Options.Apply(); if (c.Length > 7) tries.First(t => t.Item1 == c[7]).Item2();
+                    Options.I.quality = 2; Options.Apply(); if (c.Length > 7) tries.First(t => t.Item1 == c[7]).Item2();
                     yield return Shot(c[0], new Vector3(N(1), N(2), N(3)), N(4), N(5), N(6));
                 }
                 int tempo = Array.IndexOf(args, "-tempo") + 1;
