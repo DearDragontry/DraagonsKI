@@ -81,6 +81,7 @@ namespace Villages
             sun.type = LightType.Directional; sun.shadows = LightShadows.Hard;   // weich macht sie SunShadow.hlsl
              sun.transform.SetParent(transform);
             RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.skybox = Resources.Load<Material>("Sky");
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 55; RenderSettings.fogEndDistance = 210;
             var volume = gameObject.AddComponent<Volume>();
             var profile = volume.profile = ScriptableObject.CreateInstance<VolumeProfile>();
@@ -384,6 +385,32 @@ namespace Villages
             for (int e = 1; e < byEpoch.Length; e++) foreach (var go in byEpoch[e]) if (go.activeSelf != (epoch >= e)) go.SetActive(epoch >= e);
         }
 
+        /// <summary>Colours of the sky, places of sun and moon, and the light in the air.</summary>
+        void Sky(float day, float h, float light, float glow, Color horizon, float seam)
+        {
+            // SetGlobalColor hands colours on as they are, the shaders calculate in linear light
+            void Set(string name, Color color, float strength, float alpha = 1) { var v = (Vector4)color.linear * strength; v.w = alpha; Shader.SetGlobalVector(name, v); }
+            var top = Color.Lerp(Art.Col("night") * 0.7f, Color.Lerp(Art.Col("day"), Art.Col("water"), 0.42f), light);
+            Set("_SkyTop", Color.Lerp(top, Art.Col("duskTop"), glow * 0.7f), 1);
+            Set("_SkyGlow", Color.Lerp(Art.Col("ember"), Art.Col("flame"), glow), 0.08f * light + 0.6f * glow);
+            // in the sky the sun sinks to the horizon, its light stops a little higher so that shadows do not get endless
+            float yaw = -35 + (day - 0.5f) * 140, high = h > 0 ? Mathf.Lerp(-4, Mathf.Lerp(12, 50, h), Mathf.Sqrt(Mathf.Clamp01(h / 0.12f))) : -4;
+            Vector4 At(float pitch, float seen) { var v = Quaternion.Euler(pitch, yaw, 0) * Vector3.back; return new Vector4(v.x, v.y, v.z, seen); }
+            Shader.SetGlobalVector("_SunAt", At(high, h > 0 ? 1 : 0));
+            Shader.SetGlobalVector("_MoonAt", At(35, Mathf.SmoothStep(0, 1, -h / 0.3f)));
+            Set("_SunDisc", Color.Lerp(Art.Col("sun"), Art.Col("ember"), Mathf.Sqrt(glow)), 2.5f);
+            Set("_MoonDisc", Color.Lerp(Art.Col("white"), Art.Col("day"), 0.4f), 1.2f);
+            Shader.SetGlobalFloat("_Stars", Mathf.Clamp01(Night * 2 - 1));
+
+            float low = h > 0 ? 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.1f, 0.65f, h)) : 0;
+            float thick = h > 0 ? 0.034f * low : 0.007f;   // haze per metre: none at noon
+            Set("_HazeSun", Color.Lerp(sun.color, Color.Lerp(Art.Col("dusk"), Art.Col("ember"), 0.5f), 0.75f * low), 1.3f * sun.intensity, thick);
+            float mist = day < 0.5f ? 0.07f * Mathf.SmoothStep(0, 1, 1 - Mathf.Abs(day - 0.265f) / 0.07f) : 0;
+            Set("_HazeMist", Color.Lerp(horizon, Art.Col("white"), 0.25f), Mathf.Lerp(0.4f, 0.9f, light), mist);
+            Haze.Clear = thick + mist + Night <= 0;
+            Shader.SetGlobalVector("_HazePlace", new Vector4(Lake.Level, ShoreZ));
+        }
+
         /// <summary>Darker where things meet: 0 off, 1 half resolution, 2 full.</summary>
         public void Occlusion(int quality)
         {
@@ -393,7 +420,7 @@ namespace Villages
         }
 
         /// <summary>Sets sun, sky and fire for a time of day from 0 to 1, where 0.5 is noon.</summary>
-        public void Light(float day, Camera cam)
+        public void Light(float day)
         {
             float h = Mathf.Sin((day - 0.25f) * Mathf.PI * 2);   // Sonnenhöhe von -1 bis 1
             float light = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-0.2f, 0.35f, h));
@@ -401,11 +428,12 @@ namespace Villages
             sun.transform.rotation = Quaternion.Euler(h > 0 ? Mathf.Lerp(12, 50, h) : 35, -35 + (day - 0.5f) * 140, 0);
             sun.color = Color.Lerp(Art.Col("dusk"), Art.Col("sun"), Mathf.Clamp01(h * 2.2f));
             if (h <= 0) sun.color = Color.Lerp(sun.color, Art.Col("day"), 0.7f);
-            sun.intensity = Mathf.Lerp(0.22f, 1.25f, light);
+            float seam = Mathf.SmoothStep(0, 1, Mathf.Abs(h) / 0.05f);   // sun and moon change places in the dark between them
+            sun.intensity = Mathf.Lerp(0.22f, 1.25f, light) * seam;
             float glow = Mathf.Clamp01(1 - Mathf.Abs(h) * 3.5f);
             LowSun = h > 0 ? glow : 0;
-            var sky = Color.Lerp(Color.Lerp(Art.Col("night"), Art.Col("day"), light), Art.Col("dusk"), glow * 0.55f);
-            cam.backgroundColor = RenderSettings.fogColor = sky;
+            var horizon = RenderSettings.fogColor = Color.Lerp(Color.Lerp(Art.Col("night"), Art.Col("day"), light), Color.Lerp(Art.Col("dusk"), Art.Col("flame"), 0.3f), glow * 0.85f);
+            Sky(day, h, light, glow, horizon, seam);
             RenderSettings.ambientSkyColor = Color.Lerp(Art.Col("night") * 1.5f, Art.Col("day") * 0.75f, light);
             RenderSettings.ambientEquatorColor = Color.Lerp(Art.Col("night"), Art.Col("linen") * 0.55f, light);
             RenderSettings.ambientGroundColor = Color.Lerp(Art.Col("night") * 0.6f, Art.Col("oak") * 0.5f, light);
@@ -413,6 +441,8 @@ namespace Villages
             fireLight.shadows = Night > 0.1f && Options.I.quality > 0 ? LightShadows.Soft : LightShadows.None;
             float flicker = Mathf.PerlinNoise(Time.time * 6, 0.3f);
             fireLight.intensity = Mathf.Lerp(3, 22, Night) * (0.8f + 0.4f * flicker);
+            var halo = (Vector4)(Art.Col("ember").linear * (0.002f * fireLight.intensity * Night)); halo.w = 1.1f;
+            Shader.SetGlobalVector("_HazeFire", halo);
             for (int i = 0; i < flames.Length; i++)
             {
                 float own = Mathf.PerlinNoise(Time.time * 4.5f, i * 7.7f), side = Mathf.PerlinNoise(Time.time * 2.2f, i * 3.1f + 50) - 0.5f, size = i == 0 ? 1.25f : 0.8f;

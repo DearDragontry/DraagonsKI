@@ -34,6 +34,7 @@ Shader "Villages/Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DistanceFog.hlsl"
             #include "Patterns.hlsl"
+            #include "Sky.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor;
@@ -89,9 +90,9 @@ Shader "Villages/Water"
             // What a ray off the water meets, as if it were far away.
             half3 Mirrored(float3 ray)
             {
-                half3 sky = unity_FogColor.rgb;   // the same as the background of the camera
-                if (_MirrorEye.w < 0.5) return sky;
                 ray.y = max(ray.y, 0.01);
+                half3 sky = SkyColor(normalize(ray));
+                if (_MirrorEye.w < 0.5) return sky;
                 float4 at = mul(_MirrorView, float4(_MirrorEye.xyz + ray * 100, 1));
                 float2 uv = at.xy / at.w * 0.5 + 0.5, rim = saturate(min(uv, 1 - uv) * 25);
                 return lerp(sky, SAMPLE_TEXTURE2D_LOD(_MirrorTexture, sampler_LinearClamp, uv, 0).rgb, at.w > 0 ? rim.x * rim.y : 0);

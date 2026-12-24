@@ -40,7 +40,7 @@ namespace Villages
         {
             var go = new GameObject("Spiegel") { layer = Water }; go.transform.SetParent(transform);
             mirror = go.AddComponent<Camera>();
-            mirror.enabled = false; mirror.depth = -10; mirror.clearFlags = CameraClearFlags.SolidColor;
+            mirror.enabled = false; mirror.depth = -10; mirror.clearFlags = CameraClearFlags.Skybox;
             mirror.cullingMask = ~(1 << Water | 1 << Tufts | 1 << InHand);
             var extra = mirror.GetUniversalAdditionalCameraData();
             extra.renderPostProcessing = false; extra.renderShadows = false;
@@ -70,7 +70,6 @@ namespace Villages
             }
             Vector3 ahead = Vector3.Reflect(t.forward, Vector3.up), up = -Vector3.Reflect(t.up, Vector3.up);
             mirror.transform.SetPositionAndRotation(at, Quaternion.LookRotation(ahead, up));
-            mirror.backgroundColor = eye.backgroundColor;
             mirror.nearClipPlane = eye.nearClipPlane; mirror.farClipPlane = eye.farClipPlane;
             mirror.fieldOfView = Mathf.Min(eye.fieldOfView + 6, 120); mirror.aspect = eye.aspect;   // a little wider, the waves look past the edge
             mirror.ResetProjectionMatrix();

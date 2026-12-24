@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 
 namespace Villages
 {
@@ -24,7 +25,8 @@ namespace Villages
             body.height = 1.75f; body.center = new Vector3(0, 0.9f, 0); body.radius = 0.3f; body.stepOffset = 0.35f;
             cam = new GameObject("Kamera").AddComponent<Camera>();
             cam.transform.SetParent(transform, false); cam.transform.localPosition = new Vector3(0, 1.65f, 0);
-            cam.nearClipPlane = 0.05f; cam.farClipPlane = 300; cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.nearClipPlane = 0.05f; cam.farClipPlane = 300; cam.clearFlags = CameraClearFlags.Skybox; cam.GetUniversalAdditionalCameraData().dithering = true;   // no steps in the night sky
+           
             cam.gameObject.AddComponent<AudioListener>();
             axe = new GameObject("Werkzeug").transform; axe.SetParent(cam.transform, false); axe.localScale = Vector3.one * 0.6f;
             Art.Make("axe", axe, Vector3.zero); hand = Art.Make("hand", axe, new Vector3(0, 0, 0), 0).transform;

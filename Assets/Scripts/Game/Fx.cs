@@ -34,8 +34,8 @@ namespace Villages
             s[3] = fx.Make(Kind.Chip, chip, 0, 1.1f); Grow(s[3], (0, 1), (0.8f, 1), (1, 0));
             s[4] = fx.Make(Kind.Straw, straw, 0, 0.8f); Grow(s[4], (0, 1), (0.8f, 1), (1, 0)); Stir(s[4], 0, 0, 0.8f);
             s[5] = fx.Make(Kind.Leaf, leaf, 0, 0.16f); Grow(s[5], (0, 1), (0.85f, 1), (1, 0)); Stir(s[5], 0.55f, 0.5f, 1.1f);
-            s[6] = fx.Make(Kind.Firefly, Shard(0.8f, 0.8f), 5); Fade(s[6], (0, 0), (0.14f, 1), (0.28f, 0.03f), (0.42f, 0.03f), (0.56f, 1), (0.7f, 0.03f), (0.85f, 0.9f), (1, 0)); Stir(s[6], 0.45f, 0.35f, 0);
-            s[7] = fx.Make(Kind.Pollen, Shard(0.8f, 0.8f), 1.3f); Fade(s[7], (0, 0), (0.3f, 0.7f), (0.7f, 0.7f), (1, 0)); Stir(s[7], 0.2f, 0.3f, 0);
+            s[6] = fx.Make(Kind.Firefly, Shard(0.8f, 0.8f), 8); Fade(s[6], (0, 0), (0.14f, 1), (0.28f, 0.03f), (0.42f, 0.03f), (0.56f, 1), (0.7f, 0.03f), (0.85f, 0.9f), (1, 0)); Stir(s[6], 0.45f, 0.35f, 0);
+            s[7] = fx.Make(Kind.Pollen, Shard(0.8f, 0.8f), 2.2f); Fade(s[7], (0, 0), (0.3f, 0.7f), (0.7f, 0.7f), (1, 0)); Stir(s[7], 0.2f, 0.3f, 0);
             s[8] = fx.Make(Kind.Butterfly, Paper(0.5f, 0.35f), 0); Stir(s[8], 1.1f, 0.4f, 0);
             // wings: the width goes up and down
             var flap = new Keyframe[101]; for (int i = 0; i <= 100; i++) flap[i] = new Keyframe(i / 100f, i == 0 || i == 100 ? 0 : i % 2 == 0 ? 0.35f : 1);
@@ -140,11 +140,11 @@ namespace Villages
                     if (Count(Kind.Butterfly) < 6 && Random.value < 0.12f && spot.z > World.ShoreZ + 5 && World.Free(spot) > 0)
                         Burst(Kind.Butterfly, spot + Vector3.up * (World.Height(spot.x, spot.z) + 0.9f), 1, Art.Col("white"), Art.Col("ember"), 0.2f, new Vector3(0.2f, 0, 0.1f), 0.4f, 0.13f, 0.18f, 10, 1, false);
                 }
-                if (world.LowSun > 0.25f) Burst(Kind.Pollen, spot + Vector3.up * Random.Range(0.4f, 2.4f), 2, Art.Col("sun"), Art.Col("ember"), 0.5f, new Vector3(0.12f, 0.02f, 0), 0.1f, 0.012f, 0.026f, 6, world.LowSun, false);
+                if (world.LowSun > 0.25f) Burst(Kind.Pollen, spot + Vector3.up * Random.Range(0.4f, 2.4f), 2, Art.Col("sun"), Art.Col("ember"), 0.5f, new Vector3(0.12f, 0.02f, 0), 0.1f, 0.025f, 0.05f, 6, world.LowSun, false);
             }
             if (night < 0.75f) return;
             for (flies += dt * 11 * share; flies > 1; flies--)
-                if (Beside(eye, 26, Random.value < 0.5f, out var at)) Burst(Kind.Firefly, at + Vector3.up * 1.3f, 1, Color.Lerp(Art.Col("ember"), Art.Col("leafLight"), 0.35f), Art.Col("wheat"), 1.5f, Vector3.zero, 0.25f, 0.045f, 0.075f, 8, 1, false);
+                if (Beside(eye, 26, Random.value < 0.5f, out var at)) Burst(Kind.Firefly, at + Vector3.up * 1.3f, 1, Color.Lerp(Art.Col("ember"), Art.Col("leafLight"), 0.35f), Art.Col("wheat"), 1.5f, Vector3.zero, 0.25f, 0.11f, 0.17f, 8, 1, false);
         }
 
         /// <summary>Looks for a tree, or else a bed of reeds, within reach. Gives up after some tries, so it costs the same everywhere.</summary>

@@ -160,12 +160,30 @@ namespace Villages
             foreach (var o in others) o.SetActive(true);
             man.enabled = true;
             g.SetTime(0.95f); yield return new WaitForSeconds(3);
-            yield return Series("feuer_nacht", new Vector3(1.2f, 0.1f, 5), 193, 12, 48, null);
+            yield return Series("feuer_nacht", new Vector3(0.5f, 1.8f, 2.5f), 191, 40, 48, null);
             g.SetTime(0.95f); yield return new WaitForSeconds(6);
             yield return Series("gluehwuermchen", new Vector3(-13, 0.1f, -27.5f), 140, 2, 40, null);
             yield return Shot("55_waldrand_nacht", new Vector3(-28, 0.1f, 4), 285, 0, 0.95f, 8);
             yield return Shot("56_wiese_abend", new Vector3(-28, 0.1f, 4), 285, 2, 0.7f, 6);
             yield return Shot("57_wiese_tag", new Vector3(-30, 0.1f, 14), 300, 2, 0.4f, 8);
+            // Licht in der Luft: gegen die Sonne durch eine Krone, durch die Palisade, im Haus, Dunst am See, Mond
+            foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.zero;   // nobody in the way
+            yield return Against("a0_wald_abend", trunkAt, 6, 0.715f); yield return Against("a1_wald_morgen", trunkAt, 6, 0.275f);
+            yield return Shot("a2_palisade_morgen", new Vector3(15, 0.1f, -4), 108, -2, 0.272f);
+            yield return Shot("a3_langhaus_innen", new Vector3(-13.4f, 0.1f, 9), 172, 0, 0.72f); yield return Shot("a4_langhaus_morgen", new Vector3(-13.4f, 0.1f, 9), 172, 0, 0.28f);
+            yield return Shot("a5_see_morgen", new Vector3(-22, 0.1f, -27), 130, 2, 0.268f, 1); yield return Shot("a6_see_abend", new Vector3(-6, 0.1f, -27), 185, -2, 0.735f, 1);
+            yield return Shot("a7_dorf_mittag", new Vector3(3, 0.1f, -14), 350, -2, 0.5f); yield return Shot("a8_dorf_morgen", new Vector3(3, 0.1f, -14), 350, -2, 0.27f);
+            yield return Shot("a9_mond", new Vector3(-6, 0.1f, -20), 205, -20, 0.93f); yield return Shot("aa_sterne", new Vector3(-34, 0.1f, 2), 300, -30, 0.05f);
+            yield return Shot("ab_waldboden_morgen", new Vector3(-34, 0.1f, 2), 290, 2, 0.265f); yield return Shot("ac_sonne_unter", new Vector3(-6, 0.1f, -27), 180, -2, 0.747f);
+            yield return Shot("ad_feuer_dunst", new Vector3(5, 0.1f, 9), 209, 4, 0.95f);
+            Haze.Share = 4; yield return Against("af_wald_abend_mittel", trunkAt, 6, 0.715f); yield return Shot("ag_langhaus_mittel", new Vector3(-13.4f, 0.1f, 9), 172, 0, 0.72f); Options.Apply();
+            yield return Against("b0_beil_gegen_licht", trunkAt, 3, 0.72f);
+            yield return Against("ae_schritte", trunkAt, 6, 0.715f);
+            g.player.enabled = false; Bare(true); Time.timeScale = 0; Directory.CreateDirectory(Path.Combine(dir, "strahlen"));
+            for (int i = 0; i < 24; i++) { yield return Snap("strahlen/" + i.ToString("00")); g.player.cam.transform.position += g.player.cam.transform.right * 0.03f; }
+            Time.timeScale = 1; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
+            yield return Speed("gegen die tiefe Sonne, Hoch"); Haze.Share = 0; yield return Speed("gegen die tiefe Sonne ohne Strahlen, Hoch"); Options.Apply();
+            Bare(false); g.player.enabled = true; foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.one;
             // der See: am Schilf entlang, vom Wasser zurück zum Dorf, steil hinunter und von oben
             yield return Look("90_see_schilf", new Vector3(-13, 0, -30), new Vector3(16, -0.4f, -37), 0.36f);
             foreach (var (name, time) in new[] { ("91_see_dorf", 0.4f), ("92_see_abend", 0.74f), ("93_see_nacht", 0.95f) }) yield return Shot(name, Lake, 352, 3, time);
@@ -255,6 +273,15 @@ namespace Villages
             Bare(false); p.enabled = true;
         }
 
+        /// <summary>Behind a tree, so that the sun stands in its crown.</summary>
+        IEnumerator Against(string name, Vector3 tree, float away, float time)
+        {
+            Game.I.SetTime(time); yield return null; yield return null;
+            Vector3 sun = Shader.GetGlobalVector("_SunAt"), flat = new Vector3(sun.x, 0, sun.z).normalized;
+            var at = tree - flat * away; at.y = World.Height(at.x, at.z) + 0.1f;
+            yield return Shot(name, at, Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg, -Mathf.Asin(sun.y) * Mathf.Rad2Deg + 4, time);
+        }
+
         IEnumerator Speed(string where)
         {
             float sum = 0;
@@ -326,7 +353,7 @@ namespace Villages
             p.enabled = false;
             p.cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
             yield return new WaitForSeconds(0.3f);
-            bool bare = name[0] >= '3' && name[0] <= '9';   // Grafikansichten ohne Anzeige und Werkzeug
+            bool bare = name[0] >= '3' && name[0] <= '9' || name[0] == 'a';   // Grafikansichten ohne Anzeige und Werkzeug
             Bare(bare);
             yield return Snap(name);
             Bare(false);

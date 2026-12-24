@@ -14,7 +14,7 @@ namespace Villages
             { "grass", "7FA650" }, { "grass2", "88AF57" }, { "grass3", "769C4A" }, { "leaf", "4F7F3A" }, { "leafLight", "6E9C46" }, { "oak", "8A5F3C" }, { "oakDark", "5E3F28" },
             { "cut", "D9B27C" }, { "thatch", "D8B45A" }, { "thatchDark", "B08C40" }, { "reed", "8FA653" }, { "clay", "9A6540" }, { "daub", "C08A5A" }, { "stone", "8C8F8A" },
             { "stoneDark", "63676A" }, { "water", "4FA3B5" }, { "skin", "D9A277" }, { "hair", "4A3020" }, { "hide", "A9794C" }, { "linen", "D9CBA8" }, { "ember", "F2B134" },
-            { "flame", "F27A2B" }, { "white", "EFE9DC" }, { "wheat", "E3C35F" }, { "black", "2A2420" }, { "day", "A9D3E8" }, { "dusk", "E8A877" }, { "night", "1D2A44" }, { "sun", "FFF0D6" }
+            { "flame", "F27A2B" }, { "white", "EFE9DC" }, { "wheat", "E3C35F" }, { "black", "2A2420" }, { "day", "A9D3E8" }, { "dusk", "E8A877" }, { "duskTop", "6E7DB4" }, { "night", "1D2A44" }, { "sun", "FFF0D6" }
         };
 
         /// <summary>The pattern of every colour and how strong it is. A name like "white_birch" asks for another one. Colours that are not listed stay plain.</summary>

@@ -131,7 +131,7 @@ namespace Villages
                 saveWait += Time.unscaledDeltaTime;
                 if (saveWait > V.B.autosaveSeconds) { saveWait = 0; Save(); }
             }
-            world.Light(hud.Title ? 0.715f : time, player.cam);
+            world.Light(hud.Title ? 0.715f : time);
         }
 
         /// <summary>The title screen circles slowly around the village in evening light.</summary>
