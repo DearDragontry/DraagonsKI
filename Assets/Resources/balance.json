@@ -10,12 +10,12 @@
   "milestones": [10, 25, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200],
   "values": [1, 2, 1, 1, 2, 1, 2, 1, 3],
   "upgrades": [
-    { "id": "axe", "name": "Geschliffenes Beil", "text": "Ernten 35 % schneller", "max": 4, "price": 25, "unlock": 0, "step": 0.35 },
-    { "id": "basket", "name": "Tragekorb", "text": "3 Teile mehr tragen", "max": 5, "price": 20, "unlock": 0, "step": 3 },
-    { "id": "shoes", "name": "Fellschuhe", "text": "10 % schneller laufen", "max": 3, "price": 40, "unlock": 10, "step": 0.1 },
-    { "id": "slots", "name": "Größere Werkplätze", "text": "4 Plätze mehr je Werkplatz", "max": 3, "price": 60, "unlock": 48, "step": 4 },
-    { "id": "lore", "name": "Wissen der Alten", "text": "Werkplätze 25 % schneller", "max": 4, "price": 80, "unlock": 48, "step": 0.25 },
-    { "id": "hands", "name": "Geübte Hände", "text": "1 Teil mehr pro Klick setzen", "max": 3, "price": 100, "unlock": 100, "step": 1 },
-    { "id": "songs", "name": "Arbeitslieder", "text": "Bewohner 25 % schneller", "max": 4, "price": 120, "unlock": 100, "step": 0.25 }
+    { "id": "axe", "name": "Polished axe", "text": "Harvest 35 % faster", "max": 4, "price": 25, "unlock": 0, "step": 0.35 },
+    { "id": "basket", "name": "Carrying basket", "text": "Carry 3 more parts", "max": 5, "price": 20, "unlock": 0, "step": 3 },
+    { "id": "shoes", "name": "Hide shoes", "text": "Walk 10 % faster", "max": 3, "price": 40, "unlock": 10, "step": 0.1 },
+    { "id": "slots", "name": "Larger workplaces", "text": "4 more places per workplace", "max": 3, "price": 60, "unlock": 48, "step": 4 },
+    { "id": "lore", "name": "Lore of the elders", "text": "Workplaces 25 % faster", "max": 4, "price": 80, "unlock": 48, "step": 0.25 },
+    { "id": "hands", "name": "Practised hands", "text": "Set 1 more part per click", "max": 3, "price": 100, "unlock": 100, "step": 1 },
+    { "id": "songs", "name": "Work songs", "text": "Villagers 25 % faster", "max": 4, "price": 120, "unlock": 100, "step": 0.25 }
   ]
 }

@@ -6,6 +6,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using static Villages.Lang;
 
 namespace Villages
 {
@@ -21,14 +22,15 @@ namespace Villages
         public float sensitivity = 1, fov = 72;
         public bool invertY, headBob = true, vsync = true, clouds = true, bounce = true, film = true;   // clouds, bounce, film: nothing at quality 0
         public float master = 0.8f, music = 0.35f, effects = 0.9f, ambience = 0.7f;
+        public int language;   // 0 English, 1 German
         public int quality = 2, fps = 2, uiScale = 1, slot;   // slot: zuletzt gespieltes Dorf
         public bool window; public int width, height;   // 0 = Auflösung des Bildschirms
         public int[] keys = DefaultKeys();
 
         /// <summary>Codes from here on are mouse buttons, below are values of <see cref="Key"/>.</summary>
         public const int Mouse0 = 1000;
-        public static readonly string[] ActNames = { "Vorwärts", "Rückwärts", "Links", "Rechts", "Springen", "Ernten, nehmen, einsetzen", "Am Werkplatz helfen", "Last ablegen", "Dorf verwalten" };
-        public static readonly string[] Qualities = { "Niedrig", "Mittel", "Hoch" }, FpsNames = { "30", "60", "120", "144", "Unbegrenzt" }, ScaleNames = { "80 %", "100 %", "115 %", "130 %" };
+        public static readonly string[] ActNames = { "Forward", "Back", "Left", "Right", "Jump", "Harvest, take, set", "Help at a workplace", "Drop the load", "Manage the village" };
+        public static readonly string[] Qualities = { "Low", "Medium", "High" }, FpsNames = { "30", "60", "120", "144", "Unlimited" }, ScaleNames = { "80 %", "100 %", "115 %", "130 %" };
         static readonly int[] FpsValues = { 30, 60, 120, 144, -1 };
         static readonly float[] Scales = { 0.8f, 1, 1.15f, 1.3f };
 
@@ -42,7 +44,7 @@ namespace Villages
             I = new Options { sensitivity = PlayerPrefs.GetFloat("sensitivity", 1), master = PlayerPrefs.GetFloat("volume", 0.8f) };
             if (ShotRun.Requested) { I = new Options(); return; }
             try { if (File.Exists(FilePath)) JsonUtility.FromJsonOverwrite(File.ReadAllText(FilePath), I); }
-            catch (Exception e) { Debug.LogWarning("Einstellungen nicht lesbar: " + e.Message); I = new Options(); }
+            catch (Exception e) { Debug.LogWarning("Options not readable: " + e.Message); I = new Options(); }
             I.Check();
         }
 
@@ -51,7 +53,7 @@ namespace Villages
         {
             sensitivity = Mathf.Clamp(sensitivity, 0.2f, 3); fov = Mathf.Clamp(fov, 60, 100);
             master = Mathf.Clamp01(master); music = Mathf.Clamp01(music); effects = Mathf.Clamp01(effects); ambience = Mathf.Clamp01(ambience);
-            quality = Mathf.Clamp(quality, 0, Qualities.Length - 1); fps = Mathf.Clamp(fps, 0, FpsNames.Length - 1); uiScale = Mathf.Clamp(uiScale, 0, ScaleNames.Length - 1); slot = Mathf.Clamp(slot, 0, Game.Slots - 1);
+            language = Mathf.Clamp(language, 0, Lang.Names.Length - 1); quality = Mathf.Clamp(quality, 0, Qualities.Length - 1); fps = Mathf.Clamp(fps, 0, FpsNames.Length - 1); uiScale = Mathf.Clamp(uiScale, 0, ScaleNames.Length - 1); slot = Mathf.Clamp(slot, 0, Game.Slots - 1);
             if (keys == null || keys.Length != ActNames.Length || keys.Distinct().Count() != keys.Length || !keys.All(Valid)) keys = DefaultKeys();
         }
         static bool Valid(int code) => code >= Mouse0 ? code < Mouse0 + 5 : code != 0 && Enum.IsDefined(typeof(Key), code);
@@ -63,7 +65,7 @@ namespace Villages
             catch (Exception e) { Debug.LogWarning(e); }
         }
 
-        public static void Reset() { I = new Options { slot = I.slot }; ApplyScreen(); Apply(); }
+        public static void Reset() { I = new Options { slot = I.slot, language = I.language }; ApplyScreen(); Apply(); }
 
         /// <summary>Puts an action on a key. If another action already has it, the two swap.</summary>
         public void Bind(Act act, int code)
@@ -85,6 +87,7 @@ namespace Villages
 
         public static void Apply()
         {
+            Lang.German = I.language == 1;
             AudioListener.volume = I.master;
             QualitySettings.vSyncCount = I.vsync ? 1 : 0;
             Application.targetFrameRate = FpsValues[I.fps];
@@ -133,8 +136,8 @@ namespace Villages
         public static string KeyName(Act a)
         {
             int code = I.keys[(int)a];
-            if (code >= Mouse0) return new[] { "Linke Maustaste", "Rechte Maustaste", "Mittlere Maustaste", "Maustaste 4", "Maustaste 5" }[code - Mouse0];
-            if (code == (int)Key.Space) return "Leertaste";
+            if (code >= Mouse0) return new[] { T("Left mouse button"), T("Right mouse button"), T("Middle mouse button"), T("Mouse button 4"), T("Mouse button 5") }[code - Mouse0];
+            if (code == (int)Key.Space) return T("Space");
             if (code == (int)Key.Tab) return "Tab";
             string name = Control(code)?.displayName;
             return string.IsNullOrEmpty(name) ? ((Key)code).ToString() : name.ToUpperInvariant();

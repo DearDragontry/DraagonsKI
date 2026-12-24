@@ -5,6 +5,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using static Villages.Lang;
 
 namespace Villages
 {
@@ -29,7 +30,16 @@ namespace Villages
         static string FindFolder()
         {
             var args = Environment.GetCommandLineArgs(); int i = Array.IndexOf(args, "-save") + 1;
-            return i > 0 && i < args.Length ? Directory.CreateDirectory(args[i]).FullName : Application.persistentDataPath;
+            return i > 0 && i < args.Length ? Directory.CreateDirectory(args[i]).FullName : Inherit(Application.persistentDataPath, "How they build the Villages");
+        }
+        /// <summary>Copies villages and options from the folder of the game's former name, once, and leaves the old folder as it is.</summary>
+        public static string Inherit(string now, string former)
+        {
+            var old = new DirectoryInfo(Path.Combine(Path.GetDirectoryName(now), former));
+            if (!old.Exists || Directory.Exists(now) && Directory.GetFiles(now, "*.json").Length > 0) return now;
+            Directory.CreateDirectory(now);
+            foreach (var f in old.GetFiles("*.json*")) f.CopyTo(Path.Combine(now, f.Name), true);
+            return now;
         }
         public const int Slots = 5;
         // der erste Platz heißt wie in der ersten Fassung
@@ -66,8 +76,8 @@ namespace Villages
             V.PartPlaced += (s, i) => views[s].Placed(i);
             V.SiteDone += OnSiteDone;
             V.EpochDone += OnEpochDone;
-            V.Milestone += n => { hud.Banner(n + " Teile gesetzt", "+" + Balance.MilestoneReward(n) + " Muscheln"); Sfx.Play("done", 0.6f); };
-            V.StrengthUp += l => hud.Toast("Du wirst stärker: Kraft " + l + ", du trägst " + V.Capacity + " Teile");
+            V.Milestone += n => { hud.Banner(T("{0} parts set", n), T("+{0} shells", Balance.MilestoneReward(n))); Sfx.Play("done", 0.6f); };
+            V.StrengthUp += l => hud.Toast(T("You grow stronger: strength {0}, you carry {1} parts", l, V.Capacity));
             Options.Apply();
             if (!screenSet) { screenSet = true; Options.ApplyScreen(); }
             if (loaded) SaveNote = WrittenAt(Options.I.slot);
@@ -79,7 +89,7 @@ namespace Villages
         void OnSiteDone(Site s)
         {
             Sfx.Play("done"); Fx.Finished(s.plan);
-            hud.Banner(s.plan.name + " ist fertig", s.plan.villagers > 0 ? s.plan.villagers + " Bewohner ziehen ein. Gib ihnen mit [" + Options.KeyName(Act.Village) + "] eine Aufgabe." : "");
+            hud.Banner(T("{0} is finished", T(s.plan.name)), s.plan.villagers > 0 ? T("{0} villagers move in. Give them a task with [{1}].", s.plan.villagers, Options.KeyName(Act.Village)) : "");
             SyncVillagers();
             Save();
         }
@@ -89,8 +99,8 @@ namespace Villages
             Sfx.Play("horn", 0.7f);
             world.SetEpoch(V.Epoch);
             foreach (var v in views.Values) v.Refresh();
-            if (V.Won) hud.Banner("Dein Dorf steht!", V.Placed + " Teile, " + V.Population + " Bewohner. Du kannst dich weiter umsehen.", 12);
-            else hud.Banner(Plans.EpochNames[V.Epoch] + " · " + Plans.EpochYears[V.Epoch], Plans.EpochFacts[V.Epoch], 12);
+            if (V.Won) hud.Banner(T("Your village stands!"), T("{0} parts, {1} villagers. Keep building as long as you like.", V.Placed, V.Population), 12);
+            else hud.Banner(T(Plans.EpochNames[V.Epoch]) + " · " + T(Plans.EpochYears[V.Epoch]), T(Plans.EpochFacts[V.Epoch]), 12);
         }
 
         /// <summary>Creates missing villagers and hands out the tasks chosen in the village window.</summary>
@@ -149,7 +159,7 @@ namespace Villages
         {
             bool fresh = V.Placed == 0;
             started = true; player.ShowHands(true); SyncVillagers();
-            if (fresh) hud.Banner(Plans.EpochNames[0] + " · " + Plans.EpochYears[0], Plans.EpochFacts[0], 10);
+            if (fresh) hud.Banner(T(Plans.EpochNames[0]) + " · " + T(Plans.EpochYears[0]), T(Plans.EpochFacts[0]), 10);
         }
 
         /// <summary>Saves and goes back to the title screen.</summary>
@@ -170,7 +180,7 @@ namespace Villages
             for (float t = 1; t > 0; t -= Time.deltaTime) { hud.Fade(t); yield return null; }
             hud.Fade(0);
             fainting = false;
-            hud.Toast("Dir war zu kalt. Du bist am Feuer aufgewacht, deine Last ist weg.");
+            hud.Toast(T("You got too cold. You woke up by the fire, your load is gone."));
         }
 
         // ---------- Speichern ----------
@@ -184,7 +194,7 @@ namespace Villages
                 catch (Exception e)
                 {
                     // unlesbar: aufheben statt überschreiben
-                    Debug.LogWarning("Spielstand nicht lesbar: " + e.Message);
+                    Debug.LogWarning("Save not readable: " + e.Message);
                     File.Copy(path, path + ".kaputt", true);
                 }
             }
@@ -193,7 +203,7 @@ namespace Villages
 
         /// <summary>The village of a slot for the menu, or null if the slot is empty.</summary>
         public Village Peek(int slot) { var v = new Village(V.B); return ReadSave(slot, v) == null ? null : v; }
-        public static string WrittenAt(int slot) => "Zuletzt gespeichert: " + File.GetLastWriteTime(File.Exists(PathOf(slot)) ? PathOf(slot) : PathOf(slot) + ".bak").ToString("dd.MM.yyyy, HH:mm") + " Uhr";
+        public static string WrittenAt(int slot) => T("Last saved: {0}", File.GetLastWriteTime(File.Exists(PathOf(slot)) ? PathOf(slot) : PathOf(slot) + ".bak").ToString(Lang.German ? "dd.MM.yyyy, HH:mm" : "d MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture));
 
         /// <summary>First slot without a save, or -1.</summary>
         public static int FreeSlot() { for (int i = 0; i < Slots; i++) if (!File.Exists(PathOf(i)) && !File.Exists(PathOf(i) + ".bak")) return i; return -1; }
@@ -225,9 +235,9 @@ namespace Villages
                 d.time = time; d.cold = player.cold; d.player = player.transform.position;
                 File.WriteAllText(SavePath + ".neu", JsonUtility.ToJson(d));
                 if (File.Exists(SavePath)) File.Replace(SavePath + ".neu", SavePath, SavePath + ".bak"); else File.Move(SavePath + ".neu", SavePath);
-                SaveNote = "Gespeichert um " + DateTime.Now.ToString("HH:mm") + " Uhr";
+                SaveNote = T("Saved at {0}", DateTime.Now.ToString("HH:mm"));
             }
-            catch (Exception e) { Debug.LogWarning(e); hud.Toast(SaveNote = "Speichern fehlgeschlagen: " + e.Message); }
+            catch (Exception e) { Debug.LogWarning(e); hud.Toast(SaveNote = T("Saving failed: {0}", e.Message)); }
         }
 
         void OnApplicationQuit() { Save(); Options.Save(); }

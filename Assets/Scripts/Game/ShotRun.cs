@@ -52,7 +52,7 @@ namespace Villages
                 for (int i = 0; i < 90; i++) { var s = v.sites.First(x => v.Active(x) && !x.Complete); v.Place(s, Enumerable.Range(0, s.done.Length).First(s.IsOpen)); }
                 v.carry[(int)Item.Log] = 2; v.carry[(int)Item.Reed] = 3;
                 yield return Shot("m2_anzeige", new Vector3(3, 0.1f, -5), 330, 0, 0.4f);
-                g.hud.Toast("Last abgelegt"); g.player.prompt = "Baum fällen (halten)"; g.player.enabled = false; yield return Snap("m3_meldungen"); g.player.enabled = true;
+                g.hud.Toast(Lang.T("Load dropped")); g.player.prompt = Lang.T("Fell the tree (hold)"); g.player.enabled = false; yield return Snap("m3_meldungen"); g.player.enabled = true;
                 g.hud.ToggleVillage(); yield return Snap("m4_dorffenster"); g.hud.Close();
                 g.hud.Show(Page.Pause); yield return Snap("m5_pause"); g.hud.Close();
                 for (int e = 2; e < Plans.EpochNames.Length; e++) Finish(e);
@@ -476,8 +476,8 @@ namespace Villages
             IEnumerator Click(Vector2 at) { Mouse(EventType.MouseMove, at); yield return null; Mouse(EventType.MouseDown, at); yield return null; Mouse(EventType.MouseUp, at); yield return new WaitForSecondsRealtime(0.5f); }
 
             g.hud.Show(Page.Pause); yield return new WaitForSecondsRealtime(0.5f);
-            Mouse(EventType.MouseMove, Of("Speichern")); yield return Snap("n0_maus_auf_knopf");
-            yield return Click(Of("Einstellungen")); yield return Click(Of("Ton"));
+            Mouse(EventType.MouseMove, Of("Save")); yield return Snap("n0_maus_auf_knopf");
+            yield return Click(Of("Settings")); yield return Click(Of("Sound"));
             var slider = root.Query<Slider>().Where(s => s.ClassListContains("stakes")).First();
             Check(slider != null, "Einstellungen und Reiter Ton geöffnet");
             if (slider != null)
@@ -487,13 +487,13 @@ namespace Villages
                 Check(Mathf.Abs(Options.I.master - 0.25f) < 0.06f, "Regler auf ein Viertel geklickt: " + Options.I.master.ToString("0.00")); yield return Snap("n1_regler");
                 Options.I.master = before; Options.Apply();
             }
-            yield return Click(Of("Grafik")); int quality = Options.I.quality; yield return Click(Of("Mittel"));
+            yield return Click(Of("Graphics")); int quality = Options.I.quality; yield return Click(Of("Medium"));
             Check(Options.I.quality == 1, "Qualität Mittel gewählt"); Options.I.quality = quality; Options.Apply();
-            yield return Click(Of("Zurück")); yield return Click(Of("Weiterspielen")); Check(!g.hud.Open, "zurück ins Spiel");
+            yield return Click(Of("Back")); yield return Click(Of("Continue")); Check(!g.hud.Open, "zurück ins Spiel");
             g.hud.ToggleVillage(); yield return new WaitForSecondsRealtime(0.5f);
             int job = v.jobs[1], level = v.upgrades[2]; yield return Click(Of("+", 1)); Check(v.jobs[1] == job + 1, "Aufgabe vergeben");
             yield return Click(Of(v.Price(2).ToString())); Check(v.upgrades[2] == level + 1, "Fellschuhe gekauft");
-            yield return Click(Of("Schließen")); Check(!g.hud.Open, "Dorffenster geschlossen");
+            yield return Click(Of("Close")); Check(!g.hud.Open, "Dorffenster geschlossen");
         }
 
         /// <summary>A free evening by the fire: do people keep apart, out of fire and logs, and do some sit down?</summary>

@@ -1,0 +1,223 @@
+The Camp	Das Lager
+The First Farmers	Die ersten Bauern
+The Village	Das Dorf
+The Guarded Village	Das geschützte Dorf
+The Craft Village	Das Handwerkerdorf
+The Timber House	Das Fachwerkhaus
+around 7800 BC	um 7800 v. Chr.
+around 5500 BC	um 5500 v. Chr.
+around 5200 BC	um 5200 v. Chr.
+around 5000 BC	um 5000 v. Chr.
+around 4900 BC	um 4900 v. Chr.
+around AD 1300	um 1300 n. Chr.
+Hunters and gatherers built huts of poles, covered with reed or turf.	Jäger und Sammler bauten Hütten aus Stangen, gedeckt mit Schilf oder Grassoden.
+The first farmers raised longhouses on five rows of posts. They dug the clay right beside the house.	Die ersten Bauern stellten Langhäuser auf fünf Pfostenreihen. Den Lehm gruben sie direkt neben dem Haus.
+Wells lined with split oak planks are among the oldest wooden structures still standing.	Brunnen aus gespaltenen Eichenbohlen gehören zu den ältesten erhaltenen Holzbauten der Welt.
+Some villages guarded themselves with a palisade and a ditch for a time. The longest houses measured up to 45 metres.	Manche Dörfer schützten sich zeitweise mit Palisade und Graben. Die längsten Häuser maßen bis zu 45 Meter.
+Around 4900 BC people met inside a ring of palisades at Goseck, probably for feasts and rituals too. Stores on stone feet kept grain dry and mice away.	In Goseck trafen sich Menschen um 4900 v. Chr. in einem Kreis aus Palisaden, wohl auch für Feste und Rituale. Speicher auf Steinfüßen hielten Korn trocken und Mäuse fern.
+Six thousand years later: the timber-framed house at Heugasse 3 in Esslingen dates from 1261/62. Roof tiles guarded against fire and slowly replaced thatch.	Sechstausend Jahre später: Das Fachwerkhaus in der Heugasse 3 in Esslingen ist auf 1261/62 datiert. Dachziegel schützten vor Feuer und lösten langsam das Reet ab.
+Round hut by the fire	Rundhütte am Feuer
+Round hut by the lake	Rundhütte am See
+Potters' longhouse	Langhaus der Töpfer
+Herders' longhouse	Langhaus der Hirten
+Great longhouse	Großes Langhaus
+Longhouse	Langhaus
+Granary	Getreidespeicher
+Stone feet	Steinfüße
+Floor	Boden
+Clay wall	Lehmwand
+Thatched roof	Reetdach
+Animal pen with stable	Tiergehege mit Stall
+Fence posts	Zaunpfähle
+Wattle fence	Flechtzaun
+Shelter	Unterstand
+Workshop with kiln	Werkstatt mit Brennofen
+Posts and beams	Pfosten und Balken
+Wattle walls	Flechtwände
+Kiln	Brennofen
+Meeting house	Versammlungshaus
+Ancestor stones	Ahnensteine
+Carved pillars	Geschnitzte Säulen
+Painted clay	Bemalter Lehm
+Timber-framed house	Fachwerkhaus
+Stone base	Steinsockel
+Timber frame	Fachwerk
+Wattle	Flechtwerk
+White plaster	Weißer Putz
+Tiled roof	Ziegeldach
+Windows and door	Fenster und Tür
+Chimney and stairs	Schornstein und Treppe
+Pole frame	Stangengerüst
+Reed cover	Schilfdach
+Clay daub	Lehmbewurf
+Clay oven	Lehmbackofen
+Clay dome	Lehmkuppel
+Oak-lined well	Brunnen aus Eichenbohlen
+Plank shaft	Bohlenkasten
+Drawing frame	Schöpfgestell
+Palisade	Palisade
+Row of stakes	Pfahlreihe
+Fell the tree (hold)	Baum fällen (halten)
+Split logs	Stämme spalten
+Tread clay with straw	Lehm mit Stroh stampfen
+Turn the reed	Schilf wenden
+Shape and fire tiles	Ziegel formen und brennen
+{0} (hold)	{0} (halten)
+Put down: {0}	{0} ablegen
+Take: {0} ({1})	{0} nehmen ({1})
+{0}: in the making	{0} in Arbeit
+{0} becomes {1} here	Hier wird {0} zu {1}
+Log	Stamm
+Post	Pfosten
+Rods	Ruten
+Clay	Lehm
+Daub	Strohlehm
+Reed	Schilf
+Thatch	Reetbündel
+Stone	Stein
+Roof tile	Dachziegel
+Cut rods	Ruten schneiden
+Cut reed	Schilf schneiden
+Dig clay	Lehm stechen
+Gather stones	Steine sammeln
+Load dropped	Last abgelegt
+You cannot carry any more	Du kannst nicht mehr tragen
+Set: {0} · {1}	{0} einsetzen · {1}
+{0} needs: {1}	{0} braucht: {1}
+You got too cold. You woke up by the fire, your load is gone.	Dir war zu kalt. Du bist am Feuer aufgewacht, deine Last ist weg.
+{0} parts set	{0} Teile gesetzt
++{0} shells	+{0} Muscheln
+You grow stronger: strength {0}, you carry {1} parts	Du wirst stärker: Kraft {0}, du trägst {1} Teile
+{0} is finished	{0} ist fertig
+{0} villagers move in. Give them a task with [{1}].	{0} Bewohner ziehen ein. Gib ihnen mit [{1}] eine Aufgabe.
+Your village stands!	Dein Dorf steht!
+{0} parts, {1} villagers. Keep building as long as you like.	{0} Teile, {1} Bewohner. Baue weiter, so lange du magst.
+Last saved: {0}	Zuletzt gespeichert: {0} Uhr
+Saved at {0}	Gespeichert um {0} Uhr
+Saving failed: {0}	Speichern fehlgeschlagen: {0}
+Forward	Vorwärts
+Back	Zurück
+Left	Links
+Right	Rechts
+Jump	Springen
+Harvest, take, set	Ernten, nehmen, einsetzen
+Help at a workplace	Am Werkplatz helfen
+Drop the load	Last ablegen
+Manage the village	Dorf verwalten
+Low	Niedrig
+Medium	Mittel
+High	Hoch
+Unlimited	Unbegrenzt
+Space	Leertaste
+Left mouse button	Linke Maustaste
+Right mouse button	Rechte Maustaste
+Middle mouse button	Mittlere Maustaste
+Mouse button 4	Maustaste 4
+Mouse button 5	Maustaste 5
+Up next	Als Nächstes
+Cold	Kälte
+New village	Neues Dorf
+Saved villages	Spielstände
+Settings	Einstellungen
+How to play	So wird gespielt
+Quit	Beenden
+Build a Stone Age village, part by part.	Baue ein Steinzeitdorf, Teil für Teil.
+Paused	Pause
+Continue	Weiterspielen
+Save	Speichern
+Stuck? Back to the fire	Festgesteckt? Zum Feuer
+Save and return to title	Speichern und zum Titelbild
+Save and quit	Speichern und beenden
+All places are taken. Clear one for a new village.	Alle Plätze sind belegt. Leere einen Platz für ein neues Dorf.
+Every village has its own place and saves there by itself.	Jedes Dorf hat seinen eigenen Platz und speichert dort von selbst.
+Free place	Freier Platz
+Really clear?	Wirklich leeren?
+Clear	Leeren
+Play	Spielen
+A cleared village is not deleted. It is kept in the save folder as “alt_dorf…”.	Ein geleertes Dorf wird nicht gelöscht, sondern im Spielordner als „alt_dorf…“ aufgehoben.
+Gather	Sammeln
+Build	Bauen
+Carry the material to the glowing plan and set it there with the same button.	Trage das Material zum leuchtenden Bauplan und setze es dort mit derselben Taste ein.
+Work it	Verarbeiten
+Warm up	Wärmen
+When you get cold, warm up by the fire or inside a finished house.	Wird dir kalt, wärme dich am Feuer oder in einem fertigen Haus.
+Walk	Laufen
+Menu	Menü
+Graphics	Grafik
+Sound	Ton
+Controls	Steuerung
+Display	Anzeige
+Fullscreen	Vollbild
+Window	Fenster
+Resolution	Auflösung
+Automatic	Automatisch
+Quality	Qualität
+Volumetric clouds	Volumenwolken
+Global illumination	Globale Beleuchtung
+Film look	Kinobild
+VSync (no tearing)	VSync (kein Zerreißen)
+Frame rate limit	Höchste Bildrate
+same as display	wie Bildschirm
+Field of view	Sichtfeld
+Interface size	Größe der Anzeigen
+Master volume	Gesamtlautstärke
+Music	Musik
+Work and villagers	Arbeit und Bewohner
+Nature and fire	Natur und Feuer
+Mouse sensitivity	Mausempfindlichkeit
+Invert mouse up and down	Maus hoch und runter umkehren
+Head bob while walking	Kopfwackeln beim Laufen
+Click a key to change it. If the new one is taken, the two swap.	Klicke auf eine Taste, um sie zu ändern. Ist die neue schon vergeben, tauschen beide.
+Press a key …	Taste drücken …
+Reset all	Alles auf Standard
+Your village	Dein Dorf
+Shells	Muscheln
+Villagers	Bewohner
+Parts to carry	Teile tragen
+Strength	Kraft
+Close	Schließen
+Tasks	Aufgaben
+Upgrades	Verbesserungen
+Finish a hut, then the first villagers move in.	Baue eine Hütte fertig, dann ziehen die ersten Bewohner ein.
+You are very cold. Go to the fire or into a finished house.	Dir ist sehr kalt. Geh ans Feuer oder in ein fertiges Haus.
+Empty hands	Hände leer
+All buildings are finished.	Alle Bauten sind fertig.
+Wood	Holz
+fell, split, set posts	fällen, spalten, Pfosten setzen
+cut and weave	schneiden und flechten
+dig, tread, plaster	stechen, stampfen, verputzen
+cut, dry, thatch	schneiden, trocknen, decken
+gather, set bases and stairs	sammeln, Sockel und Treppen setzen
+Start game	Spiel starten
+a village by hand	ein Dorf von Hand
+{0} of {1} parts	{0} von {1} Teilen
+{0} of {1} parts built	{0} von {1} Teilen gebaut
+last played	zuletzt gespielt
+Fell trees, cut reed and rods, dig clay and later gather stone: hold {0}.	Fälle Bäume, schneide Schilf und Ruten, stich Lehm und sammle später Stein: {0} halten.
+From the first farmers on, workplaces turn raw goods into posts, daub and thatch. Put material down and lend a hand: hold {0}.	Ab den ersten Bauern machst du an Werkplätzen Pfosten, Strohlehm und Reetbündel. Lege Material ab und hilf mit: {0} halten.
+Villagers move into finished houses. Give them tasks and buy upgrades: {0}.	In fertige Häuser ziehen Bewohner ein. Gib ihnen Aufgaben und kaufe Verbesserungen: {0}.
+Off	Aus
+On	An
+1 villager is free	1 Bewohner ist frei
+{0} villagers are free	{0} Bewohner sind frei
+Complete	Fertig
+from {0} parts	ab {0} Teilen
+{0} villagers	{0} Bewohner
+{0} free	{0} frei
+Fell a birch (hold {0}) and carry the logs to the glowing plan.	Fälle eine Birke ({0} halten) und trage die Stämme zum leuchtenden Bauplan.
+{0}: {1} × {2} to go	{0}: noch {1} × {2}
+Polished axe	Geschliffenes Beil
+Harvest 35 % faster	Ernten 35 % schneller
+Carrying basket	Tragekorb
+Carry 3 more parts	3 Teile mehr tragen
+Hide shoes	Fellschuhe
+Walk 10 % faster	10 % schneller laufen
+Larger workplaces	Größere Werkplätze
+4 more places per workplace	4 Plätze mehr je Werkplatz
+Lore of the elders	Wissen der Alten
+Workplaces 25 % faster	Werkplätze 25 % schneller
+Practised hands	Geübte Hände
+Set 1 more part per click	1 Teil mehr pro Klick setzen
+Work songs	Arbeitslieder
+Villagers 25 % faster	Bewohner 25 % schneller
+Language	Sprache

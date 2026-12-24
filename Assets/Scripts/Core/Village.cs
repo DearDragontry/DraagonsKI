@@ -209,8 +209,8 @@ namespace Villages
         {
             if (d == null || d.version != 1 || d.buildings == null || d.buildings.Length > sites.Count || d.upgrades == null || d.upgrades.Length != upgrades.Length
                 || d.jobs == null || d.jobs.Length > jobs.Length || d.carry == null || d.carry.Length > carry.Length || d.stations == null || d.stations.Length > stations.Length
-                || d.strength < 1) throw new FormatException("Unbekannter Spielstand");
-            for (int i = 0; i < d.buildings.Length; i++) if (d.buildings[i].Length != sites[i].done.Length) throw new FormatException("Unbekannter Bauplan");
+                || d.strength < 1) throw new FormatException("Unknown save");
+            for (int i = 0; i < d.buildings.Length; i++) if (d.buildings[i].Length != sites[i].done.Length) throw new FormatException("Unknown building");
             for (int i = 0; i < d.buildings.Length; i++)
                 for (int k = 0; k < d.buildings[i].Length; k++) if (d.buildings[i][k] == '1') { sites[i].Mark(k); Placed++; }
             while (!Won && EpochComplete(Epoch)) Epoch++;

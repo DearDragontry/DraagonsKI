@@ -18,7 +18,7 @@ namespace Villages
         public static void Create()
         {
             Directory.CreateDirectory("Assets/Scenes"); Directory.CreateDirectory("Assets/Settings");
-            PlayerSettings.companyName = "DearDragontry"; PlayerSettings.productName = "How they build the Villages";
+            PlayerSettings.companyName = "DearDragontry"; PlayerSettings.productName = "Thatchfolk";
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
@@ -112,7 +112,7 @@ namespace Villages
             // "-to [folder]" baut woanders hin, damit eine laufende Fassung nicht gestört wird
             var args = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(args, "-to") + 1;
             string folder = i > 0 && i < args.Length ? args[i] : "Builds/Windows";
-            var report = BuildPipeline.BuildPlayer(new[] { ScenePath }, folder + "/HowTheyBuildTheVillages.exe", BuildTarget.StandaloneWindows64, BuildOptions.None);
+            var report = BuildPipeline.BuildPlayer(new[] { ScenePath }, folder + "/Thatchfolk.exe", BuildTarget.StandaloneWindows64, BuildOptions.None);
             Debug.Log("Build: " + report.summary.result + ", " + report.summary.totalSize / 1048576 + " MB");
             if (Application.isBatchMode && report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
         }

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using static Villages.Lang;
 
 namespace Villages
 {
@@ -54,8 +55,8 @@ namespace Villages
                 trees.Add(Tree.Create(transform, Art.Variant(kinds[rnd.Next(4)], i), new Vector3(x, Height(x, z), z), R(0, 360), R(0.9f, 1.45f)));
             }
             for (int i = 0; i < 6; i++) { float a = (212 + i * 5) * Mathf.Deg2Rad, r = R(33, 37); trees.Add(Tree.Create(transform, Art.Variant("tree2", i), new Vector3(r * Mathf.Cos(a), 0, 6 + r * Mathf.Sin(a)), R(0, 360), R(0.9f, 1.2f))); }   // Birken für das erste Lager
-            for (int i = 0; i < 16; i++) AddGather(Art.Variant("hazel", i), Item.Rods, "Ruten schneiden", new Vector3(R(34, 42), 0, R(-13, 16)), R(0.9f, 1.3f), 0.8f);
-            for (int i = 0; i < 44; i++) AddGather("reeds", Item.Reed, "Schilf schneiden", new Vector3(-28 + i * 1.3f, -0.3f, R(-34.5f, -31.5f)), R(0.8f, 1.15f), 0.9f);
+            for (int i = 0; i < 16; i++) AddGather(Art.Variant("hazel", i), Item.Rods, "Cut rods", new Vector3(R(34, 42), 0, R(-13, 16)), R(0.9f, 1.3f), 0.8f);
+            for (int i = 0; i < 44; i++) AddGather("reeds", Item.Reed, "Cut reed", new Vector3(-28 + i * 1.3f, -0.3f, R(-34.5f, -31.5f)), R(0.8f, 1.15f), 0.9f);
             var tufts = new List<Vector4>();
             for (int i = 0; i < 700; i++) { float a = R(0, 6.28f), r = R(3, 62), x = r * Mathf.Cos(a), z = 6 + r * Mathf.Sin(a); if (z > -30) tufts.Add(new Vector4(x, z, R(0, 360), R(0.7f, 1.5f))); }
             var rocks = new List<Transform>();
@@ -63,7 +64,7 @@ namespace Villages
             foreach (var h in new[] { new Vector3(-90, -3, 100), new Vector3(20, -3, 125), new Vector3(110, -3, 80), new Vector3(-130, -3, 30), new Vector3(140, -3, 0) }) Art.Make("hill", transform, h, R(-30, 30), 1.3f);
 
             // ab den ersten Bauern: Lehmgrube, Werkplätze, Ziegen, dann Getreide und Töpfe
-            byEpoch[1].Add(AddGather("claypit", Item.Clay, "Lehm stechen", ClayPos, 1, 2.3f).gameObject);
+            byEpoch[1].Add(AddGather("claypit", Item.Clay, "Dig clay", ClayPos, 1, 2.3f).gameObject);
             for (int i = 0; i < 3; i++) byEpoch[1].Add(StationView.Create(transform, StationModels[i], StationPos[i], village.stations[i]).gameObject);
             for (int i = 0; i < 5; i++) { herd.Add(Roamer.Create(transform, new Vector3(-15, 0, -13), 4.5f)); byEpoch[1].Add(herd[i].gameObject); }
             for (int i = 0; i < 42; i++) byEpoch[2].Add(Art.Make("wheat", transform, new Vector3(18 + i % 7, 0, 16 + i / 7), R(0, 360)));
@@ -103,7 +104,7 @@ namespace Villages
         void Later(Village village)
         {
             foreach (var p in new[] { new Vector3(-27, 0, -25.5f), new Vector3(-13, 0, -27.5f), new Vector3(8, 0, -27), new Vector3(16, 0, -26), new Vector3(22, 0, -28), new Vector3(38, 0, -26.5f) })
-                byEpoch[4].Add(AddGather("quarry", Item.Stone, "Steine sammeln", p, 1, 1).gameObject);
+                byEpoch[4].Add(AddGather("quarry", Item.Stone, "Gather stones", p, 1, 1).gameObject);
             foreach (var (x, z, light) in new[] { (-2.6f, -12.4f, false), (2.6f, -12.4f, false), (-2.8f, -25.4f, true), (2.8f, -25.4f, true), (-15.2f, 17.6f, false), (-17.8f, 15, false), (22.2f, -23.6f, true) })
             {
                 var basket = Art.Make("basket_fire", transform, new Vector3(x, 0, z), x * 40); byEpoch[4].Add(basket);

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using static Villages.Lang;
 
 namespace Villages
 {
@@ -29,7 +30,7 @@ namespace Villages
         }
 
         public bool Standing => falling < 0 && regrow <= 0;
-        public string Prompt => !Standing ? null : Game.I.V.Room > 0 ? "Baum fällen (halten)" : Player.Full;
+        public string Prompt => !Standing ? null : Game.I.V.Room > 0 ? T("Fell the tree (hold)") : Player.Full;
 
         public void Use(float dt)
         {
@@ -78,7 +79,7 @@ namespace Villages
     {
         public Item item; public string verb;
         float t;
-        public string Prompt => Game.I.V.Room > 0 ? verb + " (halten)" : Player.Full;
+        public string Prompt => Game.I.V.Room > 0 ? T("{0} (hold)", T(verb)) : Player.Full;
         public void Use(float dt)
         {
             var v = Game.I.V;
@@ -101,7 +102,7 @@ namespace Villages
         Station s; float t, sound;
         readonly List<GameObject> shown = new List<GameObject>();
         int shownWork = -1, shownReady = -1;
-        static readonly string[] Verbs = { "Stämme spalten", "Lehm mit Stroh stampfen", "Schilf wenden", "Ziegel formen und brennen" };
+        static readonly string[] Verbs = { "Split logs", "Tread clay with straw", "Turn the reed", "Shape and fire tiles" };
         string verb;
 
         public static StationView Create(Transform parent, string model, Vector3 pos, Station s)
@@ -118,10 +119,10 @@ namespace Villages
             get
             {
                 var v = Game.I.V;
-                string state = s.data.working.Count > 0 ? "\n[" + Options.KeyName(Act.Help) + "] " + verb + " · " + Mathf.RoundToInt(Best() * 100) + " %" : "";
-                if (v.carry[(int)s.raw] > 0 && s.Free > 0) return Names.Of(s.raw) + " ablegen" + state;
-                if (s.data.ready > 0) return (v.Room > 0 ? Names.Of(s.product) + " nehmen (" + s.data.ready + ")" : Player.Full) + state;
-                return (s.data.working.Count > 0 ? Names.Of(s.product) + " in Arbeit" : "Hier wird " + Names.Of(s.raw) + " zu " + Names.Of(s.product)) + state;
+                string state = s.data.working.Count > 0 ? "\n[" + Options.KeyName(Act.Help) + "] " + T(verb) + " · " + Mathf.RoundToInt(Best() * 100) + " %" : "";
+                if (v.carry[(int)s.raw] > 0 && s.Free > 0) return T("Put down: {0}", Names.Of(s.raw)) + state;
+                if (s.data.ready > 0) return (v.Room > 0 ? T("Take: {0} ({1})", Names.Of(s.product), s.data.ready) : Player.Full) + state;
+                return (s.data.working.Count > 0 ? T("{0}: in the making", Names.Of(s.product)) : T("{0} becomes {1} here", Names.Of(s.raw), Names.Of(s.product))) + state;
             }
         }
 
@@ -221,12 +222,12 @@ namespace Villages
         }
     }
 
-    /// <summary>German names and hand models of the goods.</summary>
+    /// <summary>Names and hand models of the goods.</summary>
     public static class Names
     {
-        static readonly string[] names = { "Stamm", "Pfosten", "Ruten", "Lehm", "Strohlehm", "Schilf", "Reetbündel", "Stein", "Dachziegel" };
+        static readonly string[] names = { "Log", "Post", "Rods", "Clay", "Daub", "Reed", "Thatch", "Stone", "Roof tile" };
         static readonly string[] models = { "i_log", "i_post", "i_rods", "i_clay", "i_daub", "i_reed", "i_thatch", "i_stone", "i_tile" };
-        public static string Of(Item i) => names[(int)i];
+        public static string Of(Item i) => T(names[(int)i]);
         public static string Model(Item i) => models[(int)i];
         /// <summary>The noise it makes when it is set into a building.</summary>
         public static string Sound(Item i) => i is Item.Log or Item.Post or Item.Rods ? "wood" : i is Item.Stone or Item.Tile ? "stone" : "soft";

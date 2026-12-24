@@ -40,16 +40,16 @@ namespace Villages
     /// <summary>The epochs and the layout of every building. Sources: design/game-brief.md.</summary>
     public static class Plans
     {
-        public static readonly string[] EpochNames = { "Das Lager", "Die ersten Bauern", "Das Dorf", "Das geschützte Dorf", "Das Handwerkerdorf", "Das Fachwerkhaus" };
-        public static readonly string[] EpochYears = { "um 7800 v. Chr.", "um 5500 v. Chr.", "um 5200 v. Chr.", "um 5000 v. Chr.", "um 4900 v. Chr.", "um 1300 n. Chr." };
+        public static readonly string[] EpochNames = { "The Camp", "The First Farmers", "The Village", "The Guarded Village", "The Craft Village", "The Timber House" };
+        public static readonly string[] EpochYears = { "around 7800 BC", "around 5500 BC", "around 5200 BC", "around 5000 BC", "around 4900 BC", "around AD 1300" };
         public static readonly string[] EpochFacts =
         {
-            "Jäger und Sammler bauten Hütten aus Stangen, gedeckt mit Schilf oder Grassoden.",
-            "Die ersten Bauern stellten Langhäuser auf fünf Pfostenreihen. Den Lehm gruben sie direkt neben dem Haus.",
-            "Brunnen aus gespaltenen Eichenbohlen gehören zu den ältesten erhaltenen Holzbauten der Welt.",
-            "Manche Dörfer schützten sich zeitweise mit Palisade und Graben. Die längsten Häuser maßen bis zu 45 Meter.",
-            "In Goseck trafen sich Menschen um 4900 v. Chr. in einem Kreis aus Palisaden, wohl auch für Feste und Rituale. Speicher auf Steinfüßen hielten Korn trocken und Mäuse fern.",
-            "Sechstausend Jahre später: Das Fachwerkhaus in der Heugasse 3 in Esslingen ist auf 1261/62 datiert. Dachziegel schützten vor Feuer und lösten langsam das Reet ab."
+            "Hunters and gatherers built huts of poles, covered with reed or turf.",
+            "The first farmers raised longhouses on five rows of posts. They dug the clay right beside the house.",
+            "Wells lined with split oak planks are among the oldest wooden structures still standing.",
+            "Some villages guarded themselves with a palisade and a ditch for a time. The longest houses measured up to 45 metres.",
+            "Around 4900 BC people met inside a ring of palisades at Goseck, probably for feasts and rituals too. Stores on stone feet kept grain dry and mice away.",
+            "Six thousand years later: the timber-framed house at Heugasse 3 in Esslingen dates from 1261/62. Roof tiles guarded against fire and slowly replaced thatch."
         };
 
         public static readonly Vector3 PalisadeCenter = new Vector3(0, 0, 6);
@@ -61,21 +61,21 @@ namespace Villages
 
         public static List<Plan> All() => new List<Plan>
         {
-            Hut("hut1", "Rundhütte am Feuer", -7, -8),
-            Hut("hut2", "Rundhütte am See", 7, -8),
-            Longhouse("house1", "Langhaus", 1, 6, 4, new Vector3(-13, 0, 6), 0),
+            Hut("hut1", "Round hut by the fire", -7, -8),
+            Hut("hut2", "Round hut by the lake", 7, -8),
+            Longhouse("house1", "Longhouse", 1, 6, 4, new Vector3(-13, 0, 6), 0),
             Oven(new Vector3(5.5f, 0, 3)),
-            Longhouse("house2", "Langhaus der Töpfer", 2, 8, 5, new Vector3(13, 0, 7), 0),
-            Longhouse("house3", "Langhaus der Hirten", 2, 8, 5, new Vector3(-22.5f, 0, 6), 0),
+            Longhouse("house2", "Potters' longhouse", 2, 8, 5, new Vector3(13, 0, 7), 0),
+            Longhouse("house3", "Herders' longhouse", 2, 8, 5, new Vector3(-22.5f, 0, 6), 0),
             Well(new Vector3(0, 0, 9)),
-            Longhouse("house4", "Großes Langhaus", 3, 12, 9, new Vector3(0, 0, 23), 90),
+            Longhouse("house4", "Great longhouse", 3, 12, 9, new Vector3(0, 0, 23), 90),
             Palisade(),
             // new buildings only at the end, a save lists them in this order
-            Baked("granary", "Getreidespeicher", 4, 0, new Vector3(17.8f, 0, 24), 180, new Vector2(2.2f, 2.2f), "Steinfüße", "Boden", "Lehmwand", "Reetdach"),
-            Baked("pen", "Tiergehege mit Stall", 4, 0, new Vector3(-16, 0, -10), 0, new Vector2(4.6f, 4.4f), "Zaunpfähle", "Flechtzaun", "Unterstand", "Reetdach"),
-            Baked("workshop", "Werkstatt mit Brennofen", 4, 0, new Vector3(21, 0, -4.5f), -90, new Vector2(3.4f, 3.5f), "Ständer und Balken", "Reetdach", "Flechtwände", "Brennofen"),
-            Baked("hall", "Versammlungshaus", 4, 0, new Vector3(-20.1f, 0, 19.9f), 135, new Vector2(3.4f, 3.7f), "Ahnensteine", "Geschnitzte Säulen", "Reetdach", "Flechtwände", "Bemalter Lehm"),
-            Baked("timber", "Fachwerkhaus", 5, 6, new Vector3(30, 0, -19.5f), 230, new Vector2(5.4f, 4.9f), "Steinsockel", "Fachwerk", "Flechtwerk", "Weißer Putz", "Ziegeldach", "Fenster und Tür", "Schornstein und Treppe")
+            Baked("granary", "Granary", 4, 0, new Vector3(17.8f, 0, 24), 180, new Vector2(2.2f, 2.2f), "Stone feet", "Floor", "Clay wall", "Thatched roof"),
+            Baked("pen", "Animal pen with stable", 4, 0, new Vector3(-16, 0, -10), 0, new Vector2(4.6f, 4.4f), "Fence posts", "Wattle fence", "Shelter", "Thatched roof"),
+            Baked("workshop", "Workshop with kiln", 4, 0, new Vector3(21, 0, -4.5f), -90, new Vector2(3.4f, 3.5f), "Posts and beams", "Thatched roof", "Wattle walls", "Kiln"),
+            Baked("hall", "Meeting house", 4, 0, new Vector3(-20.1f, 0, 19.9f), 135, new Vector2(3.4f, 3.7f), "Ancestor stones", "Carved pillars", "Thatched roof", "Wattle walls", "Painted clay"),
+            Baked("timber", "Timber-framed house", 5, 6, new Vector3(30, 0, -19.5f), 230, new Vector2(5.4f, 4.9f), "Stone base", "Timber frame", "Wattle", "White plaster", "Tiled roof", "Windows and door", "Chimney and stairs")
         };
 
         [Serializable] class BakedPart { public string building, model, item; public int phase; public float x, y, z, ax, ay, az, bx, by, bz; }
@@ -107,7 +107,7 @@ namespace Villages
 
         static Plan Hut(string id, string name, float x, float z)
         {
-            var p = new Plan { id = id, name = name, epoch = 0, villagers = 2, pos = new Vector3(x, 0, z), half = new Vector2(2.6f, 2.6f), phases = new[] { "Stangengerüst", "Schilfdach" } };
+            var p = new Plan { id = id, name = name, epoch = 0, villagers = 2, pos = new Vector3(x, 0, z), half = new Vector2(2.6f, 2.6f), phases = new[] { "Pole frame", "Reed cover" } };
             const float r = 2.4f, h = 3.4f;
             var apex = new Vector3(0, h, 0);
             for (int i = 0; i < 10; i++)
@@ -135,7 +135,7 @@ namespace Villages
             var p = new Plan
             {
                 id = id, name = name, epoch = epoch, villagers = villagers, pos = pos, yaw = yaw, half = new Vector2(half + 0.6f, len / 2 + 0.6f),
-                phases = new[] { "Pfosten und Balken", "Reetdach", "Flechtwände", "Lehmbewurf" }
+                phases = new[] { "Posts and beams", "Thatched roof", "Wattle walls", "Clay daub" }
             };
             for (int f = 0; f <= bays; f++)
                 for (int k = -2; k <= 2; k++)
@@ -181,7 +181,7 @@ namespace Villages
 
         static Plan Oven(Vector3 pos)
         {
-            var p = new Plan { id = "oven", name = "Lehmbackofen", epoch = 1, pos = pos, half = new Vector2(1.4f, 1.4f), phases = new[] { "Lehmkuppel" } };
+            var p = new Plan { id = "oven", name = "Clay oven", epoch = 1, pos = pos, half = new Vector2(1.4f, 1.4f), phases = new[] { "Clay dome" } };
             for (int ring = 0; ring < 2; ring++)
                 for (int i = 0; i < (ring == 0 ? 7 : 4); i++)
                 {
@@ -194,7 +194,7 @@ namespace Villages
 
         static Plan Well(Vector3 pos)
         {
-            var p = new Plan { id = "well", name = "Brunnen aus Eichenbohlen", epoch = 2, pos = pos, half = new Vector2(1.5f, 1.5f), phases = new[] { "Bohlenkasten", "Schöpfgestell" } };
+            var p = new Plan { id = "well", name = "Oak-lined well", epoch = 2, pos = pos, half = new Vector2(1.5f, 1.5f), phases = new[] { "Plank shaft", "Drawing frame" } };
             for (int layer = 0; layer < 4; layer++)
                 for (int s = 0; s < 4; s++)
                 {
@@ -211,7 +211,7 @@ namespace Villages
 
         static Plan Palisade()
         {
-            var p = new Plan { id = "palisade", name = "Palisade", epoch = 3, pos = PalisadeCenter, phases = new[] { "Pfahlreihe" } };
+            var p = new Plan { id = "palisade", name = "Palisade", epoch = 3, pos = PalisadeCenter, phases = new[] { "Row of stakes" } };
             const int n = 80;
             for (int i = 0; i < n; i++)
             {

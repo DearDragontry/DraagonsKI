@@ -2,13 +2,14 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering.Universal;
+using static Villages.Lang;
 
 namespace Villages
 {
     /// <summary>First person control, carrying and placing parts.</summary>
     public class Player : MonoBehaviour
     {
-        public const string Full = "Du kannst nicht mehr tragen";
+        public static string Full => T("You cannot carry any more");
 
         public Camera cam;
         public string prompt;
@@ -62,7 +63,7 @@ namespace Villages
                 if (o.invertY) look.y = -look.y;
                 yaw += look.x; pitch = Mathf.Clamp(pitch - look.y, -85, 85);
                 move = new Vector3((Options.Held(Act.Right) ? 1 : 0) - (Options.Held(Act.Left) ? 1 : 0), 0, (Options.Held(Act.Forward) ? 1 : 0) - (Options.Held(Act.Back) ? 1 : 0)).normalized;
-                if (Options.Pressed(Act.Drop) && V.Carried > 0) { V.DropAll(); Game.I.hud.Toast("Last abgelegt"); Sfx.Play("soft"); }
+                if (Options.Pressed(Act.Drop) && V.Carried > 0) { V.DropAll(); Game.I.hud.Toast(T("Load dropped")); Sfx.Play("soft"); }
             }
             transform.rotation = Quaternion.Euler(0, yaw, 0); cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
             if (body.isGrounded) fall = free && Options.Pressed(Act.Jump) ? Mathf.Sqrt(2 * 18 * V.B.jumpHeight) : -2; else fall -= 18 * dt;
@@ -99,7 +100,7 @@ namespace Villages
             if (site == null) return;
             var item = site.plan.slots[slot].item;
             bool have = V.carry[(int)item] > 0;
-            prompt = have ? Names.Of(item) + " einsetzen · " + site.plan.phases[site.Phase] : site.plan.name + " braucht: " + Names.Of(item);
+            prompt = have ? T("Set: {0} · {1}", Names.Of(item), T(site.plan.phases[site.Phase])) : T("{0} needs: {1}", T(site.plan.name), Names.Of(item));
             Game.I.Highlight(site, slot);
             if (!have || !use || placeWait > 0) return;
             placeWait = 0.22f;

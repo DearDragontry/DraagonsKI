@@ -1,4 +1,6 @@
-# Game Brief: How they build the Villages
+# Game Brief: Thatchfolk
+
+> Bis 25.12.2026 hieß das Spiel „How they build the Villages“. Der neue Name steht für die Leute unter dem Reetdach (thatch, folk); im Steam-Shop gab es am 25.12.2026 keinen Treffer dafür. Das ist keine Markenrecherche.
 
 ## In your words
 Das Spiel soll How they build the Villages heißen. Recherchiere bitte genau darüber wie die menschen früher primitiv dörfer gbaut haben und setzte es spielerisch in loe poly grafik um. baue spielmechaniken von how they build the pyramids ein. das man den fortschritt merkt.
@@ -18,7 +20,7 @@ Das Spiel soll How they build the Villages heißen. Recherchiere bitte genau dar
 ## Look and references
 - Look: warmes, flach schattiertes Low-Poly. Palette: Wiese `#7FA650`, Laub `#4F7F3A`, Eiche `#8A5F3C`, Reet `#D8B45A`, Lehm `#C08A5A`, Wasser `#4FA3B5`, Akzent `#F2B134`. Muster auf Holz, Reet, Lehm und Stein sind gerechnet, keine Fototexturen. Morgens und abends fällt warmes Licht in Strahlen, nachts leuchten Feuer, fertige Häuser, Mond und Sterne. *(guessed)*
 - Bauten: Reet liegt in ausgefransten Lagen, Giebel schließen bis auf ein Rauchloch, der Ofen ist eine runde Kuppel. Ist ein Haus fertig, ziehen Dinge ein: First, Türfell, Schädel über der Tür, Brennholz, Bank, Mahlstein, Betten, Herd.
-- Menüs: jedes Fenster ist eine Hausfront aus Reetdach, Pfosten und Lehmwand, Knöpfe sind Bohlen, Balken sind Palisaden. Das eigene Dorf steht als kleines Modell aus den echten Bauteilen in Pause, Spielständen und Dorffenster. Alles ist gezeichnet (Look.cs). Schriften: Skranji und Alegreya Sans, beide OFL.
+- Menüs: jedes Fenster ist eine Hausfront aus Reetdach, Pfosten und Lehmwand, Knöpfe sind Bohlen, Balken sind Palisaden. Das eigene Dorf steht als kleines Modell aus den echten Bauteilen in Pause, Spielständen und Dorffenster. Alles ist gezeichnet (Look.cs). Schriften: Skranji und Alegreya Sans, beide OFL. Sprache: Englisch, Deutsch wählbar (Resources/de.txt).
 - References: How they build the pyramids (Kreislauf, Freischaltungen, Helfer, Meilensteine).
 - View: 3D · Camera: First Person
 
@@ -97,7 +99,7 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
   9. Kinobild
 
 ## Out of scope
-- Förderbänder, Antriebsnetz, Fernbau, Händler, Minispiele, Koop, Gamepad, weitere Sprachen: erst nach dem ersten Spielen
+- Förderbänder, Antriebsnetz, Fernbau, Händler, Minispiele, Koop, Gamepad: erst nach dem ersten Spielen
 
 ## Build order
 1. Rundhütte von der Ernte bis zum letzten Teil
