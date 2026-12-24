@@ -442,7 +442,7 @@ namespace Villages
         {
             ao.intensity = quality > 0 ? 2.8f : 0;   // not "active = false": then URP falls back to its own values, which are on
             ao.downsample = quality < 2;
-            ao.sampleCount = quality < 2 ? ScreenSpaceAmbientOcclusionSampleCount.Medium : ScreenSpaceAmbientOcclusionSampleCount.High;
+            ao.sampleCount = ScreenSpaceAmbientOcclusionSampleCount.Medium;
         }
 
         /// <summary>Glow on or off, for pictures to compare.</summary>

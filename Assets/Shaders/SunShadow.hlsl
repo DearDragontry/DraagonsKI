@@ -89,7 +89,7 @@ half SunShadow(float4 shadowCoord, float3 p, half4 shadowMask, half4 probes, boo
     uint2 xy = (uint2)shadowPixel & 1;
     float turn = 6.2832 * InterleavedGradientNoise(floor(shadowPixel * 0.5), 0) + 1.5708 * (xy.x + 2 * xy.y), light = facing > 0 ? 1 : 0;
     float2 dir = float2(cos(turn), sin(turn)), found = 0;
-    float share = cascade < 2 ? 1 : 0.5;   // half the samples from about 17 m on
+    float share = (cascade < 2 ? 1 : 0.5) * clamp(0.04 / pixel, 0.4, 1);   // half the samples from about 17 m on, fewer still where a pixel is as wide as the half shadow
     bool soft = _SunShadow.y > 0;
     if (inside && soft) found = Search(s, dir, share);
     found = BlockMean(found);

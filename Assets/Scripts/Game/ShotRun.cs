@@ -54,6 +54,24 @@ namespace Villages
                     var c = one.Split(','); float N(int i) => float.Parse(c[i], System.Globalization.CultureInfo.InvariantCulture);
                     yield return Shot(c[0], new Vector3(N(1), N(2), N(3)), N(4), N(5), N(6));
                 }
+                if (Array.IndexOf(args, "-tempo") >= 0)
+                {
+                    var urp = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)QualitySettings.renderPipeline ?? (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+                    var lake = GameObject.Find("See");
+                    var tries = new (string, Action)[] { ("alles", () => { }), ("ohne AO", () => g.world.Occlusion(0)), ("AO halb", () => g.world.Occlusion(1)), ("Sonne hart", () => Shader.SetGlobalVector("_SunShadow", new Vector4(0, 0, Shader.GetGlobalVector("_SunShadow").z))),
+                        ("Sonne 16/24", () => Shader.SetGlobalVector("_SunShadow", new Vector4(16, 24, Shader.GetGlobalVector("_SunShadow").z))), ("ohne Dunst", () => Haze.Share = 0), ("ohne Leuchten", () => g.world.ShowGlow(false)), ("Gras 1", () => g.world.ShowGrass(1)), ("Gras 0", () => g.world.ShowGrass(0)),
+                        ("MSAA 2", () => urp.msaaSampleCount = 2), ("Schatten 55 m", () => urp.shadowDistance = 55), ("ohne See", () => lake.SetActive(false)), ("Muster 1", () => Shader.SetGlobalFloat("_PatternDetail", 1)), ("ohne Muster", () => Shader.SetGlobalFloat("_PatternDetail", -1)),
+                        ("ohne Leute", () => { foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.zero; }), ("ohne Nachbearbeitung", () => UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(g.player.cam).renderPostProcessing = false), ("alles noch einmal", () => { }) };
+                    foreach (var (pos, yaw, pitch, at, name) in new[] { (new Vector3(-30, 27, -46), 32f, 30f, 0.4f, "oben"), (new Vector3(-2, 1.75f, -14), 350f, 4f, 0.3f, "Dorf") })
+                        foreach (var (what, act) in tries)
+                        {
+                            Options.Apply(); lake.SetActive(true); g.world.ShowGlow(true); foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.one * one.Size;
+                            act(); QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; g.SetTime(at);
+                            g.player.enabled = false; g.player.Teleport(pos, yaw); g.player.cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
+                            yield return new WaitForSeconds(0.5f); yield return Speed(name + " " + what);
+                        }
+                    File.WriteAllText(Path.Combine(dir, "bericht.txt"), report.ToString());
+                }
                 Application.Quit(errors == 0 ? 0 : 1); yield break;
             }
             yield return Shot("01_start", new Vector3(0, 0.1f, 3.2f), 180, 5, 0.4f);
