@@ -1,1 +1,8 @@
+ok      Einstellungen und Reiter Ton geöffnet
+ok      Regler auf ein Viertel geklickt: 0,25
+ok      Qualität Mittel gewählt
+ok      zurück ins Spiel
+ok      Aufgabe vergeben
+ok      Fellschuhe gekauft
+ok      Dorffenster geschlossen
 Fehler 0

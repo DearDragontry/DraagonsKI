@@ -1,0 +1,22 @@
+Abstand nach dem Ausweichen: 2,6 m
+Bewohner setzten in 240 s Spielzeit: 0 Teile
+Bilder pro Sekunde bei der Arbeit, Hoch: 118
+Bilder pro Sekunde bei der Arbeit ohne Partikel, Hoch: 119
+Dabei gesetzt: 10 Teile
+Bilder pro Sekunde gegen die tiefe Sonne, Hoch: 125
+Bilder pro Sekunde gegen die tiefe Sonne ohne Strahlen, Hoch: 140
+Teile 776/776, Bewohner 38, Muscheln 4035, Fehler 0
+Abend: 6 sitzen am Feuer, 0,2 % stehen zu eng, 0 mal in Feuer oder Stamm
+Bilder pro Sekunde im fertigen Dorf, Hoch: 133
+Bilder pro Sekunde von oben mit dem ganzen Wald, Hoch: 110
+Bilder pro Sekunde nachts am Feuer, Hoch: 132
+Bilder pro Sekunde über den See, Hoch: 154
+Bilder pro Sekunde im fertigen Dorf, Mittel: 224
+Bilder pro Sekunde von oben mit dem ganzen Wald, Mittel: 167
+Bilder pro Sekunde nachts am Feuer, Mittel: 217
+Bilder pro Sekunde über den See, Mittel: 176
+Bilder pro Sekunde im fertigen Dorf, Niedrig: 343
+Bilder pro Sekunde von oben mit dem ganzen Wald, Niedrig: 330
+Bilder pro Sekunde nachts am Feuer, Niedrig: 441
+Bilder pro Sekunde über den See, Niedrig: 322
+AMD Radeon RX 6600, Direct3D12, 1920x1080
