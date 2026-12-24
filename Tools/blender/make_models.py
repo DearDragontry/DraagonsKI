@@ -418,6 +418,14 @@ def places():
     m.cone("oakDark", (1.3, 0, 0.3), 0.32, 0.28, 0.5, 8).cone("cut", (1.3, 0.5, 0.3), 0.26, 0.26, 0.02, 8)
     for i in range(9):
         m.box("cut", (rnd.uniform(-1.3, 1.3), 0.02, rnd.uniform(-1.2, 1.2)), (0.16, 0.03, 0.06), (0, rnd.uniform(0, 180), 0))
+    m.box("black", (0.02, 0.885, -0.15), (0.03, 0.03, 1.9))   # the split, two wedges in it
+    for z in (-0.75, -0.3):
+        m.box("cut", (0.02, 0.95, z), (0.05, 0.16, 0.13), (0, 0, 6))
+    m.cone("oak", (1.3, 0.53, 0.3), 0.022, 0.03, 0.62, 6, (0, 30, -38)).ball("stone", (1.33, 0.55, 0.32), (0.07, 0.2, 0.26), 1, 0, (20, 30, -38))   # an axe left in the block
+    m.cone("oak", (-1.25, 0.05, 0.75), 0.035, 0.03, 0.4, 6, (90, 35, 0)).cone("oakDark", (-1.03, 0.09, 1.0), 0.1, 0.1, 0.24, 8, (90, 35, 0))   # mallet
+    for i in range(14):
+        a, r = i * 2.4, 0.25 + 0.05 * i
+        m.box("cut" if i % 3 else "oak", (1.25 + r * math.cos(a), 0.015 + 0.012 * (i % 3), 0.45 + r * math.sin(a)), (0.17 - 0.006 * i, 0.02, 0.05), (i * 7 % 20 - 10, i * 67, 0))
     m.done()
     m = Model("s_mix")
     m.cone("clay", (0, 0, 0), 1.45, 1.35, 0.1, 10).cone("daub", (0, 0.1, 0), 1.15, 1.1, 0.06, 10)
@@ -426,12 +434,61 @@ def places():
         m.ball("stone", (1.4 * math.cos(a), 0.1, 1.4 * math.sin(a)), (0.45, 0.32, 0.4), 1, 0.03)
     for i in range(10):
         m.box("thatch", (rnd.uniform(-.8, .8), 0.17, rnd.uniform(-.8, .8)), (0.3, 0.015, 0.02), (0, rnd.uniform(0, 180), 0))
+    for i in range(7):   # trodden by feet: wet hollows
+        a = i * 2.4
+        m.cone("clay_plain", (0.33 * math.sqrt(i) * math.cos(a), 0.155, 0.33 * math.sqrt(i) * math.sin(a)), 0.13, 0.11, 0.012, 7)
+    m.cone("daub", (1.75, 0, 1.0), 0.12, 0.23, 0.21, 8).cone("daub", (1.75, 0.21, 1.0), 0.23, 0.16, 0.16, 8).cone("clay", (1.75, 0.37, 1.0), 0.175, 0.185, 0.04, 8).cone("stoneDark_plain", (1.75, 0.405, 1.0), 0.14, 0.14, 0.01, 8)   # water
+    for i in range(3):   # straw in sheaves
+        m.cone("thatch", (-1.75 + 0.3 * (i % 2), 0, 0.75 + 0.3 * i), 0.15, 0.07, 0.42, 7, (0, i * 50, 7)).cone("wheat", (-1.75 + 0.3 * (i % 2) - 0.05, 0.4, 0.75 + 0.3 * i), 0.07, 0.17, 0.26, 7, (0, i * 50, 7)).cone("oakDark", (-1.75 + 0.3 * (i % 2) - 0.05, 0.37, 0.75 + 0.3 * i), 0.082, 0.082, 0.035, 7, (0, i * 50, 7))
+    m.cone("oak", (0.55, 0.12, -0.35), 0.03, 0.026, 1.35, 6, (28, 60, 0)).box("oak", (0.6, 0.2, -0.32), (0.2, 0.34, 0.035), (28, 60, 0))   # paddle
     m.done()
     m = Model("s_rack")
     for x in (-1.3, 1.3):
         m.cone("oakDark", (x, 0, -0.35), 0.06, 0.05, 2.0, 6, (10, 0, 0)).cone("oakDark", (x, 0, 0.35), 0.06, 0.05, 2.0, 6, (-10, 0, 0))
     for y in (0.75, 1.3, 1.85):
         m.cone("oak", (1.5, y, 0), 0.045, 0.045, 3.0, 6, (0, 0, 90))
+        for x in (-1.3, 1.3):   # tied, not nailed
+            m.box("thatch", (x, y, 0), (0.11, 0.05, 0.15), (0, 0, 38)).box("thatch", (x, y, 0), (0.11, 0.05, 0.15), (0, 0, -38))
+    for x in (-1.3, 1.3):
+        m.cone("thatch", (x, 1.88, 0), 0.075, 0.075, 0.1, 7)
+    for i in range(3):   # reed that waits its turn, tied in bundles, leaning on the end
+        m.cone("reed", (1.62 + 0.17 * i, 0, 0.35 - 0.3 * i), 0.1, 0.06, 1.3 - 0.1 * i, 7, (-8, 10 * i, 9)).cone("thatchDark", (1.55 + 0.17 * i, 0.5, 0.28 - 0.3 * i), 0.09, 0.088, 0.05, 7, (-8, 10 * i, 9))
+    for i in range(8):
+        m.box("reed" if i % 2 else "thatchDark", (-1.0 + 0.3 * i, 0.012, 0.35 * math.sin(i * 2.4)), (0.5, 0.014, 0.018), (0, i * 53, 0))
+    m.done()
+    # What makes a finished oven and well complete. The buildings themselves are made of parts, see Plans.cs.
+    m = Model("d_oven")   # the mouth is where the seventh of the ring is missing
+    m.ball("clay_daub", (0, 0.16, 0), (1.76, 2.0, 1.76), 2)
+    m.cone("clay_daub", (0, 1.1, 0), 0.36, 0.2, 0.36, 8).cone("black", (0, 1.455, 0), 0.14, 0.14, 0.012, 8)   # smoke hole
+    a = math.radians(5 * 360 / 7)
+    out, side, turn = Vector((math.cos(a), 0, math.sin(a))), Vector((-math.sin(a), 0, math.cos(a))), math.degrees(math.atan2(math.cos(a), math.sin(a)))
+    at = lambda o, s, y: tuple(out * o + side * s + Vector((0, y, 0)))
+    m.ball("black", at(0.83, 0, 0.1), (0.68, 0.98, 0.24), 2, 0, (0, turn, 0))   # soot and dark
+    for i in range(7):   # arch of stones
+        t = math.pi * i / 6
+        m.ball("stone" if i % 2 else "stoneDark", at(0.93 - 0.1 * math.sin(t), 0.41 * math.cos(t), 0.1 + 0.55 * math.sin(t)), (0.24, 0.21, 0.26), 1, 0, (0, turn, i * 30))
+    m.box("stone", at(1.02, 0, 0.04), (0.8, 0.09, 0.36), (0, turn, 0))   # hearth stone with embers
+    for i in range(6):
+        m.ball("ember" if i % 2 else "flame", at(0.95 + 0.05 * (i % 3), -0.23 + 0.092 * i, 0.105), (0.1, 0.07, 0.09), 1)
+    for i in range(3):
+        m.cone("oakDark", at(0.93, -0.16 + 0.16 * i, 0.12), 0.035, 0.03, 0.34, 6, (72, turn + 24 * (i - 1), 0))
+    for i in range(6):   # firewood
+        m.cone("oak", at(0.72 + 0.17 * (i % 3) + 0.08 * (i // 3), 0.8, 0.075 + 0.14 * (i // 3)), 0.075, 0.07, 0.5, 6, (90, turn + 90, 0))
+    m.cone("oak", at(1.12, -0.62, 0), 0.024, 0.024, 1.25, 6, (-24, turn, 0)).box("cut", at(0.61, -0.62, 1.17), (0.26, 0.3, 0.03), (-24, turn, 0))   # peel for the bread
+    m.done()
+    m = Model("d_well")
+    m.cone("stoneDark_plain", (0, 0.42, 0), 0.8, 0.8, 0.02, 8)   # dark water
+    m.cone("thatch", (-0.16, 2.4, 0), 0.128, 0.128, 0.32, 9, (0, 0, -90))   # rope around the beam
+    m.cone("thatch", (0.1, 1.66, 0), 0.02, 0.02, 0.78, 6)
+    def bucket(x, y, z, turn):
+        m.cone("oak", (x, y, z), 0.15, 0.19, 0.3, 9, (0, turn, 0)).cone("cut", (x, y + 0.298, z), 0.165, 0.165, 0.008, 9, (0, turn, 0)).cone("stoneDark_plain", (x, y + 0.302, z), 0.15, 0.15, 0.008, 9)
+        for h, r in ((0.05, 0.163), (0.21, 0.186)):
+            m.cone("thatchDark", (x, y + h, z), r, r + 0.004, 0.035, 9, (0, turn, 0))
+    bucket(0.1, 1.27, 0, 0)
+    for s in (-1, 1):
+        m.cone("thatch", (0.1 + s * 0.18, 1.55, 0), 0.014, 0.014, 0.21, 5, (0, 0, s * 58))
+    bucket(0.45, 0, 1.22, 20)
+    m.box("oakDark", (-0.35, 0.05, 1.3), (0.8, 0.1, 0.3), (0, 6, 0))   # step
     m.done()
     m = Model("fire")
     for i in range(9):
