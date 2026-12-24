@@ -38,6 +38,7 @@ namespace Villages
         public void Build(Village village)
         {
             rnd = new System.Random(11);
+            Shader.SetGlobalFloat("_HomeCount", 0);
             Ground();
             var fire = Art.Make("fire", transform, Vector3.zero);
             fire.AddComponent<CapsuleCollider>().radius = 0.9f;
@@ -299,9 +300,13 @@ namespace Villages
             foreach (var m in grounds) m.SetTexture("_WornMap", worn);
         }
 
-        /// <summary>Beaten earth inside a finished home, in the blue of the worn map: up to the walls and a step out of the door.</summary>
+        readonly Vector4[] homes = new Vector4[8]; int homeCount;
+        /// <summary>Beaten earth inside a finished home, in the blue of the worn map: up to the walls and a step out of the door. Around a hut feet have worn a ring.
+        /// Also tells the shader where the light of the hearth ends.</summary>
         public void Floor(Plan plan)
         {
+            homes[homeCount++] = new Vector4(plan.pos.x, plan.pos.z, plan.epoch == 0 ? 0 : plan.half.y - 0.6f, plan.yaw > 45 ? 1 : 0);
+            Shader.SetGlobalVectorArray("_Homes", homes); Shader.SetGlobalFloat("_HomeCount", homeCount);
             int n = worn.width; var area = grounds[0].GetVector("_HeightArea"); var c = worn.GetPixels32(); bool hut = plan.epoch == 0;
             float reach = plan.half.magnitude + 2, side = plan.half.x - 0.6f, end = plan.half.y - 0.6f;   // half has 0.6 m to walk around it
             for (int k = 0; k < n; k++)
@@ -313,6 +318,7 @@ namespace Villages
                     float inside = hut ? 2.45f - l.magnitude : Mathf.Min(side - Mathf.Abs(l.x), end - Mathf.Abs(l.z));
                     var door = hut ? new Vector2(0, 2.3f) : new Vector2(0.75f, -end);
                     inside = Mathf.Max(inside, 0.9f - (new Vector2(l.x, l.z) - door).magnitude);
+                    if (hut) c[k * n + i].r = (byte)(255 * Mathf.Max(c[k * n + i].r / 255f, 0.85f * (1 - Mathf.InverseLerp(2.4f, 3.5f, l.magnitude))));
                     c[k * n + i].b = (byte)(255 * Mathf.Max(c[k * n + i].b / 255f, Mathf.Clamp01(0.5f + inside)));
                 }
             worn.SetPixels32(c); worn.Apply(false);

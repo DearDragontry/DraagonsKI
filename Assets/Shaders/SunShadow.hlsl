@@ -107,4 +107,44 @@ half SunShadow(float4 shadowCoord, float3 p, half4 shadowMask, half4 probes, boo
 }
 
 #define MainLightShadow SunShadow
+
+// ---------- Hearths ----------
+// The light of a hearth stays in its house and leaves only by the door. No shadow maps: the way from the light to the point is
+// cut with the outline of the house. URP asks for AdditionalLightShadow in RealtimeLights.hlsl.
+float4 _Homes[8];   // middle x and z, half length (0: a round hut), 1 if turned by 90 degrees. Set by World.Floor
+float _HomeCount;
+
+float3 AtHome(float3 p, float4 home)
+{
+    p.xz -= home.xy;
+    return home.w > 0.5 ? float3(-p.z, p.y, p.x) : p;
+}
+
+half HomeLight(float3 light, float3 p)
+{
+    for (int i = 0; i < (int)_HomeCount; i++)
+    {
+        float4 home = _Homes[i];
+        float3 l = AtHome(light, home), q = AtHome(p, home);
+        bool hut = home.z == 0;
+        if (hut ? dot(l.xz, l.xz) > 4 : max(abs(l.x) - 3, abs(l.z) - home.z) > 0) continue;
+        if (hut)
+        {
+            float out_ = length(q.xz) - 2.3, side = abs(q.x) / max(q.z, 0.01);   // the door looks to +z
+            return max(1 - smoothstep(0, 0.25, out_), (1 - smoothstep(0.24, 0.4, side)) * step(0, q.z));
+        }
+        float2 beyond = float2(abs(q.x) - 3, abs(q.z) - home.z);
+        half inside = 1 - smoothstep(0, 0.12, max(beyond.x, beyond.y));
+        if (q.z > -home.z) return inside;
+        float x = lerp(l.x, q.x, (-home.z - l.z) / (q.z - l.z));   // where the way crosses the wall with the door, open from 0 to 1.5
+        return max(inside, smoothstep(-0.1, 0.15, x) * (1 - smoothstep(1.35, 1.6, x)));
+    }
+    return 1;
+}
+
+half VillageLightShadow(int index, float3 p, half3 dir, half4 shadowMask, half4 probes, bool receive)
+{
+    return AdditionalLightShadow(index, p, dir, shadowMask, probes, receive) * HomeLight(_AdditionalLightsPosition[index].xyz, p);
+}
+#define AdditionalLightShadow VillageLightShadow
 #endif
