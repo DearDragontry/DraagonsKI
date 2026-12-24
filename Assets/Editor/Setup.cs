@@ -78,6 +78,7 @@ namespace Villages
                 AssetDatabase.CreateAsset(m, Res + "Leaf.mat");
             }
             if (!File.Exists(Res + "Water.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Water")), Res + "Water.mat");
+            if (!File.Exists(Res + "Fall.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Fall")), Res + "Fall.mat");
             if (!File.Exists(Res + "Sky.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Sky")), Res + "Sky.mat");
             if (!File.Exists(Res + "Clouds.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Hidden/Villages/Clouds")), Res + "Clouds.mat");
             if (!File.Exists(Res + "Particle.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Particle")), Res + "Particle.mat");

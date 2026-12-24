@@ -100,13 +100,6 @@ Shader "Villages/Water"
 
             float _Stars;   // 1 at night, set by World.Sky
 
-            // A number by chance for every triangle of a grid with cells of one unit.
-            int3 Triangle(float2 q)
-            {
-                q += 0.1 * sin(q.yx * 0.9);
-                return int3((int2)floor(q), frac(q.x) > frac(q.y));
-            }
-
             struct Drift
             {
                 float2 tilt;     // slope of the ripples

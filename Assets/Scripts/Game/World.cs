@@ -120,13 +120,18 @@ namespace Villages
         {
             var fall = Quaternion.Euler(0, 38, 0);
             Solid(Art.Make("cliff", transform, FallAt, fall, Vector3.one), new Vector3(0, 4, -4), new Vector3(36, 9, 11));
-            Art.Make("fall", transform, FallAt, fall, Vector3.one);
+            var water = Art.Make("fall", transform, FallAt, fall, Vector3.one).GetComponent<MeshRenderer>(); water.shadowCastingMode = ShadowCastingMode.Off;
+            water.sharedMaterial = new Material(Resources.Load<Material>("Fall")) { name = "Wasserfall" };
+            water.sharedMaterial.SetColor("_BaseColor", Color.Lerp(Art.Col("water"), Art.Col("day"), 0.35f)); water.sharedMaterial.SetColor("_FoamColor", Color.Lerp(Color.white, Art.Col("day"), 0.3f));
             foreach (var (model, x, z, yaw, size) in new[] { ("cliffb", -66f, -30f, 70f, 1.5f), ("cliffc", -40f, -38.5f, 25f, 0.8f), ("cliffc", 66f, -29f, -60f, 1.6f), ("cliffb", 72f, -38f, -40f, 1.9f), ("cliffb", 76f, 34f, -110f, 2f), ("cliffc", 34f, 82f, 200f, 2.2f), ("cliffb", -30f, 84f, 160f, 2.3f), ("cliffc", -80f, 26f, 100f, 2.1f) })
                 Solid(Art.Make(model, transform, new Vector3(x, Height(x, z) - 0.6f, z), Quaternion.Euler(0, yaw, 0), Vector3.one * size), new Vector3(0, 1.2f, 0), new Vector3(7, 4, 4));
-            static void Solid(GameObject rock, Vector3 center, Vector3 size) { var c = rock.AddComponent<BoxCollider>(); c.center = center; c.size = size; }
+            void Solid(GameObject rock, Vector3 center, Vector3 size) { cliffs.Add(rock); var c = rock.AddComponent<BoxCollider>(); c.center = center; c.size = size; }
         }
         /// <summary>Foot of the big cliff in the lake.</summary>
         public static readonly Vector3 FallAt = new Vector3(-55, -0.6f, -49);
+        /// <summary>Where the water hits the lake, x metres beside the middle.</summary>
+        public static Vector3 FallFoot(float x = 0) { var p = FallAt + Quaternion.Euler(0, 38, 0) * new Vector3(x, 0, 5); p.y = Lake.Level; return p; }
+        readonly List<GameObject> cliffs = new List<GameObject>();
 
         /// <summary>The pen is ready: the goats of the first farmers move in.</summary>
         public void Fold(Vector3 middle) { folded = true; foreach (var g in herd) g.Move(middle, 1.9f, true); }
@@ -314,7 +319,8 @@ namespace Villages
                 var p = r.position; p.y = Mathf.Min(0, Seen(p.x, p.z)); r.position = p;
                 if (p.y < Lake.Level) things.Add(new Flow.Thing { at = new Vector2(p.x, p.z), radius = 0.55f * r.localScale.x, hold = 1 });
             }
-            lake.SetFlow(Flow.Map((x, z) => z < ShoreZ - GroundCell ? -1.6f : Seen(x, z), things));
+            for (int i = -1; i <= 1; i++) { var foot = FallFoot(i * 1.2f); things.Add(new Flow.Thing { at = new Vector2(foot.x, foot.z), radius = 1.3f, foam = 0.95f }); }
+            lake.SetFlow(Flow.Map((x, z) => z < ShoreZ - GroundCell ? -1.6f : Seen(x, z), things, cliffs.ConvertAll(Flow.Rim)));
         }
 
         /// <summary>Where many feet leave bare earth: red around the fire, green around the workplaces and on the ways to the gates, from the second epoch on.</summary>

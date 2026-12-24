@@ -28,6 +28,13 @@ float Hash(int3 c, uint seed)
     return (h >> 8) * (1.0 / 16777216.0);
 }
 
+/// The triangle of a grid with cells of one unit that a point lies in, for Hash.
+int3 Triangle(float2 q)
+{
+    q += 0.1 * sin(q.yx * 0.9);
+    return int3((int2)floor(q), frac(q.x) > frac(q.y));
+}
+
 float Noise(float3 p, uint seed)
 {
     float3 f = floor(p), t = p - f;

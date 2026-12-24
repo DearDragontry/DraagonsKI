@@ -10,15 +10,15 @@ namespace Villages
     /// </summary>
     public class Fx : MonoBehaviour
     {
-        public enum Kind { Smoke, Dust, Spark, Chip, Straw, Leaf, Firefly, Pollen, Butterfly }
-        public static readonly int[] Limits = { 260, 160, 140, 160, 160, 420, 90, 60, 10 };
+        public enum Kind { Smoke, Dust, Spark, Chip, Straw, Leaf, Firefly, Pollen, Butterfly, Spray }
+        public static readonly int[] Limits = { 260, 160, 140, 160, 160, 420, 90, 60, 10, 60 };
 
         public static Fx I { get; private set; }
         /// <summary>Where houses let their smoke out.</summary>
         public readonly List<Vector3> chimneys = new List<Vector3>();
         readonly ParticleSystem[] systems = new ParticleSystem[Limits.Length];
         readonly List<float> puffs = new List<float>();
-        float spark, smoke, nature, flies;
+        float spark, smoke, nature, flies, spray;
 
         static readonly Color Smoky = Color.Lerp(Art.Col("white"), Art.Col("stone"), 0.35f), Earth = Color.Lerp(Art.Col("oak"), Art.Col("linen"), 0.45f);
         static readonly Color[] Shells = { Art.Col("white"), Art.Col("linen"), Art.Col("ember"), Art.Col("dusk"), Art.Col("leafLight") };
@@ -37,6 +37,7 @@ namespace Villages
             s[6] = fx.Make(Kind.Firefly, Shard(0.8f, 0.8f), 8); Fade(s[6], (0, 0), (0.14f, 1), (0.28f, 0.03f), (0.42f, 0.03f), (0.56f, 1), (0.7f, 0.03f), (0.85f, 0.9f), (1, 0)); Stir(s[6], 0.45f, 0.35f, 0);
             s[7] = fx.Make(Kind.Pollen, Shard(0.8f, 0.8f), 2.2f); Fade(s[7], (0, 0), (0.3f, 0.7f), (0.7f, 0.7f), (1, 0)); Stir(s[7], 0.2f, 0.3f, 0);
             s[8] = fx.Make(Kind.Butterfly, Paper(0.5f, 0.35f), 0); Stir(s[8], 1.1f, 0.4f, 0);
+            s[9] = fx.Make(Kind.Spray, puff, 0); Fade(s[9], (0, 0), (0.2f, 1), (0.5f, 0.7f), (1, 0)); Grow(s[9], (0, 0.35f), (0.5f, 0.85f), (1, 1.1f)); Stir(s[9], 0.12f, 0.3f, 0.5f); Wind(s[9], 0.12f);
             // wings: the width goes up and down
             var flap = new Keyframe[101]; for (int i = 0; i <= 100; i++) flap[i] = new Keyframe(i / 100f, i == 0 || i == 100 ? 0 : i % 2 == 0 ? 0.35f : 1);
             var size = s[8].sizeOverLifetime; size.enabled = true; size.separateAxes = true; size.x = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(flap)); size.y = size.z = new ParticleSystem.MinMaxCurve(1);
@@ -132,6 +133,8 @@ namespace Villages
 
             if (Options.I.quality == 0) return;
             var eye = Game.I.player.cam.transform.position;
+            for (spray += dt * 11 * share; spray > 1; spray--)   // where the waterfall hits the lake
+                Burst(Kind.Spray, World.FallFoot(Random.Range(-1.9f, 1.9f)) + Vector3.up * 0.2f, 1, Color.white, Art.Col("day"), 0.35f, new Vector3(0.3f, 0.8f, 0.45f), 0.35f, 0.8f, 1.9f, 3.6f, 0.42f, false, 70);
             for (nature += dt * 6 * share; nature > 1; nature--)
             {
                 var spot = eye + Quaternion.Euler(0, Random.value * 360, 0) * new Vector3(0, 0, Random.Range(2.5f, 14)); spot.y = 0;

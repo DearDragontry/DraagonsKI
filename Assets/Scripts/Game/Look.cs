@@ -185,10 +185,12 @@ namespace Villages
             Vector2 At(Vector3 q) { q -= mid; return new Vector2(w / 2 + Vector3.Dot(Right, q) * s, h * 0.54f - Vector3.Dot(Up, q) * s); }
             void Quad(Color c, Vector2 a, Vector2 b, Vector2 d, Vector2 e) => Poly(p, c, a.x, a.y, b.x, b.y, d.x, d.y, e.x, e.y);
 
+            // a house outside the palisade gets a tongue of land
+            float Reach(Vector3 d) { float r = 33; foreach (var s0 in v.sites) if (v.Active(s0)) { var q = s0.plan.pos - mid; r = Mathf.Max(r, 33 + (q.magnitude - 26) * Mathf.Pow(Mathf.Max(0, Vector3.Dot(d, q.normalized)), 6)); } return r; }
             const int n = 18; var rim = new Vector2[n]; var low = new Vector2[n]; var heart = At(mid);
             for (int i = 0; i < n; i++)
             {
-                var d = Quaternion.Euler(0, i * 360f / n, 0) * Vector3.forward * 33 * (1 + (Rnd(i) - 0.5f) * 0.05f);
+                var d = Quaternion.Euler(0, i * 360f / n, 0) * Vector3.forward; d *= Reach(d) * (1 + (Rnd(i) - 0.5f) * 0.05f);
                 rim[i] = At(mid + d); low[i] = At(mid + d * 0.93f + Vector3.down * 3.2f);
             }
             for (int i = 0; i < n; i++) { int k = (i + 1) % n; if (rim[i].y + rim[k].y > heart.y * 2 - s * 6) Quad(Shade("clay", -0.25f - 0.25f * Rnd(i)), rim[i], rim[k], low[k], low[i]); }
