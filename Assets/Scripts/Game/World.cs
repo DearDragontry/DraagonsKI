@@ -314,7 +314,7 @@ namespace Villages
                     var p = new Vector3(area.x + (i + 0.5f) / (area.z * n), 0, area.y + (k + 0.5f) / (area.z * n)) - plan.pos;
                     if (Mathf.Abs(p.x) > reach || Mathf.Abs(p.z) > reach) continue;
                     var l = Quaternion.Euler(0, -plan.yaw, 0) * p;
-                    float inside = hut ? 2.6f - l.magnitude : Mathf.Min(side - Mathf.Abs(l.x), end - Mathf.Abs(l.z));
+                    float inside = hut ? 2.45f - l.magnitude : Mathf.Min(side - Mathf.Abs(l.x), end - Mathf.Abs(l.z));
                     var door = hut ? new Vector2(0, 2.3f) : new Vector2(0.75f, -end);
                     inside = Mathf.Max(inside, 0.9f - (new Vector2(l.x, l.z) - door).magnitude);
                     c[k * n + i].b = (byte)(255 * Mathf.Max(c[k * n + i].b / 255f, Mathf.Clamp01(0.5f + inside)));
@@ -463,14 +463,14 @@ namespace Villages
             Night = 1 - light;
             sun.transform.rotation = Quaternion.Euler(h > 0 ? Mathf.Lerp(12, 50, h) : 35, -35 + (day - 0.5f) * 140, 0);
             sun.color = Color.Lerp(Art.Col("dusk"), Art.Col("sun"), Mathf.Clamp01(h * 2.2f));
-            if (h <= 0) sun.color = Color.Lerp(sun.color, Art.Col("day"), 0.7f);
+            if (h <= 0) sun.color = Color.Lerp(Art.Col("day"), Art.Col("duskTop"), 0.65f);   // moonlight
             float seam = Mathf.SmoothStep(0, 1, Mathf.Abs(h) / 0.05f);   // sun and moon change places in the dark between them
-            sun.intensity = Mathf.Lerp(0.22f, 1.25f, light) * seam;
+            sun.intensity = Mathf.Lerp(1, 1.25f, light) * seam;
             float glow = Mathf.Clamp01(1 - Mathf.Abs(h) * 3.5f);
             LowSun = h > 0 ? glow : 0;
             var horizon = RenderSettings.fogColor = Color.Lerp(Color.Lerp(Art.Col("night"), Art.Col("day"), light), Color.Lerp(Art.Col("dusk"), Art.Col("flame"), 0.3f), glow * 0.85f);
             Sky(day, h, light, glow, horizon, seam);
-            RenderSettings.ambientSkyColor = Color.Lerp(Art.Col("night") * 1.5f, Art.Col("day") * 0.75f, light);
+            RenderSettings.ambientSkyColor = Color.Lerp(Art.Col("night") * 1.7f, Art.Col("day") * 0.75f, light);
             RenderSettings.ambientEquatorColor = Color.Lerp(Art.Col("night"), Art.Col("linen") * 0.55f, light);
             RenderSettings.ambientGroundColor = Color.Lerp(Art.Col("night") * 0.6f, Art.Col("oak") * 0.5f, light);
             Shader.SetGlobalFloat("_SunSize", Mathf.Lerp(0.018f, 0.03f, Night));

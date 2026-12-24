@@ -98,6 +98,8 @@ Shader "Villages/Water"
                 return lerp(sky, SAMPLE_TEXTURE2D_LOD(_MirrorTexture, sampler_LinearClamp, uv, 0).rgb, at.w > 0 ? rim.x * rim.y : 0);
             }
 
+            float _Stars;   // 1 at night, set by World.Sky
+
             // A number by chance for every triangle of a grid with cells of one unit.
             int3 Triangle(float2 q)
             {
@@ -168,7 +170,7 @@ Shader "Villages/Water"
                 half3 color = lerp(_BaseColor.rgb, _ShoreColor.rgb, exp(-max(p.y - bed, 0) * 2.5));
                 color = lerp(color, _ShoreColor.rgb, 0.22 * drift.streak);
                 half3 light = sun.color * saturate(dot(n, sun.direction)) * lerp(0.6, 1, sun.shadowAttenuation) + SampleSH(n);
-                color *= light;
+                color *= light * (1 - 0.6 * _Stars);   // deep water swallows moonlight, or the lake would outshine the sky
 
                 float3 ripple = float3(drift.tilt.x, 0, drift.tilt.y) / (1 + away * 0.06);
 
