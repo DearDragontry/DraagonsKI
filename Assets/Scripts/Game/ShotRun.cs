@@ -48,6 +48,7 @@ namespace Villages
             {
                 for (int e = 0; e < 4; e++) Finish(e);
                 yield return new WaitForSeconds(6);
+                yield return People();
                 foreach (var one in args[only].Split(';'))
                 {
                     var c = one.Split(','); float N(int i) => float.Parse(c[i], System.Globalization.CultureInfo.InvariantCulture);
@@ -72,6 +73,7 @@ namespace Villages
             var show = Species();
             yield return Shot("38_arten", new Vector3(0, 102, -13), 0, -6, 0.38f);
             Destroy(show);
+            yield return People();
             var open = v.FindOpen(Item.Log, Vector3.zero, out int first);
             for (int i = 0; i < 6; i++) { var s = v.FindOpen(Item.Log, open.ToWorld(open.plan.slots[first].pos), out int k); v.Place(s, k); }
             yield return Shot("02_geruest", new Vector3(-3, 0.1f, -3), 215, -2, 0.42f);
@@ -103,7 +105,7 @@ namespace Villages
                 Fx.Burst(Fx.Kind.Butterfly, bench + Vector3.up * 0.8f, 3, Art.Col("white"), Art.Col("ember"), 0.8f, Vector3.zero, 0.3f, 0.13f, 0.18f, 10, 1, false);
                 for (int i = 0; i < 4; i++) Fx.Step(new Vector3(i * 0.5f - 0.75f, 0.05f, 3));
             });
-            foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.one;
+            foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.one * one.Size;
             var oak = g.world.trees.Where(t => t.Standing).OrderBy(t => Vector3.Distance(t.transform.position, new Vector3(-38, 0, 14))).First(); var trunkAt = oak.transform.position;
             yield return Series("faellen", trunkAt + new Vector3(4.6f, 0.1f, 2.2f), 244, -8, 30, () => StartCoroutine(Chop(oak)));
             var wall = v.sites.First(s => v.Active(s) && !s.Complete && s.plan.half.x > 0); int next = Enumerable.Range(0, wall.done.Length).First(wall.IsOpen); var spot = wall.ToWorld(wall.plan.slots[next].Center);
@@ -191,7 +193,7 @@ namespace Villages
             Haze.Share = 4; yield return Against("af_wald_abend_mittel", trunkAt, 6, 0.715f); yield return Shot("ag_langhaus_mittel", new Vector3(-13.4f, 0.1f, 9), 172, 0, 0.72f); Options.Apply();
             yield return Against("b0_beil_gegen_licht", trunkAt, 3, 0.72f);
             // Leuchten: dasselbe Bild mit und ohne, alles steht still
-            foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.one;
+            foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.one * one.Size;
             foreach (var (view, from, yaw, pitch, at) in new[] { ("mittag", new Vector3(3, 0.1f, -14), 350f, -2f, 0.5f), ("birke", Nearest("tree2", new Vector3(-20, 0, -14)) + new Vector3(1.5f, 0.1f, 0.4f), 255f, 0f, 0.5f), ("feuer", new Vector3(3.5f, 1.6f, 6.5f), 208f, 20f, 0.95f),
                 ("haus", new Vector3(-10.5f, 0.1f, -5), 325f, -4f, 0.95f), ("abend", new Vector3(4, 0.1f, -9), 345f, -2f, 0.735f), ("see", new Vector3(-6, 1.1f, -40), 185f, 4f, 0.72f), ("mond", new Vector3(-6, 0.1f, -20), 205f, -20f, 0.93f) })
             {
@@ -206,7 +208,7 @@ namespace Villages
             for (int i = 0; i < 24; i++) { yield return Snap("strahlen/" + i.ToString("00")); g.player.cam.transform.position += g.player.cam.transform.right * 0.03f; }
             Time.timeScale = 1; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
             yield return Speed("gegen die tiefe Sonne, Hoch"); Haze.Share = 0; yield return Speed("gegen die tiefe Sonne ohne Strahlen, Hoch"); Options.Apply();
-            Bare(false); g.player.enabled = true; foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.one;
+            Bare(false); g.player.enabled = true; foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.one * one.Size;
             // der See: am Schilf entlang, vom Wasser zurück zum Dorf, steil hinunter und von oben
             yield return Look("90_see_schilf", new Vector3(-13, 0, -30), new Vector3(16, -0.4f, -37), 0.36f);
             foreach (var (name, time) in new[] { ("91_see_dorf", 0.4f), ("92_see_abend", 0.74f), ("93_see_nacht", 0.95f) }) yield return Shot(name, Lake, 352, 3, time);
@@ -323,6 +325,21 @@ namespace Villages
         }
 
         static void Bare(bool on) { Game.I.hud.ShowPlay(!on); Game.I.player.ShowHands(!on); }
+
+        /// <summary>The first twelve villagers in two rows high above the world, and three of them close up.</summary>
+        IEnumerator People()
+        {
+            var root = new GameObject("Leute"); root.transform.position = new Vector3(0, 100, 0);
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube).transform; floor.SetParent(root.transform, false); floor.localPosition = new Vector3(0, -0.5f, 0); floor.localScale = new Vector3(20, 1, 12); floor.GetComponent<Renderer>().sharedMaterial = Art.Mat("grass");
+            for (int i = 0; i < 12; i++)
+            {
+                var one = Villager.Create(root.transform, Vector3.zero, i); one.enabled = false; one.StopAllCoroutines();
+                one.transform.position = new Vector3((i % 6 - 2.5f) * 0.95f + i / 6 * 0.3f, 100, i / 6 * 1.6f); one.transform.eulerAngles = new Vector3(0, 180 + (i % 3 - 1) * 25, 0);
+            }
+            yield return Shot("78_bewohner_reihe", new Vector3(0, 100, -3.4f), 0, 8, 0.4f);
+            for (int i = 0; i < 3; i++) yield return Shot("79_gesicht_" + "abc"[i], new Vector3((i * 2 - 2) * 0.95f - 0.1f, 99.9f, -1.1f), 0, 6, 0.4f);
+            Destroy(root);
+        }
 
         /// <summary>All shapes of the four tree species side by side on two steps high above the world.</summary>
         static GameObject Species()

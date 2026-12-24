@@ -8,24 +8,40 @@ namespace Villages
     public class Villager : MonoBehaviour
     {
         public int job = -1;
-        Transform[] limbs; GameObject held;
-        float swing; bool walking;
+        public float Size { get; private set; }
+        Transform[] limbs; Transform head; GameObject held;
+        float swing, own; bool walking;
         Item item; int count;
 
+        const float Neck = 1.36f;
         static Village V => Game.I.V;
         static readonly Plan Fire = new Plan { half = new Vector2(1.2f, 1.2f) };
         float Pace => V.VillagerPace;
 
-        public static Villager Create(Transform parent, Vector3 pos)
+        /// <summary>The villager with number n of the village. The number decides how they look, so everybody is the same again after loading.</summary>
+        public static Villager Create(Transform parent, Vector3 pos, int n)
         {
-            var v = Art.Make("v_body", parent, pos, Random.Range(0, 360), Random.Range(0.92f, 1.05f)).AddComponent<Villager>();
+            var luck = new System.Random(n * 7919 + 17); string Pick(params string[] from) => from[luck.Next(from.Length)];
+            bool woman = n % 2 == 0, old = n % 5 == 3;
+            float size = (woman ? 0.94f : 1) * (old ? 0.96f : 1) * (0.95f + 0.1f * (float)luck.NextDouble());
+            var v = Art.Make(woman ? Pick("v_dress", "v_dress", "v_body") : Pick("v_body", "v_vest"), parent, pos, Random.Range(0, 360), size).AddComponent<Villager>();
+            v.Size = size; v.own = n * 13.7f;
             Game.I.world.OnGround(v.transform);
+            v.head = Art.Make("v_head", v.transform, new Vector3(0, Neck, 0)).transform;
+            Detail(woman ? Pick("h_long", "h_bun", "h_braids") : old ? "h_bald" : Pick("h_short", "h_short", "h_long"));
+            if (!woman && (old || luck.Next(3) > 0)) Detail(old ? "b_long" : Pick("b_short", "b_short", "b_long"));
+            if (!old && luck.Next(3) == 0) Detail("v_band");
+            if (luck.Next(4) == 0) Art.Make("v_cloak", v.transform, Vector3.zero);
+            void Detail(string model) { foreach (var r in Art.Make(model, v.head, Vector3.zero).GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }   // the head throws the shadow
             v.limbs = new Transform[4];
             for (int i = 0; i < 4; i++)
             {
                 float side = i % 2 * 2 - 1;
-                v.limbs[i] = Art.Make(i < 2 ? "v_leg" : "v_arm", v.transform, i < 2 ? new Vector3(side * 0.1f, 0.7f, 0) : new Vector3(side * 0.24f, 1.32f, 0)).transform;
+                v.limbs[i] = Art.Make(i < 2 ? "v_leg" : "v_arm", v.transform, i < 2 ? new Vector3(side * 0.1f, 0.7f, 0) : new Vector3(side * 0.245f, 1.32f, 0)).transform;
             }
+            string cloth = Pick("hide", "hide", "daub_linen", "clay_linen", "thatchDark_linen", "reed_linen", "stone_linen", "oak_linen"), under = Pick("linen", "linen", "white_linen", "cut_linen", "stoneDark_linen");
+            string skin = Pick("skin", "skin", "dusk_plain", "daub_plain"), hair = old ? Pick("stone_hair", "white_hair") : Pick("hair", "hair", "black_hair", "oakDark_hair", "clay_hair", "thatchDark_hair");
+            Art.Dye(v.gameObject, name => name == "hide" ? cloth : name == "linen" ? under : name == "skin" ? skin : name == "hair" ? hair : name);
             return v;
         }
 
@@ -154,11 +170,14 @@ namespace Villages
         void Update()
         {
             swing = Mathf.MoveTowards(swing, walking ? 1 : 0, Time.deltaTime * 5);
-            if (!walking && swing <= 0) return;
-            float phase = Time.time * 9 * Pace, a = Mathf.Sin(phase) * 32 * swing;
+            // breathing and looking around, each in their own time
+            float still = 1 - swing, breath = Mathf.Sin(Time.time * 1.7f + own);
+            head.localPosition = new Vector3(0, Neck + 0.005f * breath, 0);
+            head.localRotation = Quaternion.Euler(8 * (Mathf.PerlinNoise(Time.time * 0.3f, own + 50) - 0.5f), Mathf.Clamp(220 * (Mathf.PerlinNoise(Time.time * 0.22f, own) - 0.5f), -55, 55) * (0.25f + 0.75f * still), 0);
+            float phase = Time.time * 9 * Pace, a = Mathf.Sin(phase) * 32 * swing, rest = 2 * still * breath;
             if (walking && Mathf.Floor(phase / Mathf.PI) > Mathf.Floor((phase - Time.deltaTime * 9 * Pace) / Mathf.PI)) Fx.Step(transform.position);
             limbs[0].localRotation = Quaternion.Euler(a, 0, 0); limbs[1].localRotation = Quaternion.Euler(-a, 0, 0);
-            limbs[2].localRotation = Quaternion.Euler(-a, 0, 0); limbs[3].localRotation = Quaternion.Euler(count > 0 ? -150 : a, 0, 0);
+            limbs[2].localRotation = Quaternion.Euler(-a + rest, 0, -3 - rest); limbs[3].localRotation = Quaternion.Euler(count > 0 ? -150 : a - rest, 0, 3 + rest);
         }
     }
 }

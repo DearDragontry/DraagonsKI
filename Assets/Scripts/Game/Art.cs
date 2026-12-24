@@ -23,7 +23,7 @@ namespace Villages
             { "grass", (Pattern.Grass, 0.08f) }, { "grass2", (Pattern.Grass, 0.08f) }, { "grass3", (Pattern.Grass, 0.08f) }, { "leaf", (Pattern.Leaf, 0.06f) }, { "leafLight", (Pattern.Leaf, 0.06f) },
             { "oakDark", (Pattern.Bark, 0.26f) }, { "birch", (Pattern.Birch, 0.14f) }, { "oak", (Pattern.Wood, 0.2f) }, { "cut", (Pattern.Wood, 0.15f) }, { "wood", (Pattern.Wood, 0.16f) },
             { "thatch", (Pattern.Straw, 0.17f) }, { "thatchDark", (Pattern.Straw, 0.17f) }, { "reed", (Pattern.Straw, 0.1f) }, { "daub", (Pattern.Clay, 0.12f) }, { "clay", (Pattern.Clay, 0.14f) },
-            { "stone", (Pattern.Stone, 0.17f) }, { "stoneDark", (Pattern.Stone, 0.17f) }, { "hide", (Pattern.Hide, 0.15f) }, { "linen", (Pattern.Linen, 0.1f) }, { "hair", (Pattern.Hair, 0.2f) }, { "fur", (Pattern.Hair, 0.07f) }
+            { "stone", (Pattern.Stone, 0.17f) }, { "stoneDark", (Pattern.Stone, 0.17f) }, { "hide", (Pattern.Hide, 0.15f) }, { "linen", (Pattern.Linen, 0.1f) }, { "hair", (Pattern.Hair, 0.2f) }, { "fur", (Pattern.Hair, 0.07f) }, { "plain", (Pattern.None, 0) }
         };
 
         struct Part { public Mesh mesh; public Material[] mats; }
@@ -87,6 +87,12 @@ namespace Villages
                 if (ghostly) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             return go;
+        }
+
+        /// <summary>Gives the parts of something other colours, by the names of their materials.</summary>
+        public static void Dye(GameObject go, System.Func<string, string> tone)
+        {
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>()) r.sharedMaterials = System.Array.ConvertAll(r.sharedMaterials, m => Mat(tone(m.name)));
         }
 
         /// <summary>One of the three grown shapes of a tree or bush.</summary>

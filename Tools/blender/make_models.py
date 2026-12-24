@@ -449,17 +449,57 @@ def places():
 
 
 def creatures():
-    m = Model("v_body")   # origin at the feet, limbs are separate so the game can swing them
-    m.cone("hide", (0, 0.68, 0), 0.26, 0.17, 0.68, 7).cone("oakDark_hide", (0, 0.92, 0), 0.235, 0.225, 0.07, 7)
-    m.ball("skin", (0, 1.54, 0.01), (0.3, 0.34, 0.3), 1)
-    m.ball("hair", (0, 1.62, -0.04), (0.35, 0.3, 0.33), 1, 0.01)
-    m.box("skin", (0, 1.52, 0.16), (0.05, 0.07, 0.06)).box("black", (-0.065, 1.57, 0.145), (0.035, 0.045, 0.02)).box("black", (0.065, 1.57, 0.145), (0.035, 0.045, 0.02))
+    # Villagers: one of three bodies, a head with hair, and swinging limbs. The game dyes "hide", "linen", "skin" and "hair", see Villager.Dress.
+    def body(name, cloth, hem, wide):   # origin at the feet
+        m = Model(name)
+        m.cone(cloth, (0, hem, 0), wide, 0.19, 0.95 - hem, 8).cone(cloth, (0, 0.95, 0), 0.19, 0.205, 0.35, 8).cone(cloth, (0, 1.3, 0), 0.205, 0.075, 0.08, 8)
+        return m.cone("oakDark_hide", (0, 0.92, 0), 0.206, 0.203, 0.06, 8)
+    body("v_body", "hide", 0.62, 0.265).done()
+    body("v_dress", "hide", 0.34, 0.33).cone("linen", (0, 0.33, 0), 0.338, 0.326, 0.05, 8).done()
+    m = body("v_vest", "linen", 0.76, 0.225)
+    m.cone("hide", (0, 0.98, 0), 0.203, 0.216, 0.325, 8).cone("hide", (0, 1.305, 0), 0.216, 0.085, 0.082, 8).done()
+    m = Model("v_cloak")
+    m.cone("white_fur", (0, 1.25, -0.01), 0.235, 0.12, 0.11, 8).box("oak_fur", (0, 0.99, -0.25), (0.28, 0.62, 0.025), (8, 0, 0))
+    for x in (-1, 1):
+        m.box("oak_fur", (x * 0.19, 1.0, -0.19), (0.2, 0.6, 0.025), (8, x * -40, 0))
+    m.done()
+    m = Model("v_head")   # origin at the neck
+    m.cone("skin", (0, -0.03, 0), 0.066, 0.06, 0.08, 7).ball("skin", (0, 0.18, 0.01), (0.28, 0.34, 0.29), 2)
+    m.cone("skin", (0, 0.145, 0.148), 0.027, 0.009, 0.075, 4, (-10, 45, 0)).box("clay_plain", (0, 0.105, 0.139), (0.055, 0.011, 0.012))
+    for x in (-1, 1):
+        m.box("black", (x * 0.053, 0.2, 0.139), (0.026, 0.036, 0.014)).box("skin", (x * 0.148, 0.18, 0), (0.024, 0.055, 0.04))
+    m.done()
+
+    def hair(name, cap=True):
+        m = Model(name)
+        if cap:
+            m.ball("hair", (0, 0.235, -0.025), (0.32, 0.3, 0.315), 2)
+        for x in (-1, 1):
+            m.box("hair", (x * 0.053, 0.234, 0.14), (0.046, 0.011, 0.014))
+        return m
+    hair("h_short").done()
+    hair("h_long").ball("hair", (0, 0.08, -0.085), (0.3, 0.42, 0.18), 2).done()
+    hair("h_bun").ball("hair", (0, 0.36, -0.12), (0.15, 0.13, 0.15), 1).done()
+    m = hair("h_braids")
+    for x in (-1, 1):
+        m.cone("hair", (x * 0.135, -0.18, 0.06), 0.02, 0.036, 0.34, 6, (-6, 0, x * 3)).box("wheat_linen", (x * 0.135, -0.16, 0.06), (0.045, 0.02, 0.045))
+    m.done()
+    hair("h_bald", False).ball("hair", (0, 0.16, -0.04), (0.325, 0.2, 0.28), 2).done()
+    m = Model("b_short")
+    m.ball("hair", (0, 0.035, 0.07), (0.21, 0.12, 0.17), 2)
+    m.done()
+    m = Model("b_long")
+    m.ball("hair", (0, 0.035, 0.07), (0.21, 0.12, 0.17), 2).cone("hair", (0, 0.05, 0.085), 0.085, 0.015, 0.23, 6, (170, 0, 0))
+    m.done()
+    m = Model("v_band")
+    m.cone("wheat_linen", (0, 0.262, -0.02), 0.167, 0.163, 0.03, 12)
     m.done()
     m = Model("v_leg")
-    m.cone("linen", (0, -0.62, 0), 0.07, 0.09, 0.64, 6).box("oakDark_hide", (0, -0.66, 0.05), (0.13, 0.11, 0.26))
+    m.cone("linen", (0, -0.6, 0), 0.066, 0.09, 0.62, 7).cone("oakDark_hide", (0, -0.66, 0), 0.072, 0.076, 0.13, 7).box("oakDark_hide", (0, -0.665, 0.045), (0.115, 0.07, 0.24))
     m.done()
     m = Model("v_arm")
-    m.cone("linen", (0, -0.28, 0), 0.065, 0.075, 0.3, 6).cone("skin", (0, -0.52, 0), 0.045, 0.055, 0.26, 6).ball("skin", (0, -0.55, 0), (0.12, 0.12, 0.12), 1)
+    m.cone("linen", (0, -0.31, 0), 0.066, 0.076, 0.33, 7).cone("skin", (0, -0.52, 0), 0.038, 0.052, 0.24, 6)
+    m.box("skin", (0, -0.565, 0.005), (0.046, 0.1, 0.078)).box("skin", (0, -0.545, 0.052), (0.024, 0.055, 0.026), (20, 0, 0))
     m.done()
     m = Model("goat")
     m.ball("white_fur", (0, 0.62, 0), (0.42, 0.45, 0.85), 1, 0.02).ball("white_fur", (0, 0.92, 0.5), (0.22, 0.26, 0.36), 1)
