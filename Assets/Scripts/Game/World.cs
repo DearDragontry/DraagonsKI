@@ -459,6 +459,8 @@ namespace Villages
             Shader.SetGlobalVector("_MoonAt", At(35, Mathf.SmoothStep(0, 1, -h / 0.3f)));
             Set("_SunDisc", Color.Lerp(Art.Col("sun"), Art.Col("ember"), Mathf.Sqrt(glow)), 5);
             Set("_MoonDisc", Color.Lerp(Art.Col("white"), Art.Col("day"), 0.4f), 2);
+            Set("_CloudLit", Color.Lerp(Art.Col("white"), Art.Col("dusk"), glow), 1.05f, 0.85f * Mathf.Max(light, 0.8f * glow));
+            Set("_CloudShade", Color.Lerp(Color.Lerp(Art.Col("day"), Art.Col("white"), 0.45f), Art.Col("duskTop"), glow * 0.75f), 0.95f);
             Shader.SetGlobalFloat("_Stars", Mathf.Clamp01(Night * 2 - 1));
 
             float low = h > 0 ? 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.1f, 0.65f, h)) : 0;

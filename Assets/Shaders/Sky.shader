@@ -18,7 +18,7 @@ Shader "Villages/Sky"
             #include "Patterns.hlsl"
             #include "Sky.hlsl"
 
-            half4 _SunDisc, _MoonDisc;
+            half4 _SunDisc, _MoonDisc, _CloudLit, _CloudShade;   // _CloudLit.w: how much there is to see of them
             float _Stars;
 
             struct Varyings
@@ -52,6 +52,22 @@ Shader "Villages/Sky"
                 return step(0.86, chance) * smoothstep(-edge, edge, size - length(p - cell - at)) * twinkle * smoothstep(0.04, 0.3, ray.y);
             }
 
+            float CloudAt(float2 corner) { return 0.7 * Noise(corner * 0.17, 21) + 0.3 * Noise(corner * 0.47, 22); }
+
+            // Clouds as if cut from paper: a slowly drifting net of triangles, their edge runs straight through every triangle.
+            half4 Clouds(float3 ray, float pixel)
+            {
+                float wide = 4.4 / (ray.y + 0.12);
+                float2 p = ray.xz * wide * float2(0.8, 1.25) + _Time.y * float2(0.02, 0.008);
+                float2 cell = floor(p), f = p - cell; bool under = f.x > f.y;
+                float a = CloudAt(cell), b = CloudAt(cell + 1), c = CloudAt(cell + (under ? float2(1, 0) : float2(0, 1)));
+                float at = under ? a * (1 - f.x) + c * (f.x - f.y) + b * f.y : a * (1 - f.y) + c * (f.y - f.x) + b * f.x;
+                float edge = pixel * wide * 0.25, cover = smoothstep(-edge, edge, at - 0.6);
+                float facet = Hash(int3((int2)cell, under), 23);
+                half3 color = lerp(_CloudLit.rgb, _CloudShade.rgb, saturate((at - 0.6) * 5) * 0.55 + 0.35 * facet);
+                return half4(color, cover * smoothstep(0.05, 0.25, ray.y) * _CloudLit.w);
+            }
+
             half4 SkyFragment(Varyings i) : SV_Target
             {
                 float3 ray = normalize(i.ray);
@@ -64,6 +80,7 @@ Shader "Villages/Sky"
                 float patches = max(Disc(on, float3(0.1, 0.35, 0), 0.32, 0.05), max(Disc(on, float3(-0.35, -0.2, 0), 0.24, 0.05), Disc(on, float3(0.3, -0.4, 0), 0.18, 0.05)));
                 if (_Stars > 0) color += _MoonDisc.rgb * Stars(ray, pixel) * _Stars * (1 - moon);
                 color = lerp(color, _MoonDisc.rgb * (1 - 0.4 * patches), moon) + _MoonDisc.rgb * _MoonAt.w * 0.08 * pow(saturate(dot(ray, _MoonAt.xyz)), 60);
+                if (_CloudLit.w > 0 && ray.y > 0.05) { half4 cloud = Clouds(ray, pixel); color = lerp(color, cloud.rgb, cloud.a); }
                 return half4(color, 1);
             }
             ENDHLSL
