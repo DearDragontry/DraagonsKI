@@ -53,6 +53,14 @@ namespace Villages
                 EditorUtility.SetDirty(renderer);
                 AssetDatabase.SaveAssets();
             }
+            if (!renderer.rendererFeatures.Exists(f => f is Bounce))
+            {
+                var bounce = ScriptableObject.CreateInstance<Bounce>(); bounce.name = "Bounce"; bounce.shader = Shader.Find("Hidden/Villages/Bounce");
+                AssetDatabase.AddObjectToAsset(bounce, renderer);
+                renderer.rendererFeatures.Add(bounce);
+                EditorUtility.SetDirty(renderer);
+                AssetDatabase.SaveAssets();
+            }
             urp.shadowDistance = 85; urp.shadowCascadeCount = 4; urp.shadowDepthBias = 0.4f; urp.shadowNormalBias = 0;   // a normal bias shrinks the parts and lets light through the joints
             var shadows = new SerializedObject(urp);
             foreach (var name in new[] { "m_AdditionalLightShadowsSupported", "m_SoftShadowsSupported" }) shadows.FindProperty(name).boolValue = true;   // for the campfire
@@ -70,7 +78,9 @@ namespace Villages
                 AssetDatabase.CreateAsset(m, Res + "Leaf.mat");
             }
             if (!File.Exists(Res + "Water.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Water")), Res + "Water.mat");
+            if (!File.Exists(Res + "Fall.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Fall")), Res + "Fall.mat");
             if (!File.Exists(Res + "Sky.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Sky")), Res + "Sky.mat");
+            if (!File.Exists(Res + "Clouds.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Hidden/Villages/Clouds")), Res + "Clouds.mat");
             if (!File.Exists(Res + "Particle.mat")) AssetDatabase.CreateAsset(new Material(Shader.Find("Villages/Particle")), Res + "Particle.mat");
             if (!File.Exists(Res + "Glow.mat")) { var m = new Material(Shader.Find("Villages/Particle")) { renderQueue = (int)RenderQueue.Geometry }; m.SetFloat("_Glow", 3f); m.SetFloat("_ZWrite", 1); m.SetFloat("_Flame", 1.3f); AssetDatabase.CreateAsset(m, Res + "Glow.mat"); }   // flames and embers
             if (!File.Exists(Res + "Ghost.mat"))

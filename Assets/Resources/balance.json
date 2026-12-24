@@ -7,8 +7,8 @@
   "daySeconds": 480, "autosaveSeconds": 60,
   "villagerSpeed": 2.2, "villagerGatherSeconds": 5, "villagerCarry": 2,
   "xpPerGather": 6, "epochRewardShare": 1.0, "priceGrowth": 2.5,
-  "milestones": [10, 25, 50, 100, 200, 300, 400, 500, 600, 700, 800],
-  "values": [1, 2, 1, 1, 2, 1, 2],
+  "milestones": [10, 25, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200],
+  "values": [1, 2, 1, 1, 2, 1, 2, 1, 3],
   "upgrades": [
     { "id": "axe", "name": "Geschliffenes Beil", "text": "Ernten 35 % schneller", "max": 4, "price": 25, "unlock": 0, "step": 0.35 },
     { "id": "basket", "name": "Tragekorb", "text": "3 Teile mehr tragen", "max": 5, "price": 20, "unlock": 0, "step": 3 },

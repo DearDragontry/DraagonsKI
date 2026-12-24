@@ -78,11 +78,11 @@ namespace Villages
         public readonly Balance B;
         public readonly List<Site> sites = new List<Site>();
         public readonly Station[] stations;
-        public readonly int[] carry = new int[7];
+        public readonly int[] carry = new int[Enum.GetValues(typeof(Item)).Length];
         public readonly int[] upgrades;
-        /// <summary>Villagers per chain: wood, rods, clay, reed.</summary>
-        public readonly int[] jobs = new int[4];
-        public static readonly Item[] JobRaw = { Item.Log, Item.Rods, Item.Clay, Item.Reed };
+        /// <summary>Villagers per chain: wood, rods, clay, reed, stone.</summary>
+        public readonly int[] jobs = new int[JobRaw.Length];
+        public static readonly Item[] JobRaw = { Item.Log, Item.Rods, Item.Clay, Item.Reed, Item.Stone };
 
         public int Shells { get; private set; }
         public int Strength { get; private set; } = 1;
@@ -100,7 +100,7 @@ namespace Villages
             B = b;
             upgrades = new int[b.upgrades.Length];
             foreach (var p in Plans.All()) { sites.Add(new Site(p)); Total += p.slots.Count; }
-            stations = new[] { new Station(this, Item.Log, Item.Post), new Station(this, Item.Clay, Item.Daub), new Station(this, Item.Reed, Item.Thatch) };
+            stations = new[] { new Station(this, Item.Log, Item.Post), new Station(this, Item.Clay, Item.Daub), new Station(this, Item.Reed, Item.Thatch), new Station(this, Item.Clay, Item.Tile) };
         }
 
         public bool Won => Epoch >= Plans.EpochNames.Length;
@@ -192,7 +192,8 @@ namespace Villages
             jobs[job] += delta;
             return true;
         }
-        public Station StationFor(Item raw) => Array.Find(stations, s => s.raw == raw);
+        /// <summary>The workplace for a raw good. Clay has two: the one whose product is needed right now, otherwise the first.</summary>
+        public Station StationFor(Item raw) => Array.Find(stations, s => s.raw == raw && FindOpen(s.product, Vector3.zero, out _) != null) ?? Array.Find(stations, s => s.raw == raw);
 
         // ---------- saving ----------
         public SaveData Save()
@@ -203,19 +204,19 @@ namespace Villages
             return d;
         }
 
-        /// <summary>Loads a save. Throws when it does not fit this version, before anything is changed.</summary>
+        /// <summary>Loads a save. Throws when it does not fit this version, before anything is changed. One from before the last two epochs is shorter and simply has none of their buildings, goods and workplaces.</summary>
         public void Load(SaveData d)
         {
-            if (d == null || d.version != 1 || d.buildings == null || d.buildings.Length != sites.Count || d.upgrades == null || d.upgrades.Length != upgrades.Length
-                || d.jobs == null || d.jobs.Length != jobs.Length || d.carry == null || d.carry.Length != carry.Length || d.stations == null || d.stations.Length != stations.Length
+            if (d == null || d.version != 1 || d.buildings == null || d.buildings.Length > sites.Count || d.upgrades == null || d.upgrades.Length != upgrades.Length
+                || d.jobs == null || d.jobs.Length > jobs.Length || d.carry == null || d.carry.Length > carry.Length || d.stations == null || d.stations.Length > stations.Length
                 || d.strength < 1) throw new FormatException("Unbekannter Spielstand");
-            for (int i = 0; i < sites.Count; i++) if (d.buildings[i].Length != sites[i].done.Length) throw new FormatException("Unbekannter Bauplan");
-            for (int i = 0; i < sites.Count; i++)
+            for (int i = 0; i < d.buildings.Length; i++) if (d.buildings[i].Length != sites[i].done.Length) throw new FormatException("Unbekannter Bauplan");
+            for (int i = 0; i < d.buildings.Length; i++)
                 for (int k = 0; k < d.buildings[i].Length; k++) if (d.buildings[i][k] == '1') { sites[i].Mark(k); Placed++; }
             while (!Won && EpochComplete(Epoch)) Epoch++;
             Shells = d.shells; Strength = d.strength; Xp = d.xp;
             d.upgrades.CopyTo(upgrades, 0); d.jobs.CopyTo(jobs, 0); d.carry.CopyTo(carry, 0);
-            for (int i = 0; i < stations.Length; i++) stations[i].data = d.stations[i];
+            for (int i = 0; i < d.stations.Length; i++) stations[i].data = d.stations[i];
         }
     }
 }

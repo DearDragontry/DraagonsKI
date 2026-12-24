@@ -29,8 +29,14 @@ namespace Villages.Tests
         [Test] public void EveryPartHasItsModelAndOldSavesStillFit()
         {
             var v = New();
-            Assert.AreEqual(776, v.Total);   // a save holds one tick per part, in this order
-            foreach (var s in v.sites) foreach (var slot in s.plan.slots) Assert.IsNotNull(Resources.Load<GameObject>("Models/" + slot.model), slot.model);
+            Assert.AreEqual(1206, v.Total);   // a save holds one tick per part, in this order
+            Assert.AreEqual("hut1 hut2 house1 oven house2 house3 well house4 palisade granary pen workshop hall timber", string.Join(" ", v.sites.ConvertAll(s => s.plan.id)));
+            foreach (var s in v.sites) foreach (var slot in s.plan.slots)
+            {
+                var go = Art.Make(slot.model, null, Vector3.zero);
+                try { Assert.IsNotNull(go.GetComponent<MeshFilter>(), slot.model); Assert.IsNotNull(go.GetComponent<MeshFilter>().sharedMesh, slot.model); }
+                finally { UnityEngine.Object.DestroyImmediate(go); }
+            }
         }
 
         [Test] public void GroundIsFlatUnderEverythingThatStands()
@@ -79,20 +85,20 @@ namespace Villages.Tests
             var world = new GameObject().AddComponent<World>(); Color[] map;
             try { world.Build(New()); map = ((Texture2D)world.transform.Find("See").GetComponent<Renderer>().sharedMaterial.GetTexture("_FlowMap")).GetPixels(); }
             finally { UnityEngine.Object.DestroyImmediate(world.gameObject); }
-            int wet = 0, east = 0; float most = 0, into = 0, leak = 0;
+            int wet = 0, open = 0, east = 0; float most = 0, into = 0, leak = 0; var fast = Vector2.zero;
             for (int k = 1; k < d - 1; k++)
                 for (int i = 1; i < w - 1; i++)
                 {
                     Color c = map[k * w + i], l = map[k * w + i - 1], r = map[k * w + i + 1], b = map[(k - 1) * w + i], u = map[(k + 1) * w + i];
                     foreach (float x in new[] { c.r, c.g, c.b, c.a }) Assert.IsTrue(!float.IsNaN(x) && !float.IsInfinity(x));
                     if (c.b <= 0) { Assert.AreEqual(0, new Vector2(c.r, c.g).magnitude, "Strömung auf dem Land"); continue; }
-                    wet++; if (c.r > 0) east++;
-                    most = Mathf.Max(most, new Vector2(c.r, c.g).magnitude);
+                    wet++; float x0 = Flow.Corner.x + i * t; if (x0 > -35 && x0 < 55) { open++; if (c.r > 0) east++; }   // behind the cliffs at both ends the water turns back
+                    if (new Vector2(c.r, c.g).magnitude > most) { most = new Vector2(c.r, c.g).magnitude; fast = Flow.Corner + new Vector2(i, k) * t; }
                     if (Mathf.Min(l.b, r.b, b.b, u.b) <= 0) { into = Mathf.Max(into, Vector2.Dot(new Vector2(c.r, c.g), -new Vector2(r.b - l.b, u.b - b.b).normalized)); continue; }
                     if (c.b > 1) leak = Mathf.Max(leak, Mathf.Abs(r.r - l.r + u.g - b.g) / (2 * t));
                 }
-            Assert.Greater(wet, 50000); Assert.Greater(east, wet * 0.95f, "Richtung");
-            Assert.That(most, Is.InRange(0.3f, 1f)); Assert.Less(into, 0.05f, "ins Ufer"); Assert.Less(leak, 0.02f, "Quellen");
+            Assert.Greater(wet, 50000); Assert.Greater(open, 30000); Assert.Greater(east, open * 0.95f, "Richtung");
+            Assert.That(most, Is.InRange(0.3f, 1f), "am schnellsten bei " + fast); Assert.Less(into, 0.05f, "ins Ufer"); Assert.Less(leak, 0.02f, "Quellen");
 
             // one rock in a straight lake: still inside, faster beside it, water turning back behind it
             var rock = new List<Flow.Thing> { new Flow.Thing { at = new Vector2(0, -40), radius = 1, hold = 1 } };
@@ -100,6 +106,19 @@ namespace Villages.Tests
             Color At(Color[] m, float x, float z) => m[(int)((z - Flow.Corner.y) / t) * w + (int)((x - Flow.Corner.x) / t)];
             Assert.Less(Mathf.Abs(At(one, 0, -40).r), 0.02f); Assert.Greater(At(one, 0, -41.5f).r, At(none, 0, -41.5f).r * 1.2f);
             Assert.Less(At(one, 1.9f, -40).r, At(none, 1.9f, -40).r * 0.5f);
+        }
+
+        [Test] public void LakeFlowsAroundTheCliffAndFoamsUnderTheFall()
+        {
+            var world = new GameObject().AddComponent<World>();
+            try
+            {
+                world.Build(New());
+                var flow = (Texture2D)world.transform.Find("See").GetComponent<Renderer>().sharedMaterial.GetTexture("_FlowMap");
+                Color At(Vector3 p) => flow.GetPixelBilinear((p.x - Flow.Corner.x) / (Flow.Width * Flow.Texel), (p.z - Flow.Corner.y) / (Flow.Depth * Flow.Texel));
+                Assert.Less(At(World.FallAt).b, 0, "Fels"); Assert.Greater(At(World.FallFoot()).b, 0, "Fuß des Falls"); Assert.Greater(At(World.FallFoot()).a, 0.8f, "Schaum");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(world.gameObject); }
         }
 
         [Test] public void ParticlesKeepTheirLimits()
@@ -238,6 +257,35 @@ namespace Villages.Tests
             var w = New(); w.Load(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(v.Save())));
             Assert.AreEqual(v.Placed, w.Placed); Assert.AreEqual(v.Shells, w.Shells); Assert.AreEqual(1, w.Epoch);
             Assert.AreEqual(3, w.jobs[2]); Assert.AreEqual(2, w.carry[(int)Item.Reed]); Assert.AreEqual(1, w.stations[1].data.working.Count);
+        }
+
+        [Test] public void SaveFromBeforeTheLastEpochsGoesOn()
+        {
+            var v = New(); for (int e = 0; e < 4; e++) Finish(v, e);
+            v.Gather(Item.Reed, 2); v.stations[2].Put(); v.Assign(3, 5);
+            var d = v.Save(); Array.Resize(ref d.buildings, 9); Array.Resize(ref d.carry, 7); Array.Resize(ref d.jobs, 4); Array.Resize(ref d.stations, 3);   // as the version with four epochs wrote it
+            var w = New(); w.Load(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(d)));
+            Assert.AreEqual(776, w.Placed); Assert.AreEqual(4, w.Epoch); Assert.IsFalse(w.Won); Assert.AreEqual(v.Shells, w.Shells);
+            Assert.AreEqual(2, w.carry[(int)Item.Reed]); Assert.AreEqual(0, w.carry[(int)Item.Tile]); Assert.AreEqual(5, w.jobs[3]); Assert.AreEqual(1, w.stations[2].data.working.Count); Assert.AreEqual(0, w.stations[3].data.ready);
+            Finish(w, 4); Finish(w, 5); Assert.IsTrue(w.Won);
+        }
+
+        [Test] public void ClayGoesWhereItIsNeeded()
+        {
+            var v = New(); Assert.AreEqual(Item.Daub, v.StationFor(Item.Clay).product);
+            for (int e = 0; e < 5; e++) Finish(v, e);
+            var timber = v.sites.Find(s => s.plan.id == "timber");
+            while (timber.Phase < 3) for (int i = 0; i < timber.done.Length; i++) if (timber.plan.slots[i].phase < 3) v.Place(timber, i);
+            Assert.AreEqual(Item.Daub, v.StationFor(Item.Clay).product);
+            for (int i = 0; i < timber.done.Length; i++) if (timber.plan.slots[i].phase == 3) v.Place(timber, i);
+            Assert.AreEqual(Item.Tile, v.StationFor(Item.Clay).product); Assert.IsNull(v.StationFor(Item.Stone));
+        }
+
+        [Test] public void EveryGoodHasItsNumbersAndPictures()
+        {
+            var v = New();
+            foreach (Item item in Enum.GetValues(typeof(Item))) { Assert.Greater(v.B.values[(int)item], 0); Assert.IsNotEmpty(Names.Of(item)); Assert.IsNotNull(Resources.Load<GameObject>("Models/" + Names.Model(item)), item.ToString()); }
+            Assert.AreEqual(v.stations.Length, World.StationPos.Length); Assert.AreEqual(Plans.EpochNames.Length, Plans.EpochYears.Length); Assert.AreEqual(Plans.EpochNames.Length, Plans.EpochFacts.Length);
         }
 
         [Test] public void BrokenSaveIsRejectedUntouched()

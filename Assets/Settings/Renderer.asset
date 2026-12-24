@@ -1,5 +1,19 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-9220409370930518959
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7abb489f77962964c99124b640e5b8c1, type: 3}
+  m_Name: Bounce
+  m_EditorClassIdentifier: Villages::Villages.Bounce
+  m_Active: 1
+  shader: {fileID: 4800000, guid: 6889cedfe2abed5479e502bb81210068, type: 3}
 --- !u!114 &-6736651251392675151
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -38,7 +52,7 @@ MonoBehaviour:
     GTAODepthSampling: 0
 --- !u!114 &-452318894770071341
 MonoBehaviour:
-  m_ObjectHideFlags: 0
+  m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
@@ -77,6 +91,7 @@ MonoBehaviour:
   m_RendererFeatures:
   - {fileID: -6736651251392675151}
   - {fileID: -452318894770071341}
+  - {fileID: -9220409370930518959}
   m_RendererFeatureMap: 
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   m_AssetVersion: 3

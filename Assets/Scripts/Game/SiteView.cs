@@ -9,7 +9,7 @@ namespace Villages
         public Site site;
         readonly Dictionary<int, GameObject> ghosts = new Dictionary<int, GameObject>();
         int ghostPhase = -1; GameObject plans; bool furnished;
-        Light[] hearths;
+        Light[] hearths; float glow;   // brightness of the lights at night
 
         public static SiteView Create(Transform parent, Site s)
         {
@@ -56,15 +56,23 @@ namespace Villages
                 foreach (int i in ghosts.Keys) if (site.done[i]) gone.Add(i);
                 foreach (int i in gone) { Destroy(ghosts[i]); ghosts.Remove(i); }
             }
-            if (site.Complete && hearths == null && site.plan.villagers > 0) MoveIn();
-            if (site.Complete && !furnished && (site.plan.id is "oven" or "well"))
+            if (site.Complete && hearths == null && site.plan.villagers > 0 && site.plan.id != "timber") MoveIn();
+            if (site.Complete && !furnished && (site.plan.id is "oven" or "well" or "granary" or "pen" or "workshop" or "hall" or "timber")) Furnish();
+        }
+
+        /// <summary>What stands in and around a finished building that is no plain home.</summary>
+        void Furnish()
+        {
+            furnished = true; Art.Make("d_" + site.plan.id, transform, Vector3.zero);
+            void Smoke(float x, float y, float z) => Fx.I.chimneys.Add(transform.TransformPoint(x, y, z));
+            void Lights(float power, float range, params Vector3[] at) { glow = power; hearths = System.Array.ConvertAll(at, p => World.PointLight(transform, p, range)); }
+            switch (site.plan.id)
             {
-                furnished = true; Art.Make("d_" + site.plan.id, transform, Vector3.zero);
-                if (site.plan.id == "oven")
-                {
-                    Fx.I.chimneys.Add(transform.position + Vector3.up * 1.5f);
-                    float a = 5 * Mathf.PI * 2 / 7; hearths = new[] { World.PointLight(transform, new Vector3(Mathf.Cos(a) * 1.35f, 0.6f, Mathf.Sin(a) * 1.35f), 3.5f) };   // the glow in front of the mouth
-                }
+                case "oven": float a = 5 * Mathf.PI * 2 / 7; Smoke(0, 1.5f, 0); Lights(0.8f, 3.5f, new Vector3(Mathf.Cos(a) * 1.35f, 0.6f, Mathf.Sin(a) * 1.35f)); break;   // the glow in front of the mouth
+                case "workshop": Smoke(1.25f, 2.1f, 2.2f); Lights(1.5f, 4, new Vector3(1.25f, 0.6f, 3.7f)); break;
+                case "hall": Smoke(0, 5.4f, 0); Lights(9, 8, new Vector3(0, 1.5f, 0.05f)); hearths[0].shadows = LightShadows.Soft; break;   // the walls hold it back
+                case "timber": Smoke(3.48f, 6.9f, 1.46f); Lights(4, 6, new Vector3(-4.17f, 2.3f, 3.75f), new Vector3(-0.02f, 2.3f, 3.75f), new Vector3(5.4f, 2.6f, -0.9f)); break;
+                case "pen": Game.I.world.Fold(transform.TransformPoint(-0.8f, 0, 1.2f)); break;
             }
         }
 
@@ -72,7 +80,7 @@ namespace Villages
         void MoveIn()
         {
             bool hut = site.plan.epoch == 0; float back = 0.6f - site.plan.half.y;
-            hearths = new Light[hut ? 1 : Mathf.CeilToInt(-back / 3)];   // one every 6 m, the first behind the open gable
+            glow = hut || -back <= 3 ? 12 : 10; hearths = new Light[hut ? 1 : Mathf.CeilToInt(-back / 3)];   // one every 6 m, the first behind the open gable
             for (int i = 0; i < hearths.Length; i++) hearths[i] = World.PointLight(transform, hut ? new Vector3(0, 2.2f, 0) : new Vector3(0.4f, 2.1f, back + 1.5f + i * 6), hut ? 9 : 5.5f);
             Game.I.world.Floor(site.plan);
             if (hut) { Art.Make("d_hut", transform, Vector3.zero); Art.Make("d_basket", transform, new Vector3(-1.75f, 0, 2.35f)); }
@@ -88,7 +96,7 @@ namespace Villages
         void Update()
         {
             if (plans != null) plans.SetActive(!Game.I.hud.Title || Game.I.V.Epoch == 0);   // the title shows what stands, only an empty meadow shows the plan
-            if (hearths != null) foreach (var l in hearths) l.intensity = Game.I.world.Night * (site.plan.villagers == 0 ? 0.8f : hearths.Length > 1 ? 10 : 12);
+            if (hearths != null) foreach (var l in hearths) l.intensity = Game.I.world.Night * glow;
         }
     }
 }

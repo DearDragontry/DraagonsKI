@@ -21,6 +21,12 @@ namespace Villages.Tests
             CollectionAssert.AreEqual(o.keys, back.keys);
         }
 
+        [Test] public void OlderFileKeepsNewSwitchesOn()
+        {
+            var o = new Options(); JsonUtility.FromJsonOverwrite("{\"quality\":1,\"vsync\":false}", o); o.Check();
+            Assert.AreEqual(1, o.quality); Assert.IsFalse(o.vsync); Assert.IsTrue(o.clouds && o.bounce && o.film);
+        }
+
         [Test] public void BrokenFileFallsBack()
         {
             var o = new Options { keys = new[] { 1, 1 }, quality = 99, music = -3, sensitivity = 0 }; o.Check();

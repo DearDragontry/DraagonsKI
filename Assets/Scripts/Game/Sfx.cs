@@ -10,7 +10,7 @@ namespace Villages
         static Sfx self;
         Dictionary<string, AudioClip[]> clips;
         readonly AudioSource[] near = new AudioSource[10], voices = new AudioSource[14];
-        AudioSource flat, fire, wind, water, crickets;
+        AudioSource flat, fire, wind, water, fall, crickets;
         List<Note> piece = new List<Note>(); int next, nearNext, voiceNext;
         float clock, pause = 3, animal = 4;
 
@@ -28,6 +28,7 @@ namespace Villages
             crickets = Endless("cricket", gameObject.AddComponent<AudioSource>());
             fire = Endless("fire", Spatial(18));
             water = Endless("water", Spatial(26));
+            fall = Endless("water", Spatial(55)); fall.transform.position = World.FallFoot(); fall.minDistance = 5; fall.pitch = 0.7f;   // deeper than the lake
         }
 
         /// <summary>All takes of every sound file by name: "chop_1" and "chop_2" are takes of "chop".</summary>
@@ -62,7 +63,7 @@ namespace Villages
         void Update()
         {
             var ear = Game.I.player.cam.transform.position; float night = Game.I.world.Night, dt = Time.unscaledDeltaTime;
-            fire.volume = O.ambience; water.volume = O.ambience * 0.8f;
+            fire.volume = O.ambience; water.volume = O.ambience * 0.8f; fall.volume = O.ambience;
             wind.volume = O.ambience * (0.1f + 0.08f * night); crickets.volume = O.ambience * 0.3f * night;
             water.transform.position = new Vector3(ear.x, 0, World.ShoreZ - 2);
 

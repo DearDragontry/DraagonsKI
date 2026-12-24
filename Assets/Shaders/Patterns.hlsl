@@ -16,6 +16,7 @@
 #define PATTERN_LINEN 9
 #define PATTERN_HAIR 10
 #define PATTERN_LEAF 11
+#define PATTERN_MARBLE 12
 
 float _PatternDetail;   // set by Options.Apply: 0 leaves only the large shapes, 1 leaves out the finest, below 0 none at all
 
@@ -25,6 +26,13 @@ float Hash(int3 c, uint seed)
     h = (h ^ (h >> 13)) * 1274126177u;
     h = (h ^ (h >> 15)) * 2246822519u;
     return (h >> 8) * (1.0 / 16777216.0);
+}
+
+/// The triangle of a grid with cells of one unit that a point lies in, for Hash.
+int3 Triangle(float2 q)
+{
+    q += 0.1 * sin(q.yx * 0.9);
+    return int3((int2)floor(q), frac(q.x) > frac(q.y));
 }
 
 float Noise(float3 p, uint seed)
@@ -208,6 +216,17 @@ float PatternOf(Spot s, int kind)
         case PATTERN_LEAF:
             x = Layer(s, s.p * 0.9, 0.9, 4, 1);
             break;
+        case PATTERN_MARBLE:
+        {
+            // clouds, and veins where bent noise crosses its middle: a few wide ones, many fine ones
+            float3 bent = s.p * 1.7 + 1.1 * Noise(s.p * 3.7, s.seed + 6);
+            float f = Fade(s, 8), wide = 0, fine = 0;
+            if (f > 0) wide = f * (1 - Above(abs(Noise(bent, s.seed + 5) - 0.5), 0.035, s.size * 2));
+            f = Fade(s, 20);
+            if (f > 0) fine = f * (1 - Above(abs(Noise(bent * 2.6, s.seed + 8) - 0.5), 0.022, s.size * 5));
+            x = 0.6 * Layer(s, s.p * 2.2, 2.2, 3, 1) - 1.5 * wide - 0.7 * fine;
+            break;
+        }
     }
     return x;
 }

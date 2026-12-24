@@ -9,7 +9,7 @@ namespace Villages
 {
     /// <summary>
     /// Unattended check: start the game with -shots [folder]. It builds the village by the real rules, lets the
-    /// villagers work, takes pictures, writes bericht.txt and quits. "-menues" takes only the menus, with a half and a finished village, "-schnell" leaves out menus and working villagers, -nur "name,x,y,z,yaw,pitch,time;..." takes only these pictures of the finished village. It never touches the player's save.
+    /// villagers work, takes pictures, writes bericht.txt and quits. "-anleitung" shows how to get on, as the player sees it, "-menues" takes only the menus, with a half and a finished village, "-schnell" leaves out menus and working villagers, -nur "name,x,y,z,yaw,pitch,time;..." takes only these pictures of the finished village, with an eighth value like "ohne AO" without that part, -tempo measures parts of the picture there, "-tempo alles,name" only some. It never touches the player's save.
     /// </summary>
     public class ShotRun : MonoBehaviour
     {
@@ -55,12 +55,12 @@ namespace Villages
                 g.hud.Toast("Last abgelegt"); g.player.prompt = "Baum fällen (halten)"; g.player.enabled = false; yield return Snap("m3_meldungen"); g.player.enabled = true;
                 g.hud.ToggleVillage(); yield return Snap("m4_dorffenster"); g.hud.Close();
                 g.hud.Show(Page.Pause); yield return Snap("m5_pause"); g.hud.Close();
-                Finish(2); Finish(3);
+                for (int e = 2; e < Plans.EpochNames.Length; e++) Finish(e);
                 g.hud.ToggleVillage(); yield return Snap("m6_dorffenster_fertig"); g.hud.Close();
                 foreach (int size in new[] { 0, 3 })
                 {
                     Options.I.uiScale = size;
-                    g.hud.Show(Page.Settings, 2); g.hud.Scale(); yield return Snap("m7_steuerung_" + size); g.hud.Show(Page.Saves); yield return Snap("m7_spielstaende_" + size); g.hud.Close();
+                    g.hud.Show(Page.Settings, 2); g.hud.Scale(); yield return Snap("m7_steuerung_" + size); g.hud.Show(Page.Settings, 0); yield return Snap("m7_grafik_" + size); g.hud.Show(Page.Saves); yield return Snap("m7_spielstaende_" + size); g.hud.Close();
                     g.hud.ToggleVillage(); yield return Snap("m7_dorffenster_" + size); g.hud.Close(); g.hud.Show(Page.Pause); yield return Snap("m7_pause_" + size); g.hud.Close();
                 }
                 Options.I.uiScale = 1; g.hud.Scale();
@@ -70,34 +70,39 @@ namespace Villages
                 File.WriteAllText(Path.Combine(dir, "bericht.txt"), report + "Fehler " + errors);
                 Application.Quit(errors == 0 ? 0 : 1); yield break;
             }
+            if (Array.IndexOf(args, "-anleitung") >= 0) { yield return Tour(); File.WriteAllText(Path.Combine(dir, "bericht.txt"), report + "Fehler " + errors); Application.Quit(errors == 0 ? 0 : 1); yield break; }
             int only = Array.IndexOf(args, "-nur") + 1;
             if (only > 0)
             {
-                for (int e = 0; e < 4; e++) Finish(e);
+                for (int e = 0; e < Plans.EpochNames.Length; e++) Finish(e);
                 yield return new WaitForSeconds(6);
-                yield return People(); yield return Evening();
+                if (!quick) { yield return People(); yield return Evening(); }
+                var urp = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)QualitySettings.renderPipeline ?? (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+                var lake = GameObject.Find("See");
+                var tries = new (string, Action)[] { ("alles", () => { }), ("ohne Wolken", () => Clouds.On = false), ("ohne Beleuchtung", () => Bounce.On = false), ("ohne Kinobild", () => g.world.Film(false)), ("wie früher", () => { Clouds.On = Bounce.On = false; g.world.Film(false); if (g.world.LowSun <= 0 && g.world.Night <= 0) Haze.Share = 0; }), ("Mittel", () => { Options.I.quality = 1; Options.Apply(); }), ("Niedrig", () => { Options.I.quality = 0; Options.Apply(); }), ("ohne AO", () => g.world.Occlusion(0)), ("AO halb", () => g.world.Occlusion(1)), ("Sonne hart", () => Shader.SetGlobalVector("_SunShadow", new Vector4(0, 0, Shader.GetGlobalVector("_SunShadow").z))),
+                    ("Sonne 16/24", () => Shader.SetGlobalVector("_SunShadow", new Vector4(16, 24, Shader.GetGlobalVector("_SunShadow").z))), ("ohne Dunst", () => Haze.Share = 0), ("ohne Leuchten", () => g.world.ShowGlow(false)), ("Gras 1", () => g.world.ShowGrass(1)), ("Gras 0", () => g.world.ShowGrass(0)),
+                    ("MSAA 2", () => urp.msaaSampleCount = 2), ("Schatten 55 m", () => urp.shadowDistance = 55), ("ohne See", () => lake.SetActive(false)), ("Muster 1", () => Shader.SetGlobalFloat("_PatternDetail", 1)), ("ohne Muster", () => Shader.SetGlobalFloat("_PatternDetail", -1)),
+                    ("Leute starr", () => Folk((v, r) => v.enabled = false)), ("Leute ohne Schatten", () => Folk((v, r) => r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off)), ("Glieder ohne Schatten", () => Folk((v, r) => { if (r.name.StartsWith("v_leg") || r.name.StartsWith("v_arm") || r.name is "v_shin" or "v_fore") r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; })),
+                    ("ohne Einzelheiten", () => Folk((v, r) => { if (r.name[0] is 'h' or 'b' || r.name is "v_band" or "v_cloak") r.enabled = false; })), ("ohne Glieder", () => Folk((v, r) => { if (r.name.StartsWith("v_leg") || r.name.StartsWith("v_arm") || r.name is "v_shin" or "v_fore") r.enabled = false; })), ("Hauslichter aus, alles", () => { foreach (var l in FindObjectsByType<Light>()) if (l.type == LightType.Point && l.transform.position.magnitude > 4) l.enabled = false; }), ("ohne Leute", () => { Folk((v, r) => { v.enabled = false; r.enabled = false; }); foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.zero; }), ("ohne Nachbearbeitung", () => UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(g.player.cam).renderPostProcessing = false), ("alles noch einmal", () => { }) };
+                void Folk(Action<Villager, Renderer> act) { foreach (var v in FindObjectsByType<Villager>()) foreach (var r in v.GetComponentsInChildren<Renderer>()) act(v, r); }
                 foreach (var one in args[only].Split(';'))
                 {
                     var c = one.Split(','); float N(int i) => float.Parse(c[i], System.Globalization.CultureInfo.InvariantCulture);
+                    Options.I.quality = 2; Options.Apply(); if (c.Length > 7) tries.First(t => t.Item1 == c[7]).Item2();
                     yield return Shot(c[0], new Vector3(N(1), N(2), N(3)), N(4), N(5), N(6));
                 }
-                if (Array.IndexOf(args, "-tempo") >= 0)
+                int tempo = Array.IndexOf(args, "-tempo") + 1;
+                if (tempo > 0)
                 {
-                    var urp = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)QualitySettings.renderPipeline ?? (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
-                    var lake = GameObject.Find("See");
-                    var tries = new (string, Action)[] { ("alles", () => { }), ("ohne AO", () => g.world.Occlusion(0)), ("AO halb", () => g.world.Occlusion(1)), ("Sonne hart", () => Shader.SetGlobalVector("_SunShadow", new Vector4(0, 0, Shader.GetGlobalVector("_SunShadow").z))),
-                        ("Sonne 16/24", () => Shader.SetGlobalVector("_SunShadow", new Vector4(16, 24, Shader.GetGlobalVector("_SunShadow").z))), ("ohne Dunst", () => Haze.Share = 0), ("ohne Leuchten", () => g.world.ShowGlow(false)), ("Gras 1", () => g.world.ShowGrass(1)), ("Gras 0", () => g.world.ShowGrass(0)),
-                        ("MSAA 2", () => urp.msaaSampleCount = 2), ("Schatten 55 m", () => urp.shadowDistance = 55), ("ohne See", () => lake.SetActive(false)), ("Muster 1", () => Shader.SetGlobalFloat("_PatternDetail", 1)), ("ohne Muster", () => Shader.SetGlobalFloat("_PatternDetail", -1)),
-                        ("Leute starr", () => Folk((v, r) => v.enabled = false)), ("Leute ohne Schatten", () => Folk((v, r) => r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off)), ("Glieder ohne Schatten", () => Folk((v, r) => { if (r.name.StartsWith("v_leg") || r.name.StartsWith("v_arm") || r.name is "v_shin" or "v_fore") r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; })),
-                        ("ohne Einzelheiten", () => Folk((v, r) => { if (r.name[0] is 'h' or 'b' || r.name is "v_band" or "v_cloak") r.enabled = false; })), ("ohne Glieder", () => Folk((v, r) => { if (r.name.StartsWith("v_leg") || r.name.StartsWith("v_arm") || r.name is "v_shin" or "v_fore") r.enabled = false; })), ("Hauslichter aus, alles", () => { foreach (var l in FindObjectsByType<Light>()) if (l.type == LightType.Point && l.transform.position.magnitude > 4) l.enabled = false; }), ("ohne Leute", () => { Folk((v, r) => { v.enabled = false; r.enabled = false; }); foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.zero; }), ("ohne Nachbearbeitung", () => UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(g.player.cam).renderPostProcessing = false), ("alles noch einmal", () => { }) };
+                    var some = tempo < args.Length && args[tempo][0] != '-' ? args[tempo].Split(',') : null;
                     var shades = FindObjectsByType<Villager>().SelectMany(v => v.GetComponentsInChildren<Renderer>()).ToDictionary(r => r, r => r.shadowCastingMode);
-                    void Folk(Action<Villager, Renderer> act) { foreach (var v in FindObjectsByType<Villager>()) foreach (var r in v.GetComponentsInChildren<Renderer>()) act(v, r); }
                     report.AppendLine("Teile je Bewohner: " + (shades.Count / 38f).ToString("0.0") + ", Farbflächen: " + (shades.Keys.Sum(r => r.sharedMaterials.Length) / 38f).ToString("0.0"));
                     int asked = Options.I.quality;
-                    foreach (int q in new[] { 2, 0 })
+                    foreach (int q in some == null ? new[] { 2, 0 } : new[] { 2 })
                     foreach (var (pos, yaw, pitch, at, name) in new[] { (new Vector3(-30, 27, -46), 32f, 30f, 0.4f, "oben"), (new Vector3(-2, 1.75f, -14), 350f, 4f, 0.3f, "Dorf"), (new Vector3(0, 1.75f, 9), 180f, 6f, 0.95f, "Feuer") })
                         foreach (var (what, act) in tries)
                         {
+                            if (some != null && !some.Contains(what)) continue;
                             if (Array.IndexOf(args, "-leute") >= 0 && !what.Contains("Leute") && !what.Contains("alles") && !what.Contains("Glieder") && !what.Contains("Einzel")) continue;
                             Options.I.quality = q; Options.Apply(); foreach (var l in FindObjectsByType<Light>()) l.enabled = true; lake.SetActive(true); g.world.ShowGlow(true); foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.one * one.Size;
                             Folk((v, r) => { v.Whole(false); v.enabled = true; r.enabled = !r.name.StartsWith("v_lap") && !r.name.StartsWith("v_leg+") && !r.name.StartsWith("v_arm+"); r.shadowCastingMode = shades[r]; });
@@ -189,6 +194,9 @@ namespace Villages
             var away = Quaternion.Euler(0, last.plan.yaw, 0) * new Vector3(last.plan.half.x + 7, 0, 5); var watch = last.plan.pos + away; watch.y = 0.1f;
             yield return Series("fertig", watch, Mathf.Atan2(-away.x, -away.z) * Mathf.Rad2Deg, -4, 30, () => { for (int i = 0; i < last.done.Length; i++) if (!last.done[i]) v.Place(last, i); });
             Finish(3);
+            yield return Shot("07_palisade_fertig", new Vector3(-30, 27, -46), 32, 30, 0.42f);
+            foreach (int e in new[] { 4, 5 }) { yield return Shot("c" + e + "_bauplaetze", new Vector3(e == 4 ? 14 : 20, 7, e == 4 ? 10 : -30), e == 4 ? 250 : 45, 16, 0.42f); Finish(e); }
+            yield return New();
             yield return Shot("07_dorf_oben", new Vector3(-30, 27, -46), 32, 30, 0.42f);
             yield return Shot("08_abend", new Vector3(4, 0.1f, -9), 345, -2, 0.76f);
             yield return Shot("09_nacht", new Vector3(4, 0.1f, -9), 345, -2, 0.95f);
@@ -379,12 +387,76 @@ namespace Villages
 
         static readonly Vector3 Lake = new Vector3(10, 1.1f, -68);   // draußen über dem Wasser
 
+        /// <summary>The buildings of the last two epochs and what came with them.</summary>
+        IEnumerator New()
+        {
+            yield return new WaitForSeconds(4);
+            foreach (var s in Game.I.V.sites.Where(s => s.plan.epoch > 3))
+            {
+                var front = Quaternion.Euler(0, s.plan.yaw, 0) * new Vector3(0.35f, 0, 1).normalized; float far = s.plan.id == "timber" ? 11.5f : s.plan.half.y + 5;
+                yield return Look("c_" + s.plan.id, s.plan.pos + front * far, s.plan.pos + Vector3.up * (s.plan.id == "timber" ? 3 : 1.6f), 0.42f);
+                yield return Look("c_" + s.plan.id + "_nacht", s.plan.pos + front * far, s.plan.pos + Vector3.up * (s.plan.id == "timber" ? 3 : 1.6f), 0.94f);
+            }
+            yield return Look("c_halle_innen", new Vector3(-16.6f, 0, 16.4f), new Vector3(-21, 1.4f, 20.8f), 0.45f);
+            yield return Look("c_ziegelwerkplatz", new Vector3(20, 0, 5), new Vector3(21.5f, 0.6f, 1), 0.42f);
+            yield return Look("c_seetor", new Vector3(0, 0, -31), new Vector3(0, 1.8f, -22), 0.42f);
+            yield return Look("c_klippe", new Vector3(-36, 0, -29.5f), World.FallAt + Vector3.up * 5, 0.42f);
+            yield return Look("c_klippe_weit", new Vector3(-8, 0, -28.5f), World.FallAt + Vector3.up * 5, 0.42f);
+        }
+
         static void Finish(int epoch)
         {
             var v = Game.I.V;
             foreach (var s in v.sites)
                 if (s.plan.epoch == epoch)
                     while (!s.Complete) for (int i = 0; i < s.done.Length; i++) v.Place(s, i);
+        }
+
+        /// <summary>The way through the game as the player sees it, with display, hints and load.</summary>
+        IEnumerator Tour()
+        {
+            var g = Game.I; var v = g.V;
+            Site Id(string id) => v.sites.First(s => s.plan.id == id);
+            Vector3 Next(Site s, Item item) => s.ToWorld(s.plan.slots[Enumerable.Range(0, s.done.Length).First(i => s.IsOpen(i) && s.plan.slots[i].item == item)].Center);
+            void Load(Item item, int n) { v.DropAll(); v.carry[(int)item] = n; }
+            IEnumerator Face(string name, Vector3 target, Vector3 side, float height)
+            {
+                var from = target + side; from.y = World.Height(from.x, from.z) + 0.1f; target.y = height; var d = target - from - Vector3.up * 1.65f;
+                g.SetTime(0.4f); g.player.Teleport(from, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg);
+                yield return new WaitForSeconds(1.2f); yield return Free(name);
+            }
+            IEnumerator Free(string name)   // nobody right in front of the camera
+            {
+                var close = FindObjectsByType<Villager>().Where(one => Vector3.Distance(one.transform.position, g.player.transform.position) < 5).ToList();
+                foreach (var one in close) one.gameObject.SetActive(false);
+                yield return Snap(name);
+                foreach (var one in close) one.gameObject.SetActive(true);
+            }
+            yield return Shot("w1_anfang", new Vector3(0, 0.1f, 3.2f), 180, 5, 0.4f);
+            yield return new WaitForSeconds(9);   // until the big message is gone
+            var tree = Nearest("tree2", new Vector3(-20, 0, -14)); yield return Face("w2_sammeln", tree, new Vector3(2.4f, 0, 0.8f), tree.y + 1.3f);
+            Load(Item.Log, 4); var hut = Id("hut1"); for (int i = 0; i < 5; i++) v.Place(hut, Enumerable.Range(0, hut.done.Length).First(hut.IsOpen));
+            var spot = Next(hut, Item.Log); yield return Face("w3_bauen", spot, (-spot).normalized * 4, spot.y);
+            Finish(0); yield return new WaitForSeconds(20);
+            var bench = v.stations[0]; for (int i = 0; i < 4; i++) bench.Put(); bench.Tick(v.B.processSeconds * 0.6f); Load(Item.Log, 2);
+            yield return Face("w4_werkplatz", World.StationPos[0], new Vector3(1.2f, 0, 2.2f), 0.5f);
+            v.DropAll(); v.Buy(0); v.Buy(1);
+            var last = v.sites.Last(s => s.plan.epoch == 1);
+            foreach (var s in v.sites.Where(s => s.plan.epoch == 1 && s != last)) while (!s.Complete) v.Place(s, Enumerable.Range(0, s.done.Length).First(s.IsOpen));
+            while (last.DoneCount < last.done.Length - 1) v.Place(last, Enumerable.Range(0, last.done.Length).First(last.IsOpen));
+            yield return new WaitForSeconds(8); v.Assign(0, 2); v.Assign(2, 1); g.SyncVillagers();
+            g.player.Teleport(new Vector3(3, 0.1f, -14), 350); g.SetTime(0.4f); yield return new WaitForSeconds(1);
+            Finish(1); yield return new WaitForSeconds(0.8f); yield return Free("w5_epoche_fertig"); yield return new WaitForSeconds(8);
+            g.hud.ToggleVillage(); yield return Snap("w6_dorffenster"); g.hud.Close();
+            Finish(2); Finish(3); yield return new WaitForSeconds(12);
+            Load(Item.Stone, 4); spot = Next(Id("hall"), Item.Stone); yield return Face("w7_handwerkerdorf", spot, (-spot).normalized * 4.5f, 1);
+            Finish(4); yield return new WaitForSeconds(12);
+            for (int i = 0; i < 4; i++) v.stations[3].Put(); v.stations[3].Tick(v.B.processSeconds * 0.5f); Load(Item.Clay, 2);
+            yield return Face("w8_ziegel", World.StationPos[3], new Vector3(-2.2f, 0, 1.2f), 0.7f);
+            var timber = Id("timber"); while (timber.Phase < 4) v.Place(timber, Enumerable.Range(0, timber.done.Length).First(timber.IsOpen));
+            for (int i = 0; i < 12; i++) v.Place(timber, Enumerable.Range(0, timber.done.Length).First(timber.IsOpen));
+            Load(Item.Tile, 4); yield return new WaitForSeconds(20); yield return Shot("w9_fachwerk", new Vector3(21, 0.1f, -27), 50, -6, 0.4f);
+            Finish(5); yield return new WaitForSeconds(1); yield return Snap("wa_geschafft");
         }
 
         static void Bare(bool on) { Game.I.hud.ShowPlay(!on); Game.I.player.ShowHands(!on); }

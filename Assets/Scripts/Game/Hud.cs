@@ -10,7 +10,7 @@ namespace Villages
     /// <summary>Display, title and pause menu, settings, and the village window with upgrades and tasks.</summary>
     public class Hud : MonoBehaviour
     {
-        static readonly (string icon, string name, string text)[] Jobs = { ("log", "Holz", "fällen, spalten, Pfosten setzen"), ("rods", "Ruten", "schneiden und flechten"), ("clay", "Lehm", "stechen, stampfen, verputzen"), ("reed", "Schilf", "schneiden, trocknen, decken") };
+        static readonly (string icon, string name, string text)[] Jobs = { ("log", "Holz", "fällen, spalten, Pfosten setzen"), ("rods", "Ruten", "schneiden und flechten"), ("clay", "Lehm", "stechen, stampfen, verputzen"), ("reed", "Schilf", "schneiden, trocknen, decken"), ("stone", "Stein", "sammeln, Sockel und Treppen setzen") };
 
         Game game; VisualElement root, play, menu, village, black, tasks, load, coldBox, banner, cross;
         Label epoch, years, count, shells, people, promptText, toast, bannerTitle, bannerText;
@@ -165,7 +165,7 @@ namespace Villages
             return e;
         }
         static StakeBar Built(VisualElement parent, Village v, float height) { var b = new StakeBar(height); b.Set((float)v.Placed / v.Total); parent.Add(b); return b; }
-        static string EpochOf(Village v) => Plans.EpochNames[Mathf.Min(v.Epoch, 3)];
+        static string EpochOf(Village v) => Plans.EpochNames[Mathf.Min(v.Epoch, Plans.EpochNames.Length - 1)];
 
         // ---------- Menü ----------
         /// <summary>Opens a menu page.</summary>
@@ -218,7 +218,7 @@ namespace Villages
             Entry(list, "Speichern und beenden", Application.Quit);
             var state = new VisualElement { pickingMode = PickingMode.Ignore }; state.style.width = 580; state.style.marginLeft = 40; sides.Add(state);
             ModelOf(state, game.V, 580, 370);
-            var name = Text(state, 34, true); name.text = EpochOf(game.V); var year = Small(state, Plans.EpochYears[Mathf.Min(game.V.Epoch, 3)]); year.style.marginBottom = 8;
+            var name = Text(state, 34, true); name.text = EpochOf(game.V); var year = Small(state, Plans.EpochYears[Mathf.Min(game.V.Epoch, Plans.EpochYears.Length - 1)]); year.style.marginBottom = 8;
             Built(state, game.V, 26);
             var built = Text(state, 23); built.text = game.V.Placed + " von " + game.V.Total + " Teilen gebaut"; built.style.marginTop = 8;
             var note = Small(state, game.SaveNote);
@@ -267,7 +267,7 @@ namespace Villages
             var (c, front) = House(menu, 1120, "So wird gespielt");
             foreach (var (icon, name, text) in new[]
             {
-                ("tree", "Sammeln", "Fälle Bäume und schneide Schilf: " + K(Act.Use) + " halten."),
+                ("tree", "Sammeln", "Fälle Bäume, schneide Schilf und Ruten, stich Lehm und sammle später Stein: " + K(Act.Use) + " halten."),
                 ("house", "Bauen", "Trage das Material zum leuchtenden Bauplan und setze es dort mit derselben Taste ein."),
                 ("slots", "Verarbeiten", "Ab den ersten Bauern machst du an Werkplätzen Pfosten, Strohlehm und Reetbündel. Lege Material ab und hilf mit: " + K(Act.Help) + " halten."),
                 ("people", "Bewohner", "In fertige Häuser ziehen Bewohner ein. Gib ihnen Aufgaben und kaufe Verbesserungen: " + K(Act.Village) + "."),
@@ -306,6 +306,9 @@ namespace Villages
                 Choice(c, "Anzeige", new[] { "Vollbild", "Fenster" }, o.window ? 1 : 0, i => { o.window = i == 1; Options.ApplyScreen(); });
                 Choice(c, "Auflösung", sizes.ConvertAll(s => s.x == 0 ? "Automatisch" : s.x + " × " + s.y).ToArray(), sizes.IndexOf(own), i => { o.width = sizes[i].x; o.height = sizes[i].y; Options.ApplyScreen(); }, true);
                 Choice(c, "Qualität", Options.Qualities, o.quality, i => { o.quality = i; Options.Apply(); });
+                Switch(c, "Volumenwolken", o.clouds, v => { o.clouds = v; Options.Apply(); });
+                Switch(c, "Globale Beleuchtung", o.bounce, v => { o.bounce = v; Options.Apply(); });
+                Switch(c, "Kinobild", o.film, v => { o.film = v; Options.Apply(); });
                 Switch(c, "VSync (kein Zerreißen)", o.vsync, v => { o.vsync = v; Options.Apply(); BuildMenu(); });
                 Choice(c, "Höchste Bildrate", o.vsync ? new[] { "wie Bildschirm" } : Options.FpsNames, o.vsync ? 0 : o.fps, i => { if (!o.vsync) { o.fps = i; Options.Apply(); } }, true);
                 Slider(c, "Sichtfeld", 60, 100, o.fov, v => { o.fov = v; Options.Apply(); }, v => Mathf.RoundToInt(v) + "°");
@@ -435,7 +438,7 @@ namespace Villages
                 return side;
             }
             var left = Side(0.46f, "Aufgaben", v.Idle == 0 ? "" : v.Idle == 1 ? "1 Bewohner ist frei" : v.Idle + " Bewohner sind frei"); left.style.marginRight = 36;
-            for (int j = 0; j < v.jobs.Length; j++)
+            for (int j = 0; j < v.jobs.Length - (v.Epoch < 4 ? 1 : 0); j++)   // nobody needs stone before the craft village
             {
                 int job = j; var row = Slab(left, Jobs[j].icon, Jobs[j].name, Jobs[j].text, out _);
                 Key(row, "−", 48, () => Assign(job, -1), v.jobs[j] > 0);

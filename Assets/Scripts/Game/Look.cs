@@ -147,13 +147,15 @@ namespace Villages
             { "slots", new[] { "oak 2,10 22,10 22,14 2,14", "oakDark 4,14 7,14 7,22 4,22", "oakDark 17,14 20,14 20,22 17,22", "cut 7,5 17,5 17,10 7,10" } },
             { "lore", new[] { "flame 12,1 17,9 18,15 12,18 6,15 7,9", "ember 12,7 15,13 12,17 9,13", "oakDark 3,18 20,21 20,23 3,20", "oak 21,18 4,21 4,23 21,20" } },
             { "hands", new[] { "daub 7,12 5,5 7,4 9,9 9,2 11,2 12,9 14,2 16,3 15,10 18,6 20,7 17,16 14,20 14,23 8,23 8,19", "hide 8,19 14,19 14,23 8,23" } },
+            { "stone", new[] { "stoneDark 2,17 5,8 12,4 20,8 22,16 17,21 6,21", "stone 5,8 12,4 14,12 8,15", "stone 14,12 20,8 22,16 16,18", "stoneDark 8,15 14,12 16,18 10,20" } },
+            { "tile", new[] { "tileDark 3,9 8,5 21,9 21,20 16,22 3,18", "tile 5,4 19,4 21,17 12,20 3,17", "tileLight 7,4 11,4 9,18 3,17 5,4" } },
             { "songs", new[] { "hide 4,7 20,7 17,21 7,21", "cut 4,7 8,4 16,4 20,7 16,10 8,10", "oakDark 7,10 9,10 11,21 9,21", "oakDark 15,10 17,10 15,21 13,21" } },
             { "house", new[] { "daub 5,12 19,12 19,21 5,21", "oakDark 10,14 14,14 14,21 10,21", "thatch 12,2 23,13 19,14 12,7 5,14 1,13" } },
             { "tree", new[] { "oakDark 11,14 13,14 14,23 10,23", "leaf 12,1 20,8 18,15 6,15 4,8", "reed 12,1 12,15 6,15 4,8" } },
             { "fire", new[] { "flame 12,1 18,11 17,18 7,18 6,11", "ember 12,8 15,14 13,18 10,18 9,14", "stoneDark 2,18 7,16 9,21 4,22", "stone 15,21 17,16 22,18 20,22", "stone 9,18 15,18 15,22 9,22" } }
         };
 
-        static readonly string[] Goods = { "log", "post", "rods", "clay", "daub", "reed", "thatch" };
+        static readonly string[] Goods = { "log", "post", "rods", "clay", "daub", "reed", "thatch", "stone", "tile" };
         /// <summary>Adds the picture of a good.</summary>
         public static VisualElement Icon(VisualElement parent, Item item, float size) => Icon(parent, Goods[(int)item], size);
 
@@ -183,10 +185,12 @@ namespace Villages
             Vector2 At(Vector3 q) { q -= mid; return new Vector2(w / 2 + Vector3.Dot(Right, q) * s, h * 0.54f - Vector3.Dot(Up, q) * s); }
             void Quad(Color c, Vector2 a, Vector2 b, Vector2 d, Vector2 e) => Poly(p, c, a.x, a.y, b.x, b.y, d.x, d.y, e.x, e.y);
 
+            // a house outside the palisade gets a tongue of land
+            float Reach(Vector3 d) { float r = 33; foreach (var s0 in v.sites) { var q = s0.plan.pos - mid; r = Mathf.Max(r, 33 + (q.magnitude - 26) * Mathf.Pow(Mathf.Max(0, Vector3.Dot(d, q.normalized)), 6)); } return r; }
             const int n = 18; var rim = new Vector2[n]; var low = new Vector2[n]; var heart = At(mid);
             for (int i = 0; i < n; i++)
             {
-                var d = Quaternion.Euler(0, i * 360f / n, 0) * Vector3.forward * 33 * (1 + (Rnd(i) - 0.5f) * 0.05f);
+                var d = Quaternion.Euler(0, i * 360f / n, 0) * Vector3.forward; d *= Reach(d) * (1 + (Rnd(i) - 0.5f) * 0.05f);
                 rim[i] = At(mid + d); low[i] = At(mid + d * 0.93f + Vector3.down * 3.2f);
             }
             for (int i = 0; i < n; i++) { int k = (i + 1) % n; if (rim[i].y + rim[k].y > heart.y * 2 - s * 6) Quad(Shade("clay", -0.25f - 0.25f * Rnd(i)), rim[i], rim[k], low[k], low[i]); }
@@ -207,6 +211,18 @@ namespace Villages
                 {
                     var slot = site.plan.slots[i]; bool done = site.done[i]; int seed = i;
                     Vector3 World(float x, float y) => site.ToWorld(slot.pos + slot.rot * new Vector3(x * slot.scale.x, y * slot.scale.y, 0));
+                    if (slot.across != Vector3.zero)   // a part of a baked house: its two longest directions make a plate
+                    {
+                        Vector3 mid0 = site.ToWorld(slot.Center), a = site.ToWorld(slot.across) - site.plan.pos, b = site.ToWorld(slot.along) - site.plan.pos;
+                        var tone = Art.Col(slot.item switch { Item.Stone => "stone", Item.Tile => i % 3 == 0 ? "tileDark" : "tile", Item.Thatch => i % 3 == 0 ? "thatchDark" : "thatch", Item.Rods => "hide", Item.Daub => site.plan.id == "timber" ? "white" : "daub", _ => "oak" });
+                        parts.Add((Vector3.Dot(Forward, mid0), () =>
+                        {
+                            var flat = Vector3.Cross(a, b).normalized; if (Vector3.Dot(flat, Forward) > 0) flat = -flat;
+                            var wide = At(mid0 + a) - At(mid0); var tall = At(mid0 + b) - At(mid0); var at = At(mid0); if (wide.magnitude < 0.45f) wide = new Vector2(-tall.y, tall.x).normalized * 0.45f;
+                            Quad(done ? Shade(tone, (Rnd(seed) - 0.5f) * 0.12f + Vector3.Dot(flat, new Vector3(-0.75f, 0.6f, -0.28f)) * 0.42f - 0.22f) : Fade(Linen, 0.08f), at - wide - tall, at + wide - tall, at + wide + tall, at - wide + tall);
+                        }));
+                        continue;
+                    }
                     bool beam = slot.model == "post" || slot.model == "plank";
                     Color c = slot.model.StartsWith("thatch") ? Art.Col(i % 3 == 0 ? "thatchDark" : "thatch") : slot.model.StartsWith("wattle") ? Art.Col("hide") : slot.model.StartsWith("daub") ? Art.Col("daub") : slot.model == "palisade" ? Art.Col("oakDark") : Art.Col("oak");
                     parts.Add((Vector3.Dot(Forward, World(0, 0.5f)), () =>

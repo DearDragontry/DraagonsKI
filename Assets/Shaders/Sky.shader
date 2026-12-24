@@ -20,6 +20,10 @@ Shader "Villages/Sky"
 
             half4 _SunDisc, _MoonDisc, _CloudLit, _CloudShade;   // _CloudLit.w: how much there is to see of them
             float _Stars;
+            // set by Clouds.cs
+            TEXTURE2D(_CloudNow);
+            TEXTURE2D(_CloudBefore);
+            float _CloudDome, _CloudFade;   // 1 when there are clouds with a body, and how far the last picture of them has come
 
             struct Varyings
             {
@@ -80,7 +84,13 @@ Shader "Villages/Sky"
                 float patches = max(Disc(on, float3(0.1, 0.35, 0), 0.32, 0.05), max(Disc(on, float3(-0.35, -0.2, 0), 0.24, 0.05), Disc(on, float3(0.3, -0.4, 0), 0.18, 0.05)));
                 if (_Stars > 0) color += _MoonDisc.rgb * Stars(ray, pixel) * _Stars * (1 - moon);
                 color = lerp(color, _MoonDisc.rgb * (1 - 0.4 * patches), moon) + _MoonDisc.rgb * _MoonAt.w * 0.08 * pow(saturate(dot(ray, _MoonAt.xyz)), 60);
-                if (_CloudLit.w > 0 && ray.y > 0.05) { half4 cloud = Clouds(ray, pixel); color = lerp(color, cloud.rgb, cloud.a); }
+                if (_CloudDome > 0 && ray.y > 0)
+                {
+                    float2 uv = CloudPlace(ray);
+                    half4 cloud = _CloudLit.w * lerp(SAMPLE_TEXTURE2D_LOD(_CloudBefore, sampler_LinearClamp, uv, 0), SAMPLE_TEXTURE2D_LOD(_CloudNow, sampler_LinearClamp, uv, 0), _CloudFade);
+                    color = color * (1 - cloud.a) + cloud.rgb;
+                }
+                else if (_CloudLit.w > 0 && ray.y > 0.05) { half4 cloud = Clouds(ray, pixel); color = lerp(color, cloud.rgb, cloud.a); }
                 return half4(color, 1);
             }
             ENDHLSL
