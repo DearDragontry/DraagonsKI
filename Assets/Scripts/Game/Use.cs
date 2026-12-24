@@ -73,7 +73,7 @@ namespace Villages
         static float Curve(float t) { t = Mathf.Clamp01(t); return t * t; }
     }
 
-    /// <summary>Hazel, reeds or the clay pit: gives one raw good at a time and never runs out.</summary>
+    /// <summary>Hazel, reeds, stones or the clay pit: gives one raw good at a time and never runs out.</summary>
     public class Gather : MonoBehaviour, IUse
     {
         public Item item; public string verb;
@@ -88,8 +88,8 @@ namespace Villages
             if (t < v.B.gatherSeconds) return;
             t = 0;
             v.Gather(item, 1);
-            Sfx.Play(item == Item.Clay ? "soft" : "cut"); Pop.Play(gameObject);
-            var me = Game.I.player.transform.position; Fx.Work(item, Vector3.Lerp(transform.position, me, 0.35f) + Vector3.up * (item == Item.Clay ? 0.2f : 0.8f), me);
+            Sfx.Play(item == Item.Clay ? "soft" : item == Item.Stone ? "stone" : "cut"); Pop.Play(gameObject);
+            var me = Game.I.player.transform.position; Fx.Work(item, Vector3.Lerp(transform.position, me, 0.35f) + Vector3.up * (item is Item.Clay or Item.Stone ? 0.2f : 0.8f), me);
             if (item == Item.Reed) Fx.Splash(transform.position);
         }
         public void Help(float dt) { }
@@ -101,14 +101,14 @@ namespace Villages
         Station s; float t, sound;
         readonly List<GameObject> shown = new List<GameObject>();
         int shownWork = -1, shownReady = -1;
-        static readonly string[] Verbs = { "Stämme spalten", "Lehm mit Stroh stampfen", "Schilf wenden" };
+        static readonly string[] Verbs = { "Stämme spalten", "Lehm mit Stroh stampfen", "Schilf wenden", "Ziegel formen und brennen" };
         string verb;
 
         public static StationView Create(Transform parent, string model, Vector3 pos, Station s)
         {
             var v = Art.Make(model, parent, pos).AddComponent<StationView>();
             v.s = s;
-            v.verb = s.raw == Item.Log ? Verbs[0] : s.raw == Item.Clay ? Verbs[1] : Verbs[2];
+            v.verb = s.product == Item.Tile ? Verbs[3] : s.raw == Item.Log ? Verbs[0] : s.raw == Item.Clay ? Verbs[1] : Verbs[2];
             var c = v.gameObject.AddComponent<BoxCollider>(); c.isTrigger = true; c.size = new Vector3(3.2f, 2.2f, 2.8f); c.center = new Vector3(0, 1, 0);
             return v;
         }
@@ -165,39 +165,57 @@ namespace Villages
         {
             Vector3 p; var rot = Quaternion.identity;
             if (s.raw == Item.Log) p = ready ? new Vector3(1.9f + (i % 4) * 0.2f, 0.1f + i / 4 * 0.18f, -0.4f) : new Vector3(-1.9f + (i % 4) * 0.24f, 0.12f + i / 4 * 0.22f, 0);
+            else if (s.product == Item.Tile) p = ready ? new Vector3(-0.85f + (i % 5) * 0.42f, 0.2f + i / 5 % 2 * 0.36f, -1 + i / 10 * 0.2f) : new Vector3(-0.75f + (i % 4) * 0.5f, 0.92f + i / 4 * 0.2f, 0.1f);
             else if (s.raw == Item.Clay) p = ready ? new Vector3(-0.9f + (i % 4) * 0.55f, 0.22f + i / 4 * 0.3f, -1.75f) : Quaternion.Euler(0, i * 47, 0) * new Vector3(0, 0.25f, 0.35f + 0.06f * (i % 6));
             else { p = new Vector3(-1.1f + (i % 8) * 0.3f, ready ? 1.4f : 0.85f, i / 8 * 0.25f); rot = Quaternion.Euler(80, 0, 0); }
             shown.Add(Art.Make(Names.Model(item), transform, p, rot, Vector3.one));
         }
     }
 
-    /// <summary>A goat that strolls around its pasture.</summary>
+    /// <summary>A goat or a hen that strolls around its home.</summary>
     public class Roamer : MonoBehaviour
     {
-        Vector3 home, target; float radius, wait, swing, bow, own; Transform head; readonly Transform[] legs = new Transform[4];
+        Vector3 home, target; float radius, wait, swing, bow, own; bool hen; Transform head; Transform[] legs;
+        public static Roamer Hen(Transform parent, Vector3 home, float radius)
+        {
+            var c = Random.insideUnitCircle * radius;
+            var r = Art.Make("hen", parent, home + new Vector3(c.x, 0, c.y), Random.Range(0, 360), Random.Range(0.85f, 1.1f)).AddComponent<Roamer>();
+            r.hen = true; r.head = Art.Make("hen_head", r.transform, new Vector3(0, 0.42f, 0.19f)).transform;
+            r.legs = new[] { Art.Make("hen_leg", r.transform, new Vector3(-0.05f, 0.2f, 0)).transform, Art.Make("hen_leg", r.transform, new Vector3(0.05f, 0.2f, 0)).transform };
+            return r.Begin(home, radius);
+        }
+
+        /// <summary>Gives it another home. It walks there, or stands there at once.</summary>
+        public void Move(Vector3 to, float within, bool now)
+        {
+            home = to; radius = within; var c = Random.insideUnitCircle * within; target = to + new Vector3(c.x, 0, c.y); wait = 0;
+            if (now) { transform.localPosition = target; Game.I.world.OnGround(transform); }
+        }
+
+        Roamer Begin(Vector3 to, float within) { own = Random.Range(0, 100f); home = to; radius = within; target = transform.localPosition; wait = Random.Range(0, 6f); return this; }
+
         public static Roamer Create(Transform parent, Vector3 home, float radius)
         {
             var c = Random.insideUnitCircle * radius;
             var r = Art.Make("goat", parent, home + new Vector3(c.x, 0, c.y), Random.Range(0, 360)).AddComponent<Roamer>();
             r.head = Art.Make("g_head", r.transform, new Vector3(0, 0.76f, 0.34f)).transform;
-            for (int i = 0; i < 4; i++) r.legs[i] = Art.Make("g_leg", r.transform, new Vector3(i % 2 * 0.22f - 0.11f, 0.5f, i / 2 * 0.52f - 0.3f)).transform;
+            r.legs = new Transform[4]; for (int i = 0; i < 4; i++) r.legs[i] = Art.Make("g_leg", r.transform, new Vector3(i % 2 * 0.22f - 0.11f, 0.5f, i / 2 * 0.52f - 0.3f)).transform;
             string coat = new[] { "white_fur", "white_fur", "stone_fur", "hide_fur", "oakDark_fur", "cut_fur" }[Random.Range(0, 6)];
             Art.Dye(r.gameObject, name => name == "white_fur" ? coat : name);
-            r.own = Random.Range(0, 100f); r.home = home; r.radius = radius; r.target = r.transform.localPosition; r.wait = Random.Range(0, 6f);
-            return r;
+            return r.Begin(home, radius);
         }
         void Update()
         {
             wait -= Time.deltaTime;
             swing = Mathf.MoveTowards(swing, wait > 0 ? 0 : 1, Time.deltaTime * 4);
-            for (int i = 0; i < 4; i++) legs[i].localRotation = Quaternion.Euler((i == 0 || i == 3 ? 24 : -24) * swing * Mathf.Sin(Time.time * 6 + own), 0, 0);
+            for (int i = 0; i < legs.Length; i++) legs[i].localRotation = Quaternion.Euler((i == 0 || i == 3 ? 24 : -24) * swing * Mathf.Sin(Time.time * (hen ? 13 : 6) + own), 0, 0);
             // grazes while it stands, now and then it looks up
             bow = Mathf.MoveTowards(bow, wait > 0.8f && Mathf.PerlinNoise(Time.time * 0.25f, own) < 0.6f ? 1 : 0, Time.deltaTime * 1.6f);
             head.localRotation = Quaternion.Euler(Mathf.SmoothStep(0, 78, bow) + bow * 4 * Mathf.Sin(Time.time * 5 + own), 30 * (1 - bow) * (1 - swing) * (Mathf.PerlinNoise(own, Time.time * 0.3f) - 0.5f), 0);
             if (wait > 0) return;
             var d = target - transform.localPosition; d.y = 0;
-            if (d.magnitude < 0.1f) { var c = Random.insideUnitCircle * radius; target = home + new Vector3(c.x, 0, c.y); wait = Random.Range(2, 9f); if (Random.value < 0.2f) Sfx.At("goat", transform.position, 0.5f); return; }
-            transform.localPosition += d.normalized * Mathf.Min(0.7f * Time.deltaTime, d.magnitude);
+            if (d.magnitude < 0.1f) { var c = Random.insideUnitCircle * radius; target = home + new Vector3(c.x, 0, c.y); wait = Random.Range(2, 9f); if (!hen && Random.value < 0.2f) Sfx.At("goat", transform.position, 0.5f); return; }
+            transform.localPosition += d.normalized * Mathf.Min((hen ? 0.45f : 0.7f) * Time.deltaTime, d.magnitude);
             Game.I.world.OnGround(transform);
             transform.localRotation = Quaternion.Slerp(transform.localRotation, Quaternion.LookRotation(d), Time.deltaTime * 4);
         }
@@ -206,9 +224,11 @@ namespace Villages
     /// <summary>German names and hand models of the goods.</summary>
     public static class Names
     {
-        static readonly string[] names = { "Stamm", "Pfosten", "Ruten", "Lehm", "Strohlehm", "Schilf", "Reetbündel" };
-        static readonly string[] models = { "i_log", "i_post", "i_rods", "i_clay", "i_daub", "i_reed", "i_thatch" };
+        static readonly string[] names = { "Stamm", "Pfosten", "Ruten", "Lehm", "Strohlehm", "Schilf", "Reetbündel", "Stein", "Dachziegel" };
+        static readonly string[] models = { "i_log", "i_post", "i_rods", "i_clay", "i_daub", "i_reed", "i_thatch", "i_stone", "i_tile" };
         public static string Of(Item i) => names[(int)i];
         public static string Model(Item i) => models[(int)i];
+        /// <summary>The noise it makes when it is set into a building.</summary>
+        public static string Sound(Item i) => i is Item.Log or Item.Post or Item.Rods ? "wood" : i is Item.Stone or Item.Tile ? "stone" : "soft";
     }
 }

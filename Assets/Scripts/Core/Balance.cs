@@ -2,8 +2,8 @@ using System;
 
 namespace Villages
 {
-    /// <summary>Carried goods. Log, Rods, Clay and Reed are raw; the others come out of a workplace.</summary>
-    public enum Item { Log, Post, Rods, Clay, Daub, Reed, Thatch }
+    /// <summary>Carried goods. Log, Rods, Clay, Reed and Stone are raw; the others come out of a workplace. Saves count by this order, so new ones go to the end.</summary>
+    public enum Item { Log, Post, Rods, Clay, Daub, Reed, Thatch, Stone, Tile }
 
     /// <summary>One purchasable upgrade, read from balance.json.</summary>
     [Serializable]

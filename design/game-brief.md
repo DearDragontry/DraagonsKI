@@ -3,7 +3,7 @@
 ## In your words
 Das Spiel soll How they build the Villages heißen. Recherchiere bitte genau darüber wie die menschen früher primitiv dörfer gbaut haben und setzte es spielerisch in loe poly grafik um. baue spielmechaniken von how they build the pyramids ein. das man den fortschritt merkt.
 
-**Pitch:** Du baust mit Steinbeil, Lehm und Schilf ein Steinzeitdorf Teil für Teil auf, vom Jägerlager bis zum Dorf mit Palisade, und jedes fertige Haus bringt neue Bewohner, die mitbauen.
+**Pitch:** Du baust mit Steinbeil, Lehm und Schilf ein Steinzeitdorf Teil für Teil auf, vom Jägerlager über das Dorf mit Palisade bis zum Fachwerkhaus, und jedes fertige Haus bringt neue Bewohner, die mitbauen.
 
 **Genre:** First-Person-Aufbauspiel mit Automatisierung
 
@@ -35,7 +35,7 @@ Kälte ist der Druck, wie die Hitze im Original: nach etwa zehn Minuten ohne Feu
 - Eine fertige Epoche schaltet die nächste mit größeren Häusern und neuen Techniken frei
 
 ## Goal & fail state
-- Ziel: alle vier Epochen fertig bauen. Danach bleibt das Dorf frei begehbar.
+- Ziel: alle sechs Epochen fertig bauen. Danach bleibt das Dorf frei begehbar.
 - Kein endgültiges Verlieren; Ohnmacht kostet nur die getragene Last.
 
 ## Epochen und Quellen
@@ -45,10 +45,12 @@ Kälte ist der Druck, wie die Hitze im Original: nach etwa zehn Minuten ohne Feu
 | Erste Bauern, um 5500 | Langhaus, Backofen | 5 Pfostenreihen, davon 3 tragend innen [2]; Reihenfolge Gerüst, Reetdach, Flechtwand, Lehm [3] |
 | Dorf, um 5200 | 2 Langhäuser, Brunnen | Eichenbohlen, Fälldaten 5206 bis 5098 v. Chr. [4] |
 | Geschütztes Dorf, um 5000 | Großes Langhaus, Palisade | Häuser bis 45 m; einzelne Dörfer zeitweise mit Palisade und Graben [5] |
+| Handwerkerdorf, um 4900 | Getreidespeicher, Tiergehege, Werkstatt mit Brennofen, Versammlungshaus | Goseck: Kreis aus Palisaden, etwa 4900 bis 4600 v. Chr., mit Rinderschädeln und Hornzapfen [7]; Speicher mit erhöhtem Boden auf gekerbten Steinen in Dhra', Jordanien [8] |
+| Fachwerkhaus, um 1300 n. Chr. | Fachwerkhaus nach Adrians Vorlage | Heugasse 3 in Esslingen, 1261/62 datiert [9]; Dachziegel im 13. Jh. zuerst in Städten, spätestens ab dem 15. Jh. gegen Brände vorgeschrieben [10] |
 
 Weitere Fakten im Spiel: Eiche mit Steinbeil in etwa 20 Minuten gefällt [6]; Lehm mit Sand und Häcksel [3]; Lehmgruben direkt neben dem Haus [5]; Spondylus-Muscheln vom Mittelmeer wurden weit getauscht [5].
 
-Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Teil steht für viele, und dass Muscheln Geld waren, ist nicht belegt. Der Lehmofen ist typisch jungsteinzeitlich, seine Form hier ist frei gestaltet.
+Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Teil steht für viele, und dass Muscheln Geld waren, ist nicht belegt. Der Lehmofen ist typisch jungsteinzeitlich, seine Form hier ist frei gestaltet. Zwischen der fünften und sechsten Epoche liegen rund 6000 Jahre, die das Spiel überspringt. Der Rundspeicher kommt aus dem Nahen Osten und ist dort viel älter. Ahnensteine, geschnitzte Säulen und Wandmuster sind erfunden, ebenso der gemauerte Schornstein und die Glasfenster an einem Haus auf dem Land um 1300: Sie folgen der Bildvorlage.
 
 1. https://archaeologicalresearchservices.com/projects/howick/
 2. https://www.cambridge.org/core/journals/proceedings-of-the-prehistoric-society/article/abs/linear-pottery-culture-houses-reconstruction-and-manpower/55DFDD359A620D04364DB6CDA64CA589
@@ -56,10 +58,14 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 4. https://www.kommunikation.uni-freiburg.de/pm/2012/forst-tegel-brunnen-jahrringdatierung.pdf
 5. https://en.wikipedia.org/wiki/Linear_Pottery_culture
 6. https://www.universiteitleiden.nl/en/research-dossiers/making-and-creating-with-ages-old-knowledge/reconstructing-houses-from-the-stone-age
+7. https://www.emuseum-himmelswege.de/en/dig-deeper/the-goseck-site und https://www.mdr.de/wissen/archaeologie-fruehgeschichte/kreisgrabenanlage-goseck-opferkult-und-astronomie-104.html
+8. https://pmc.ncbi.nlm.nih.gov/articles/PMC5999217
+9. https://www.stuttgarter-zeitung.de/lokales/esslingen/rekordverdaechtiges-fachwerk-in-esslingen-warum-eine-historische-sensation-beinahe-unerkannt-geblieben-waere-79002472.html
+10. https://www.spessartprojekt.de/forschung/ausgrabungen/der-graefenberg-bei-rottenberg/der-graefenberg-bei-rottenberg-funde/der-graefenberg-funde-dachziegel
 
 ## Features
 - [x] Ernten, Verarbeiten, Tragen, Setzen mit sichtbarem Bauplan
-- [x] Vier Epochen mit acht Bauten und Palisade
+- [x] Sechs Epochen mit 13 Bauten und Palisade; Stein und Dachziegel als neue Waren. Ältere Spielstände laden weiter
 - [x] Muscheln, Meilensteine, sieben Verbesserungen, Kraft steigt durch Arbeit
 - [x] Bewohner mit Aufgaben
 - [x] Kälte, Tag und Nacht
@@ -79,6 +85,16 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
   9. Rauch, Funken, Späne, Laub, Glühwürmchen
   10. Lichtstrahlen, Morgendunst, Himmel mit Sonne, Mond und Sternen
   11. Leuchten um echte Lichtquellen
+- [ ] Zweite Grafikrunde nach Adrians Liste:
+  1. Felsen aus Abstandsfeldern (make_rocks.py) statt runder Klumpen
+  2. Säulen, Figuren und Marmor, übertragen aufs Dorf: geschnitzte Eichensäulen und Ahnensteine mit Adern am Versammlungshaus
+  3. Efeu an Fachwerkhaus und Felsen
+  4. Feuerkörbe, Laternen, Leinenfahnen, Hühner, mehr Bewohner
+  5. Wasserfall mit Strömung und Gischt am Ende des Sees
+  6. Indirektes Licht im Bildraum
+  7. Volumenwolken
+  8. Lichtstrahlen
+  9. Kinobild
 
 ## Out of scope
 - Förderbänder, Antriebsnetz, Fernbau, Händler, Minispiele, Koop, Gamepad, weitere Sprachen: erst nach dem ersten Spielen

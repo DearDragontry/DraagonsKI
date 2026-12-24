@@ -55,7 +55,7 @@ namespace Villages
                 g.hud.Toast("Last abgelegt"); g.player.prompt = "Baum fällen (halten)"; g.player.enabled = false; yield return Snap("m3_meldungen"); g.player.enabled = true;
                 g.hud.ToggleVillage(); yield return Snap("m4_dorffenster"); g.hud.Close();
                 g.hud.Show(Page.Pause); yield return Snap("m5_pause"); g.hud.Close();
-                Finish(2); Finish(3);
+                for (int e = 2; e < Plans.EpochNames.Length; e++) Finish(e);
                 g.hud.ToggleVillage(); yield return Snap("m6_dorffenster_fertig"); g.hud.Close();
                 foreach (int size in new[] { 0, 3 })
                 {
@@ -73,7 +73,7 @@ namespace Villages
             int only = Array.IndexOf(args, "-nur") + 1;
             if (only > 0)
             {
-                for (int e = 0; e < 4; e++) Finish(e);
+                for (int e = 0; e < Plans.EpochNames.Length; e++) Finish(e);
                 yield return new WaitForSeconds(6);
                 if (!quick) { yield return People(); yield return Evening(); }
                 var urp = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)QualitySettings.renderPipeline ?? (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
@@ -193,6 +193,9 @@ namespace Villages
             var away = Quaternion.Euler(0, last.plan.yaw, 0) * new Vector3(last.plan.half.x + 7, 0, 5); var watch = last.plan.pos + away; watch.y = 0.1f;
             yield return Series("fertig", watch, Mathf.Atan2(-away.x, -away.z) * Mathf.Rad2Deg, -4, 30, () => { for (int i = 0; i < last.done.Length; i++) if (!last.done[i]) v.Place(last, i); });
             Finish(3);
+            yield return Shot("07_palisade_fertig", new Vector3(-30, 27, -46), 32, 30, 0.42f);
+            foreach (int e in new[] { 4, 5 }) { yield return Shot("c" + e + "_bauplaetze", new Vector3(e == 4 ? 14 : 20, 7, e == 4 ? 10 : -30), e == 4 ? 250 : 45, 16, 0.42f); Finish(e); }
+            yield return New();
             yield return Shot("07_dorf_oben", new Vector3(-30, 27, -46), 32, 30, 0.42f);
             yield return Shot("08_abend", new Vector3(4, 0.1f, -9), 345, -2, 0.76f);
             yield return Shot("09_nacht", new Vector3(4, 0.1f, -9), 345, -2, 0.95f);
@@ -382,6 +385,23 @@ namespace Villages
         }
 
         static readonly Vector3 Lake = new Vector3(10, 1.1f, -68);   // draußen über dem Wasser
+
+        /// <summary>The buildings of the last two epochs and what came with them.</summary>
+        IEnumerator New()
+        {
+            yield return new WaitForSeconds(4);
+            foreach (var s in Game.I.V.sites.Where(s => s.plan.epoch > 3))
+            {
+                var front = Quaternion.Euler(0, s.plan.yaw, 0) * new Vector3(0.35f, 0, 1).normalized; float far = s.plan.id == "timber" ? 11.5f : s.plan.half.y + 5;
+                yield return Look("c_" + s.plan.id, s.plan.pos + front * far, s.plan.pos + Vector3.up * (s.plan.id == "timber" ? 3 : 1.6f), 0.42f);
+                yield return Look("c_" + s.plan.id + "_nacht", s.plan.pos + front * far, s.plan.pos + Vector3.up * (s.plan.id == "timber" ? 3 : 1.6f), 0.94f);
+            }
+            yield return Look("c_halle_innen", new Vector3(-16.6f, 0, 16.4f), new Vector3(-21, 1.4f, 20.8f), 0.45f);
+            yield return Look("c_ziegelwerkplatz", new Vector3(20, 0, 5), new Vector3(21.5f, 0.6f, 1), 0.42f);
+            yield return Look("c_seetor", new Vector3(0, 0, -31), new Vector3(0, 1.8f, -22), 0.42f);
+            yield return Look("c_klippe", new Vector3(-36, 0, -29.5f), World.FallAt + Vector3.up * 5, 0.42f);
+            yield return Look("c_klippe_weit", new Vector3(-8, 0, -28.5f), World.FallAt + Vector3.up * 5, 0.42f);
+        }
 
         static void Finish(int epoch)
         {

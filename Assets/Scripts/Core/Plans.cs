@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -11,6 +12,8 @@ namespace Villages
         public string model;
         public Vector3 pos, scale;
         public Quaternion rot;
+        /// <summary>Half extents of a baked part along its two longest directions, for the small picture of the village. Zero for all others.</summary>
+        public Vector3 across, along;
         public Vector3 Center => pos + rot * new Vector3(0, scale.y * 0.5f, 0);
     }
 
@@ -34,17 +37,19 @@ namespace Villages
         }
     }
 
-    /// <summary>The four epochs and the layout of every building. Sources: design/game-brief.md.</summary>
+    /// <summary>The epochs and the layout of every building. Sources: design/game-brief.md.</summary>
     public static class Plans
     {
-        public static readonly string[] EpochNames = { "Das Lager", "Die ersten Bauern", "Das Dorf", "Das geschützte Dorf" };
-        public static readonly string[] EpochYears = { "um 7800 v. Chr.", "um 5500 v. Chr.", "um 5200 v. Chr.", "um 5000 v. Chr." };
+        public static readonly string[] EpochNames = { "Das Lager", "Die ersten Bauern", "Das Dorf", "Das geschützte Dorf", "Das Handwerkerdorf", "Das Fachwerkhaus" };
+        public static readonly string[] EpochYears = { "um 7800 v. Chr.", "um 5500 v. Chr.", "um 5200 v. Chr.", "um 5000 v. Chr.", "um 4900 v. Chr.", "um 1300 n. Chr." };
         public static readonly string[] EpochFacts =
         {
             "Jäger und Sammler bauten Hütten aus Stangen, gedeckt mit Schilf oder Grassoden.",
             "Die ersten Bauern stellten Langhäuser auf fünf Pfostenreihen. Den Lehm gruben sie direkt neben dem Haus.",
             "Brunnen aus gespaltenen Eichenbohlen gehören zu den ältesten erhaltenen Holzbauten der Welt.",
-            "Manche Dörfer schützten sich zeitweise mit Palisade und Graben. Die längsten Häuser maßen bis zu 45 Meter."
+            "Manche Dörfer schützten sich zeitweise mit Palisade und Graben. Die längsten Häuser maßen bis zu 45 Meter.",
+            "In Goseck trafen sich Menschen um 4900 v. Chr. in einem Kreis aus Palisaden, wohl auch für Feste und Rituale. Speicher auf Steinfüßen hielten Korn trocken und Mäuse fern.",
+            "Sechstausend Jahre später: Das Fachwerkhaus in der Heugasse 3 in Esslingen ist auf 1261/62 datiert. Dachziegel schützten vor Feuer und lösten langsam das Reet ab."
         };
 
         public static readonly Vector3 PalisadeCenter = new Vector3(0, 0, 6);
@@ -64,8 +69,29 @@ namespace Villages
             Longhouse("house3", "Langhaus der Hirten", 2, 8, 5, new Vector3(-22.5f, 0, 6), 0),
             Well(new Vector3(0, 0, 9)),
             Longhouse("house4", "Großes Langhaus", 3, 12, 9, new Vector3(0, 0, 23), 90),
-            Palisade()
+            Palisade(),
+            // new buildings only at the end, a save lists them in this order
+            Baked("granary", "Getreidespeicher", 4, 0, new Vector3(17.8f, 0, 24), 180, new Vector2(2.2f, 2.2f), "Steinfüße", "Boden", "Lehmwand", "Reetdach"),
+            Baked("pen", "Tiergehege mit Stall", 4, 0, new Vector3(-16, 0, -10), 0, new Vector2(4.6f, 4.4f), "Zaunpfähle", "Flechtzaun", "Unterstand", "Reetdach"),
+            Baked("workshop", "Werkstatt mit Brennofen", 4, 0, new Vector3(21, 0, -4.5f), -90, new Vector2(3.4f, 3.5f), "Ständer und Balken", "Reetdach", "Flechtwände", "Brennofen"),
+            Baked("hall", "Versammlungshaus", 4, 0, new Vector3(-20.1f, 0, 19.9f), 135, new Vector2(3.4f, 3.7f), "Ahnensteine", "Geschnitzte Säulen", "Reetdach", "Flechtwände", "Bemalter Lehm"),
+            Baked("timber", "Fachwerkhaus", 5, 6, new Vector3(30, 0, -19.5f), 230, new Vector2(5.4f, 4.9f), "Steinsockel", "Fachwerk", "Flechtwerk", "Weißer Putz", "Ziegeldach", "Fenster und Tür", "Schornstein und Treppe")
         };
+
+        [Serializable] class BakedPart { public string building, model, item; public int phase; public float x, y, z, ax, ay, az, bx, by, bz; }
+        [Serializable] class BakedParts { public BakedPart[] parts; }
+        static BakedPart[] baked;
+
+        /// <summary>A building whose parts were each modelled in their own place, see Tools/blender/make_buildings.py.</summary>
+        static Plan Baked(string id, string name, int epoch, int villagers, Vector3 pos, float yaw, Vector2 half, params string[] phases)
+        {
+            baked ??= JsonUtility.FromJson<BakedParts>(Resources.Load<TextAsset>("buildings").text).parts;
+            var p = new Plan { id = id, name = name, epoch = epoch, villagers = villagers, pos = pos, yaw = yaw, half = half, phases = phases };
+            foreach (var b in baked)
+                if (b.building == id)
+                    p.slots.Add(new Slot { item = (Item)Enum.Parse(typeof(Item), b.item), phase = b.phase, model = id + "/" + b.model, pos = new Vector3(b.x, b.y, b.z), rot = Quaternion.identity, scale = Vector3.one, across = new Vector3(b.ax, b.ay, b.az), along = new Vector3(b.bx, b.by, b.bz) });
+            return p;
+        }
 
         /// <summary>The stones of the fire and the three logs to sit on, for walking around them. The first is the fire.</summary>
         public static readonly List<Plan> FirePlace = new List<Plan> { new Plan { id = "fire", half = new Vector2(1.2f, 1.2f) }, SeatLog(30), SeatLog(150), SeatLog(270) };

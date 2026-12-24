@@ -29,8 +29,14 @@ namespace Villages.Tests
         [Test] public void EveryPartHasItsModelAndOldSavesStillFit()
         {
             var v = New();
-            Assert.AreEqual(776, v.Total);   // a save holds one tick per part, in this order
-            foreach (var s in v.sites) foreach (var slot in s.plan.slots) Assert.IsNotNull(Resources.Load<GameObject>("Models/" + slot.model), slot.model);
+            Assert.AreEqual(1206, v.Total);   // a save holds one tick per part, in this order
+            Assert.AreEqual("hut1 hut2 house1 oven house2 house3 well house4 palisade granary pen workshop hall timber", string.Join(" ", v.sites.ConvertAll(s => s.plan.id)));
+            foreach (var s in v.sites) foreach (var slot in s.plan.slots)
+            {
+                var go = Art.Make(slot.model, null, Vector3.zero);
+                try { Assert.IsNotNull(go.GetComponent<MeshFilter>(), slot.model); Assert.IsNotNull(go.GetComponent<MeshFilter>().sharedMesh, slot.model); }
+                finally { UnityEngine.Object.DestroyImmediate(go); }
+            }
         }
 
         [Test] public void GroundIsFlatUnderEverythingThatStands()
@@ -238,6 +244,35 @@ namespace Villages.Tests
             var w = New(); w.Load(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(v.Save())));
             Assert.AreEqual(v.Placed, w.Placed); Assert.AreEqual(v.Shells, w.Shells); Assert.AreEqual(1, w.Epoch);
             Assert.AreEqual(3, w.jobs[2]); Assert.AreEqual(2, w.carry[(int)Item.Reed]); Assert.AreEqual(1, w.stations[1].data.working.Count);
+        }
+
+        [Test] public void SaveFromBeforeTheLastEpochsGoesOn()
+        {
+            var v = New(); for (int e = 0; e < 4; e++) Finish(v, e);
+            v.Gather(Item.Reed, 2); v.stations[2].Put(); v.Assign(3, 5);
+            var d = v.Save(); Array.Resize(ref d.buildings, 9); Array.Resize(ref d.carry, 7); Array.Resize(ref d.jobs, 4); Array.Resize(ref d.stations, 3);   // as the version with four epochs wrote it
+            var w = New(); w.Load(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(d)));
+            Assert.AreEqual(776, w.Placed); Assert.AreEqual(4, w.Epoch); Assert.IsFalse(w.Won); Assert.AreEqual(v.Shells, w.Shells);
+            Assert.AreEqual(2, w.carry[(int)Item.Reed]); Assert.AreEqual(0, w.carry[(int)Item.Tile]); Assert.AreEqual(5, w.jobs[3]); Assert.AreEqual(1, w.stations[2].data.working.Count); Assert.AreEqual(0, w.stations[3].data.ready);
+            Finish(w, 4); Finish(w, 5); Assert.IsTrue(w.Won);
+        }
+
+        [Test] public void ClayGoesWhereItIsNeeded()
+        {
+            var v = New(); Assert.AreEqual(Item.Daub, v.StationFor(Item.Clay).product);
+            for (int e = 0; e < 5; e++) Finish(v, e);
+            var timber = v.sites.Find(s => s.plan.id == "timber");
+            while (timber.Phase < 3) for (int i = 0; i < timber.done.Length; i++) if (timber.plan.slots[i].phase < 3) v.Place(timber, i);
+            Assert.AreEqual(Item.Daub, v.StationFor(Item.Clay).product);
+            for (int i = 0; i < timber.done.Length; i++) if (timber.plan.slots[i].phase == 3) v.Place(timber, i);
+            Assert.AreEqual(Item.Tile, v.StationFor(Item.Clay).product); Assert.IsNull(v.StationFor(Item.Stone));
+        }
+
+        [Test] public void EveryGoodHasItsNumbersAndPictures()
+        {
+            var v = New();
+            foreach (Item item in Enum.GetValues(typeof(Item))) { Assert.Greater(v.B.values[(int)item], 0); Assert.IsNotEmpty(Names.Of(item)); Assert.IsNotNull(Resources.Load<GameObject>("Models/" + Names.Model(item)), item.ToString()); }
+            Assert.AreEqual(v.stations.Length, World.StationPos.Length); Assert.AreEqual(Plans.EpochNames.Length, Plans.EpochYears.Length); Assert.AreEqual(Plans.EpochNames.Length, Plans.EpochFacts.Length);
         }
 
         [Test] public void BrokenSaveIsRejectedUntouched()

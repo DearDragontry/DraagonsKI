@@ -114,7 +114,7 @@ namespace Villages
                 if (!V.Place(site, slot)) break;
                 V.carry[(int)item]--;
             }
-            Sfx.Play(item == Item.Log || item == Item.Post || item == Item.Rods ? "wood" : "soft");
+            Sfx.Play(Names.Sound(item));
             Swing(0.6f);
         }
 

@@ -129,6 +129,20 @@ namespace Villages
                 case "blade":
                     Blade(0.5f, 0.1f, 0.47f, 0.6f, 0.58f, 0.98f); Blade(0.36f, 0.1f, 0.25f, 0.5f, 0.06f, 0.8f); Blade(0.64f, 0.1f, 0.74f, 0.45f, 0.95f, 0.66f);
                     break;
+                case "ivy":   // leaves with three points, close together
+                    foreach (var (x, y, turn, size) in new[] { (0.5f, 0.04f, 4f, 0.3f), (0.22f, 0.14f, -38f, 0.3f), (0.76f, 0.17f, 34f, 0.31f), (0.46f, 0.33f, -12f, 0.32f), (0.16f, 0.44f, -30f, 0.28f), (0.8f, 0.47f, 26f, 0.3f), (0.36f, 0.62f, -18f, 0.3f), (0.64f, 0.66f, 16f, 0.28f) })
+                    { Leaf(x, y, turn, size, 0.17f, 0.4f); Leaf(x, y, turn - 48, size * 0.72f, 0.13f, 0.45f); Leaf(x, y, turn + 48, size * 0.72f, 0.13f, 0.45f); }
+                    Blade(0.5f, 0.03f, 0.47f, 0.4f, 0.5f, 0.8f);
+                    break;
+                case "banner":   // cloth with a cut end, root at the top
+                    s.Add(new[] { new Vector2(0.06f, -0.05f), new Vector2(0.94f, -0.05f), new Vector2(0.94f, 0.98f), new Vector2(0.5f, 0.8f), new Vector2(0.06f, 0.98f) });
+                    break;
+                case "sign":   // what is painted on it: a sun over the horns of a bull
+                    for (int i = 0; i < 8; i++) Leaf(0.5f, 0.3f, i * 45, 0.24f, 0.09f, 0.5f);
+                    s.Add(new[] { new Vector2(0.44f, 0.56f), new Vector2(0.56f, 0.56f), new Vector2(0.53f, 0.74f), new Vector2(0.47f, 0.74f) });
+                    foreach (int side in new[] { -1, 1 }) s.Add(new[] { new Vector2(0.5f, 0.57f), new Vector2(0.5f + side * 0.2f, 0.56f), new Vector2(0.5f + side * 0.28f, 0.46f), new Vector2(0.5f + side * 0.25f, 0.62f), new Vector2(0.5f, 0.65f) });
+                    foreach (float y in new[] { 0.04f, 0.09f }) s.Add(new[] { new Vector2(0.14f, y), new Vector2(0.86f, y), new Vector2(0.86f, y + 0.025f), new Vector2(0.14f, y + 0.025f) });
+                    break;
                 default: throw new System.ArgumentException("Maske " + name);
             }
             return s;

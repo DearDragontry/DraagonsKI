@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Villages
 {
     /// <summary>Surface patterns of the village shader, in the order of Patterns.hlsl.</summary>
-    public enum Pattern { None, Grass, Bark, Birch, Wood, Straw, Clay, Stone, Hide, Linen, Hair, Leaf }
+    public enum Pattern { None, Grass, Bark, Birch, Wood, Straw, Clay, Stone, Hide, Linen, Hair, Leaf, Marble }
 
     /// <summary>Palette, materials and models. The names match Tools/blender/make_models.py.</summary>
     public static class Art
@@ -14,7 +14,9 @@ namespace Villages
             { "grass", "7FA650" }, { "grass2", "88AF57" }, { "grass3", "769C4A" }, { "leaf", "4F7F3A" }, { "leafLight", "6E9C46" }, { "oak", "8A5F3C" }, { "oakDark", "5E3F28" },
             { "cut", "D9B27C" }, { "thatch", "D8B45A" }, { "thatchDark", "B08C40" }, { "straw", "C8A24C" }, { "reed", "8FA653" }, { "clay", "9A6540" }, { "daub", "C08A5A" }, { "stone", "8C8F8A" },
             { "stoneDark", "63676A" }, { "water", "4FA3B5" }, { "skin", "D9A277" }, { "hair", "4A3020" }, { "hide", "A9794C" }, { "linen", "D9CBA8" }, { "ember", "F2B134" },
-            { "flame", "F27A2B" }, { "white", "EFE9DC" }, { "wheat", "E3C35F" }, { "black", "2A2420" }, { "day", "A9D3E8" }, { "dusk", "E8A877" }, { "duskTop", "6E7DB4" }, { "night", "1D2A44" }, { "sun", "FFF0D6" }
+            { "flame", "F27A2B" }, { "white", "EFE9DC" }, { "wheat", "E3C35F" }, { "black", "2A2420" }, { "day", "A9D3E8" }, { "dusk", "E8A877" }, { "duskTop", "6E7DB4" }, { "night", "1D2A44" }, { "sun", "FFF0D6" },
+            { "tile", "C2663F" }, { "tileDark", "A24E31" }, { "tileLight", "D07F55" }, { "brick", "A08C96" }, { "brickDark", "7F7480" }, { "brickRed", "B0796C" }, { "iron", "3B3D42" }, { "glass", "8FA9B4" }, { "marble", "C9C3B6" },
+            { "ochre", "A8472E" }, { "red", "C2352B" }, { "lamp", "F7B24A" }, { "beak", "E0A03A" }
         };
 
         /// <summary>The pattern of every colour and how strong it is. A name like "white_birch" asks for another one. Colours that are not listed stay plain.</summary>
@@ -23,7 +25,9 @@ namespace Villages
             { "grass", (Pattern.Grass, 0.08f) }, { "grass2", (Pattern.Grass, 0.08f) }, { "grass3", (Pattern.Grass, 0.08f) }, { "leaf", (Pattern.Leaf, 0.06f) }, { "leafLight", (Pattern.Leaf, 0.06f) },
             { "oakDark", (Pattern.Bark, 0.26f) }, { "birch", (Pattern.Birch, 0.14f) }, { "oak", (Pattern.Wood, 0.2f) }, { "cut", (Pattern.Wood, 0.15f) }, { "wood", (Pattern.Wood, 0.16f) },
             { "thatch", (Pattern.Straw, 0.17f) }, { "thatchDark", (Pattern.Straw, 0.17f) }, { "straw", (Pattern.Straw, 0.17f) }, { "reed", (Pattern.Straw, 0.1f) }, { "daub", (Pattern.Clay, 0.12f) }, { "clay", (Pattern.Clay, 0.14f) },
-            { "stone", (Pattern.Stone, 0.17f) }, { "stoneDark", (Pattern.Stone, 0.17f) }, { "hide", (Pattern.Hide, 0.15f) }, { "linen", (Pattern.Linen, 0.1f) }, { "hair", (Pattern.Hair, 0.2f) }, { "fur", (Pattern.Hair, 0.07f) }, { "plain", (Pattern.None, 0) }
+            { "stone", (Pattern.Stone, 0.17f) }, { "stoneDark", (Pattern.Stone, 0.17f) }, { "hide", (Pattern.Hide, 0.15f) }, { "linen", (Pattern.Linen, 0.1f) }, { "hair", (Pattern.Hair, 0.2f) }, { "fur", (Pattern.Hair, 0.07f) }, { "plain", (Pattern.None, 0) },
+            { "plaster", (Pattern.Clay, 0.05f) }, { "tile", (Pattern.Clay, 0.1f) }, { "tileDark", (Pattern.Clay, 0.1f) }, { "tileLight", (Pattern.Clay, 0.1f) }, { "brick", (Pattern.Stone, 0.1f) }, { "brickDark", (Pattern.Stone, 0.12f) }, { "brickRed", (Pattern.Stone, 0.1f) },
+            { "marble", (Pattern.Marble, 0.2f) }, { "ochre", (Pattern.Clay, 0.08f) }
         };
 
         struct Part { public Mesh mesh; public Material[] mats; }
@@ -39,8 +43,9 @@ namespace Villages
             int cut = name.IndexOf('_');   // "leaf_broad": Farbe leaf, ausgeschnitten mit der Maske broad; "white_birch": Farbe white mit dem Muster birch
             string color = cut > 0 ? name.Substring(0, cut) : name, extra = cut > 0 ? name.Substring(cut + 1) : name;
             if (cut > 0 && !Patterns.ContainsKey(extra)) return mats[name] = Card(name, color, extra);
-            bool glow = name == "flame" || name == "ember";
+            bool glow = name is "flame" or "ember" or "glass" or "lamp";
             m = new Material(Resources.Load<Material>(glow ? "Glow" : "Lit")) { name = name, color = Col(color), enableInstancing = true };
+            if (name is "glass" or "lamp") { m.SetFloat("_Glow", name == "lamp" ? 2.4f : 1); m.SetFloat("_Flame", 0); }   // one colour at any height; World.Light sets the brightness of the glass
             if (glow) return mats[name] = m;
             Surface(m, extra);
             m.SetFloat("_Smoothness", 0.05f);
@@ -57,7 +62,7 @@ namespace Villages
         {
             var m = new Material(Resources.Load<Material>("Leaf")) { name = name, color = Col(color), enableInstancing = true };
             m.SetTexture("_MaskMap", Masks.Get(mask)); m.SetFloat("_Pattern", (int)Pattern.Leaf); m.SetFloat("_PatternStrength", 0.06f);
-            m.SetFloat("_Sway", mask == "broad" || mask == "needle" ? 0.03f : 0.06f);
+            m.SetFloat("_Sway", mask switch { "broad" or "needle" => 0.03f, "ivy" => 0.012f, "banner" or "sign" => 0.13f, _ => 0.06f });
             return m;
         }
 
@@ -113,8 +118,9 @@ namespace Villages
             if (!models.TryGetValue(model, out var parts))
             {
                 parts = new List<Part>();
-                foreach (var f in Resources.Load<GameObject>("Models/" + model).GetComponentsInChildren<MeshFilter>())
-                    parts.Add(new Part { mesh = f.sharedMesh, mats = System.Array.ConvertAll(f.GetComponent<Renderer>().sharedMaterials, m => Mat(m.name)) });
+                int cut = model.IndexOf('/');   // "timber/timber_012": eine Gruppe aus der Datei eines ganzen Hauses
+                foreach (var f in Resources.Load<GameObject>("Models/" + (cut > 0 ? model.Substring(0, cut) : model)).GetComponentsInChildren<MeshFilter>())
+                    if (cut < 0 || f.name == model.Substring(cut + 1)) parts.Add(new Part { mesh = f.sharedMesh, mats = System.Array.ConvertAll(f.GetComponent<Renderer>().sharedMaterials, m => Mat(m.name)) });
                 models[model] = parts;
             }
             var go = new GameObject(model);

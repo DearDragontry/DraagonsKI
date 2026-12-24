@@ -9,13 +9,13 @@ namespace Villages
     public class World : MonoBehaviour
     {
         public const float ShoreZ = -33f, Border = 78f;
-        public static readonly Vector3[] StationPos = { new Vector3(-9, 0, -16), new Vector3(15, 0, -6.5f), new Vector3(2, 0, -18) };
+        public static readonly Vector3[] StationPos = { new Vector3(-9, 0, -16), new Vector3(15, 0, -6.5f), new Vector3(2, 0, -18), new Vector3(21.5f, 0, 1.1f) };
         static readonly Vector3 ClayPos = new Vector3(15, 0, -13);
-        static readonly string[] StationModels = { "s_split", "s_mix", "s_rack" };
+        static readonly string[] StationModels = { "s_split", "s_mix", "s_rack", "s_kiln" };
 
         public readonly List<Tree> trees = new List<Tree>();
         public readonly List<Gather> gathers = new List<Gather>();
-        readonly List<GameObject>[] byEpoch = { new List<GameObject>(), new List<GameObject>(), new List<GameObject>(), new List<GameObject>() };
+        readonly List<GameObject>[] byEpoch = System.Array.ConvertAll(Plans.EpochNames, _ => new List<GameObject>()); readonly List<Roamer> herd = new List<Roamer>(); readonly List<Light> torches = new List<Light>(); bool folded;
         ScreenSpaceAmbientOcclusionVolumeOverride ao;
         Bloom bloom; ColorAdjustments grading;
         Light sun, fireLight; readonly Transform[] flames = new Transform[5]; Material[] grounds; Lake lake; Vector3[,] seen; Texture2D map, worn;
@@ -65,15 +65,16 @@ namespace Villages
             // ab den ersten Bauern: Lehmgrube, Werkplätze, Ziegen, dann Getreide und Töpfe
             byEpoch[1].Add(AddGather("claypit", Item.Clay, "Lehm stechen", ClayPos, 1, 2.3f).gameObject);
             for (int i = 0; i < 3; i++) byEpoch[1].Add(StationView.Create(transform, StationModels[i], StationPos[i], village.stations[i]).gameObject);
-            for (int i = 0; i < 5; i++) byEpoch[1].Add(Roamer.Create(transform, new Vector3(-15, 0, -13), 4.5f).gameObject);
+            for (int i = 0; i < 5; i++) { herd.Add(Roamer.Create(transform, new Vector3(-15, 0, -13), 4.5f)); byEpoch[1].Add(herd[i].gameObject); }
             for (int i = 0; i < 42; i++) byEpoch[2].Add(Art.Make("wheat", transform, new Vector3(18 + i % 7, 0, 16 + i / 7), R(0, 360)));
             for (int i = 0; i < 7; i++) byEpoch[2].Add(Art.Make("pot", transform, new Vector3(7.4f + (i % 3) * 0.6f, 0, 2 + (i / 3) * 0.6f), R(0, 360), R(0.8f, 1.2f)));
             for (int i = 0; i < 4; i++) byEpoch[3].Add(Roamer.Create(transform, new Vector3(-6, 0, -19), 3f).gameObject);
+            Later(village); Cliffs();
             SetEpoch(0);
             HeightMap();
             Grass(tufts);
             Current(rocks);
-            foreach (var go in byEpoch[2]) OnGround(go.transform);
+            foreach (int e in new[] { 2, 4 }) foreach (var go in byEpoch[e]) if (go.GetComponent<Gather>() == null) OnGround(go.transform);
 
             sun = new GameObject("Sonne").AddComponent<Light>();
             sun.type = LightType.Directional; sun.shadows = LightShadows.Hard;   // weich macht sie SunShadow.hlsl
@@ -94,11 +95,43 @@ namespace Villages
             grading = profile.Add<ColorAdjustments>(true); grading.saturation.value = 8;
         }
 
+        /// <summary>What the craft village and the timber house bring: stones by the lake, fire baskets, linen flags, hens and the bench of the tile maker.</summary>
+        void Later(Village village)
+        {
+            foreach (var p in new[] { new Vector3(-27, 0, -25.5f), new Vector3(-13, 0, -27.5f), new Vector3(8, 0, -27), new Vector3(16, 0, -26), new Vector3(22, 0, -28), new Vector3(38, 0, -26.5f) })
+                byEpoch[4].Add(AddGather("quarry", Item.Stone, "Steine sammeln", p, 1, 1).gameObject);
+            foreach (var (x, z, light) in new[] { (-2.6f, -12.4f, false), (2.6f, -12.4f, false), (-2.8f, -25.4f, true), (2.8f, -25.4f, true), (-15.2f, 17.6f, false), (-17.8f, 15, false), (22.2f, -23.6f, true) })
+            {
+                var basket = Art.Make("basket_fire", transform, new Vector3(x, 0, z), x * 40); byEpoch[4].Add(basket);
+                if (light) torches.Add(PointLight(basket.transform, new Vector3(0, 2.1f, 0), 7));
+            }
+            foreach (var (x, z, yaw) in new[] { (-4.4f, -25.6f, 180f), (4.4f, -25.6f, 180f), (-14.4f, 18.3f, 135f), (-18.5f, 14.2f, 135f) })
+                byEpoch[4].Add(Art.Make("banner", transform, new Vector3(x, 0, z), yaw));
+            byEpoch[5].Add(StationView.Create(transform, StationModels[3], StationPos[3], village.stations[3]).gameObject);
+            for (int i = 0; i < 7; i++) byEpoch[5].Add(Roamer.Hen(transform, new Vector3(24.5f, 0, -24.3f), 2.6f).gameObject);
+        }
+
+        /// <summary>Rock faces at the end of the lake and behind the forest. The big one carries the waterfall.</summary>
+        void Cliffs()
+        {
+            var fall = Quaternion.Euler(0, 38, 0);
+            Solid(Art.Make("cliff", transform, FallAt, fall, Vector3.one), new Vector3(0, 4, -4), new Vector3(36, 9, 11));
+            Art.Make("fall", transform, FallAt, fall, Vector3.one);
+            foreach (var (model, x, z, yaw, size) in new[] { ("cliffb", -66f, -30f, 70f, 1.5f), ("cliffc", -40f, -38.5f, 25f, 0.8f), ("cliffc", 66f, -29f, -60f, 1.6f), ("cliffb", 72f, -38f, -40f, 1.9f), ("cliffb", 76f, 34f, -110f, 2f), ("cliffc", 34f, 82f, 200f, 2.2f), ("cliffb", -30f, 84f, 160f, 2.3f), ("cliffc", -80f, 26f, 100f, 2.1f) })
+                Solid(Art.Make(model, transform, new Vector3(x, Height(x, z) - 0.6f, z), Quaternion.Euler(0, yaw, 0), Vector3.one * size), new Vector3(0, 1.2f, 0), new Vector3(7, 4, 4));
+            static void Solid(GameObject rock, Vector3 center, Vector3 size) { var c = rock.AddComponent<BoxCollider>(); c.center = center; c.size = size; }
+        }
+        /// <summary>Foot of the big cliff in the lake.</summary>
+        public static readonly Vector3 FallAt = new Vector3(-55, -0.6f, -49);
+
+        /// <summary>The pen is ready: the goats of the first farmers move in.</summary>
+        public void Fold(Vector3 middle) { folded = true; foreach (var g in herd) g.Move(middle, 1.9f, true); }
+
         Gather AddGather(string model, Item item, string verb, Vector3 pos, float scale, float radius)
         {
             var g = Art.Make(model, transform, pos, R(0, 360), scale).AddComponent<Gather>();
             g.item = item; g.verb = verb;
-            var c = g.gameObject.AddComponent<SphereCollider>(); c.isTrigger = true; c.radius = radius; c.center = new Vector3(0, item == Item.Clay ? 0 : 1, 0);
+            var c = g.gameObject.AddComponent<SphereCollider>(); c.isTrigger = true; c.radius = radius; c.center = new Vector3(0, item == Item.Clay ? 0 : item == Item.Stone ? 0.3f : 1, 0);
             gathers.Add(g);
             return g;
         }
@@ -242,7 +275,8 @@ namespace Villages
             }
             return free;
         }
-        static readonly List<Plan> Buildings = Plans.All().FindAll(p => p.half.x > 0);
+        static List<Plan> buildings;   // not a readonly field: Unity forbids loading the table of parts while it creates this component
+        static List<Plan> Buildings => buildings ??= Plans.All().FindAll(p => p.half.x > 0);
 
         /// <summary>Draws the height texture of the ground, flat around every trunk and bush, and lifts the known corners of the visible mesh the way the shader does.</summary>
         void HeightMap()
@@ -442,6 +476,7 @@ namespace Villages
         {
             var earth = Art.Col("oak"); earth.a = epoch > 0 ? 1 : 0;
             foreach (var m in grounds) m.SetColor("_WornColor", earth);
+            if (epoch >= 4 && !folded) foreach (var g in herd) g.Move(new Vector3(-6, 0, -20.5f), 3, false);   // out of the way of the new fence
             for (int e = 1; e < byEpoch.Length; e++) foreach (var go in byEpoch[e]) if (go.activeSelf != (epoch >= e)) go.SetActive(epoch >= e);
         }
 
@@ -519,6 +554,8 @@ namespace Villages
             Shader.SetGlobalVector("_HazeFire", halo);
             var bounce = (Vector4)(Firelight.linear * (0.022f * fireLight.intensity * Night)); bounce.w = 1 / 40f;
             Shader.SetGlobalVector("_FireBounce", bounce);
+            foreach (var t in torches) t.intensity = 5 * Night * (0.85f + 0.3f * flicker);
+            Art.Mat("glass").color = Color.Lerp(Art.Col("glass"), Art.Col("ember") * 1.5f, Night);   // light behind the windows
             for (int i = 0; i < flames.Length; i++)
             {
                 float own = Mathf.PerlinNoise(Time.time * 4.5f, i * 7.7f), side = Mathf.PerlinNoise(Time.time * 2.2f, i * 3.1f + 50) - 0.5f, size = i == 0 ? 1.25f : 0.8f;

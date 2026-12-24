@@ -1,4 +1,4 @@
-"""Builds every low-poly model of the game and writes one OBJ per model for Unity.
+"""Builds the low-poly models of the game and writes one OBJ per model for Unity. The houses of the last epochs are in make_buildings.py, rocks in make_rocks.py.
 
 Run: blender -b -P Tools/blender/make_models.py -- [folder for villages_models.blend]
 Units are metres. Models are written for Unity axes: y up, z forward, origin at the base.
@@ -21,6 +21,7 @@ PALETTE = {
     "thatch": "D8B45A", "thatchDark": "B08C40", "straw": "C8A24C", "reed": "8FA653", "clay": "9A6540", "daub": "C08A5A", "stone": "8C8F8A",
     "stoneDark": "63676A", "water": "4FA3B5", "skin": "D9A277", "hair": "4A3020", "hide": "A9794C", "linen": "D9CBA8",
     "ember": "F2B134", "flame": "F27A2B", "white": "EFE9DC", "wheat": "E3C35F", "black": "2A2420",
+    "tile": "C2663F", "tileDark": "A24E31", "tileLight": "D07F55", "brick": "A08C96", "brickDark": "7F7480", "brickRed": "B0796C", "iron": "3B3D42", "glass": "B9CBD2", "marble": "C9C3B6", "ochre": "A8472E", "red": "C2352B", "lamp": "F7B24A", "beak": "E0A03A",
 }
 
 rnd = random.Random(7)
@@ -41,7 +42,7 @@ def mat(name):
         b = m.node_tree.nodes["Principled BSDF"]
         b.inputs["Base Color"].default_value = srgb(PALETTE[name.split("_")[0]])
         b.inputs["Roughness"].default_value = 0.9
-        if name in ("flame", "ember"):
+        if name in ("flame", "ember", "lamp"):
             b.inputs["Emission Color"].default_value = srgb(PALETTE[name.split("_")[0]])
             b.inputs["Emission Strength"].default_value = 3
     return m
@@ -362,18 +363,12 @@ def nature():
         m.card("reed_blade" if i % 3 else "leafLight_blade", Vector((own.uniform(-.65, .65), 0, own.uniform(-.65, .65))), lean * own.uniform(1.3, 1.9),
                Vector((math.cos(a), 0, math.sin(a))) * 0.6, UP * 0.8 + Vector((lean.x, 0, lean.z)))
     m.done()
-    m = Model("rock")
-    m.ball("stone", (0, 0.3, 0), (1.3, 0.9, 1.1), 1, 0.09).ball("stoneDark", (0.6, 0.15, 0.3), (0.6, 0.45, 0.5), 1, 0.04)
-    m.done()
     m = Model("wheat")
     for i in range(12):
         x, z = rnd.uniform(-.45, .45), rnd.uniform(-.45, .45)
         for k in range(2):   # three stalks with their ears on every card
             a = i * 1.3 + k * 1.5
             m.card("wheat_wheat", Vector((x, 0, z)), Vector((math.sin(i * 2) * 0.06, 0.86 + (i % 4) * 0.05, math.cos(i * 2) * 0.06)), Vector((math.cos(a), 0, math.sin(a))) * 0.42, UP)
-    m.done()
-    m = Model("hill")
-    m.ball("leaf", (0, 0, 0), (60, 22, 40), 2, 1.1).ball("leafLight", (22, 0, 6), (44, 15, 34), 2, 0.9)
     m.done()
     m = Model("claypit")
     m.cone("clay", (0, 0.01, 0), 2.0, 1.9, 0.04, 12).cone("oakDark_daub", (0.1, 0.05, 0.1), 1.25, 1.2, 0.015, 9).cone("stoneDark_plain", (0.35, 0.065, 0.2), 0.55, 0.52, 0.01, 7)
@@ -791,27 +786,31 @@ def tools():
     m.cone("skin", (0.034, -0.004, -0.05), 0.042, 0.036, 0.13, 7, (-90, 0, 0)).cone("linen", (0.034, -0.004, -0.135), 0.056, 0.082, 0.42, 8, (-90, 0, 0)).cone("hide", (0.034, -0.004, -0.13), 0.06, 0.061, 0.035, 8, (-90, 0, 0))
     m.done()
 
+def write(ob):
+    """One model as one OBJ."""
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    # Unity mirrors x when it reads an OBJ, so x is mirrored here once to cancel that out
+    keep = ob.data.copy()
+    ob.data.transform(Matrix.Diagonal((-1, 1, 1, 1)))
+    ob.data.flip_normals()
+    if ob["cards"]:
+        lit = [Vector((-n.vector.x, n.vector.y, n.vector.z)) for n in ob.data.attributes["lit"].data]
+        ob.data.normals_split_custom_set([lit[v] if lit[v].length > 0.5 else p.normal for p in ob.data.polygons for v in p.vertices])
+    bpy.ops.wm.obj_export(filepath=os.path.join(OUT, ob.name + ".obj"), export_selected_objects=True, forward_axis="Y", up_axis="Z",
+                          export_uv=True, export_materials=True, export_triangulated_mesh=True)
+    ob.data = keep
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     for f in (post, plank, palisade, thatch, wattle, daub, goods, nature, trees, places, homes, creatures, tools):
         rnd.seed(f.__name__)   # so a change in one group leaves the others as they are
         f()
     os.makedirs(OUT, exist_ok=True)
-    faces = 0
+    faces = sum(len(ob.data.polygons) for ob in bpy.context.scene.objects)
     for ob in bpy.context.scene.objects:
-        bpy.ops.object.select_all(action="DESELECT")
-        ob.select_set(True)
-        faces += len(ob.data.polygons)
-        # Unity mirrors x when it reads an OBJ, so x is mirrored here once to cancel that out
-        keep = ob.data.copy()
-        ob.data.transform(Matrix.Diagonal((-1, 1, 1, 1)))
-        ob.data.flip_normals()
-        if ob["cards"]:
-            lit = [Vector((-n.vector.x, n.vector.y, n.vector.z)) for n in ob.data.attributes["lit"].data]
-            ob.data.normals_split_custom_set([lit[v] if lit[v].length > 0.5 else p.normal for p in ob.data.polygons for v in p.vertices])
-        bpy.ops.wm.obj_export(filepath=os.path.join(OUT, ob.name + ".obj"), export_selected_objects=True, forward_axis="Y", up_axis="Z",
-                              export_uv=True, export_materials=True, export_triangulated_mesh=True)
-        ob.data = keep
+        write(ob)
     print("models", len(bpy.context.scene.objects), "faces", faces)
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if args:

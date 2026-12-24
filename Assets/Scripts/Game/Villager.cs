@@ -143,7 +143,7 @@ namespace Villages
             for (float t = 0; t < V.B.villagerGatherSeconds; t += Time.deltaTime * Pace)
             {
                 blow = -70 + 45 * Mathf.Sin(t * 9);
-                if (t >= hit) { hit += 2 * Mathf.PI / 9; Sfx.At(raw == Item.Log ? "chop" : raw == Item.Clay ? "soft" : "cut", transform.position, 0.45f); Fx.Work(raw, Vector3.Lerp(best.position, transform.position, 0.35f) + Vector3.up * (raw == Item.Clay ? 0.2f : 1), transform.position, 0.6f); }
+                if (t >= hit) { hit += 2 * Mathf.PI / 9; Sfx.At(raw == Item.Log ? "chop" : raw == Item.Clay ? "soft" : raw == Item.Stone ? "stone" : "cut", transform.position, 0.45f); Fx.Work(raw, Vector3.Lerp(best.position, transform.position, 0.35f) + Vector3.up * (raw is Item.Clay or Item.Stone ? 0.2f : 1), transform.position, 0.6f); }
                 yield return null;
             }
             blow = 0;
@@ -167,7 +167,7 @@ namespace Villages
                 var p = s.ToWorld(s.plan.slots[slot].Center); p.y = 0;
                 yield return Walk(p, 1.6f);
                 yield return new WaitForSeconds(0.6f / Pace);
-                if (V.Place(s, slot)) { Hold(what, count - 1); Sfx.At(what == Item.Log || what == Item.Post || what == Item.Rods ? "wood" : "soft", p, 0.6f); }   // war jemand schneller, sucht die Schleife das nächste Teil
+                if (V.Place(s, slot)) { Hold(what, count - 1); Sfx.At(Names.Sound(what), p, 0.6f); }   // war jemand schneller, sucht die Schleife das nächste Teil
             }
             Hold(what, 0);
         }
