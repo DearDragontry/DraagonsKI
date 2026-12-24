@@ -262,7 +262,7 @@ namespace Villages
             yield return Shot("10_dorffenster", new Vector3(4, 0.1f, -9), 345, -2, 0.5f);
             if (!v.Won || v.Placed != v.Total) { errors++; report.AppendLine("Dorf nicht vollständig: " + v.Placed + "/" + v.Total); }
             report.AppendLine("Teile " + v.Placed + "/" + v.Total + ", Bewohner " + v.Population + ", Muscheln " + v.Shells + ", Fehler " + errors);
-            yield return Evening();
+            g.hud.Close(); yield return Evening();
             g.hud.Show(Page.Title); yield return new WaitForSeconds(1);
             yield return Snap("11_titel_dorf");
             g.hud.Close();
