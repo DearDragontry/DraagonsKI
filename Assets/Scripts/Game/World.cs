@@ -17,7 +17,7 @@ namespace Villages
         public readonly List<Gather> gathers = new List<Gather>();
         readonly List<GameObject>[] byEpoch = System.Array.ConvertAll(Plans.EpochNames, _ => new List<GameObject>()); readonly List<Roamer> herd = new List<Roamer>(); readonly List<Light> torches = new List<Light>(); bool folded;
         ScreenSpaceAmbientOcclusionVolumeOverride ao;
-        Bloom bloom; ColorAdjustments grading;
+        Bloom bloom; ColorAdjustments grading; DepthOfField distance; FilmGrain grain; ShadowsMidtonesHighlights mood;
         Light sun, fireLight; readonly Transform[] flames = new Transform[5]; Material[] grounds; Lake lake; Vector3[,] seen; Texture2D map, worn;
         System.Random rnd;
 
@@ -93,6 +93,10 @@ namespace Villages
             ao.quality = ScreenSpaceAmbientOcclusionQuality.Custom;
             ao.radius = 1; ao.directLightingStrength = 0.25f; ao.falloffDistance = 60;
             grading = profile.Add<ColorAdjustments>(true); grading.saturation.value = 8;
+            // like a film: shadows a little cool, lights a little warm, a fine grain, and only what lies beyond the village out of focus
+            mood = profile.Add<ShadowsMidtonesHighlights>(true); mood.shadows.value = new Vector4(0.94f, 0.98f, 1.09f, 0); mood.highlights.value = new Vector4(1.05f, 1, 0.92f, 0);
+            grain = profile.Add<FilmGrain>(true); grain.type.value = FilmGrainLookup.Thin1; grain.intensity.value = 0.14f; grain.response.value = 0.7f;
+            distance = profile.Add<DepthOfField>(true); distance.mode.value = DepthOfFieldMode.Gaussian; distance.gaussianMaxRadius.value = 0.6f;
         }
 
         /// <summary>What the craft village and the timber house bring: stones by the lake, fire baskets, linen flags, hens and the bench of the tile maker.</summary>
@@ -502,12 +506,14 @@ namespace Villages
             float low = h > 0 ? 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.1f, 0.65f, h)) : 0;
             grading.contrast.value = Mathf.Lerp(8, 18, low);   // against the veil of the haze
             bloom.intensity.value = Mathf.Lerp(1.2f, 5, Night);
-            float thick = h > 0 ? 0.028f * low : 0.007f;   // haze per metre: none at noon
+            distance.gaussianStart.value = Mathf.Lerp(80, 1000, Night); distance.gaussianEnd.value = distance.gaussianStart.value + 170;   // the stars stay sharp
+            float forenoon = (1 - low) * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.7f, 0.97f, h)));   // and afternoon: thin beams beside posts and trees
+            float thick = h > 0 ? 0.028f * low + 0.014f * forenoon : 0.007f;   // haze per metre: none at noon
             Set("_HazeSun", Color.Lerp(sun.color, Color.Lerp(Art.Col("dusk"), Art.Col("ember"), 0.5f), 0.75f * low), 1.3f * sun.intensity, thick);
             float mist = day < 0.5f ? 0.07f * Mathf.SmoothStep(0, 1, 1 - Mathf.Abs(day - 0.265f) / 0.07f) : 0;
             Set("_HazeMist", Color.Lerp(horizon, Art.Col("white"), 0.25f), Mathf.Lerp(0.4f, 0.9f, light), mist);
             Haze.Clear = thick + mist + Night <= 0;
-            Shader.SetGlobalVector("_HazePlace", new Vector4(Lake.Level, ShoreZ));
+            Shader.SetGlobalVector("_HazePlace", new Vector4(Lake.Level, ShoreZ, h > 0 ? 1 - low : 0));
         }
 
         /// <summary>Darker where things meet: 0 off, 1 half resolution, 2 full.</summary>
@@ -520,6 +526,8 @@ namespace Villages
 
         /// <summary>Glow on or off, for pictures to compare.</summary>
         public void ShowGlow(bool on) => bloom.active = on;
+        /// <summary>Colours, grain and focus of a film. Set by Options.Apply.</summary>
+        public void Film(bool on) => mood.active = grain.active = distance.active = on;
         /// <summary>The glow around lights. Low quality has no post processing, so none either.</summary>
         public void Glow(int quality)
         {
