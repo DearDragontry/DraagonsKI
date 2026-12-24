@@ -81,6 +81,13 @@ namespace Villages
             yield return Shot("03_lager_fertig", new Vector3(1, 0.1f, 6), 185, 3, 0.45f);
             yield return Shot("98_see_lager_nacht", new Vector3(2, 1.1f, -47), 357, 4, 0.95f);
 
+            // wer dem Spieler zu nahe kommt, macht Platz
+            g.player.Teleport(new Vector3(0, 0.1f, 6), 0); yield return new WaitForSeconds(0.5f);
+            var pushy = FindObjectsByType<Villager>().First(); pushy.transform.position = g.player.transform.position + Vector3.forward * 0.3f;
+            yield return new WaitForSeconds(1.5f);
+            float gap = Vector3.Distance(pushy.transform.position, g.player.transform.position); report.AppendLine("Abstand nach dem Ausweichen: " + gap.ToString("0.0") + " m");
+            if (gap < 0.9f) errors++;
+
             // Bewohner müssen das Langhaus allein voranbringen
             v.Assign(0, 4); g.SyncVillagers();
             int before = v.Placed; Time.timeScale = 8;

@@ -157,7 +157,7 @@ namespace Villages
                 while (true)
                 {
                     var d = path[i] - transform.position; d.y = 0;
-                    if (d.magnitude <= near) break;
+                    if (d.magnitude <= near || Close(path[i], out _) && Close(transform.position, out _)) break;   // the player stands where they want to go
                     transform.position += d.normalized * Mathf.Min(V.B.villagerSpeed * Pace * factor * Time.deltaTime, d.magnitude);
                     Game.I.world.OnGround(transform);
                     transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d), Time.deltaTime * 9);
@@ -167,9 +167,22 @@ namespace Villages
             walking = false;
         }
 
+        const float Room = 1.3f;
+        static bool Close(Vector3 p, out Vector3 away) { away = p - Game.I.player.transform.position; bool level = Mathf.Abs(away.y) < 1.5f; away.y = 0; return level && away.magnitude < Room; }
+
+        /// <summary>Makes room for the player, a little to the side so that nobody gets stuck face to face. Not into a house.</summary>
+        void StepAside()
+        {
+            if (!Close(transform.position, out var away)) return;
+            var to = transform.position + Quaternion.Euler(0, 40, 0) * (away + 0.01f * transform.right).normalized * Mathf.Min(3.5f * Time.deltaTime, Room - away.magnitude);
+            if (Fire.Covers(to) || V.sites.Exists(s => s.DoneCount > 0 && s.plan.Covers(to) && !s.plan.Covers(transform.position))) return;
+            transform.position = to; Game.I.world.OnGround(transform);
+        }
+
         void Update()
         {
             swing = Mathf.MoveTowards(swing, walking ? 1 : 0, Time.deltaTime * 5);
+            StepAside();
             // breathing and looking around, each in their own time
             float still = 1 - swing, breath = Mathf.Sin(Time.time * 1.7f + own);
             head.localPosition = new Vector3(0, Neck + 0.005f * breath, 0);
