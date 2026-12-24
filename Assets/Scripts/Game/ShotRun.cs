@@ -363,6 +363,18 @@ namespace Villages
             }
             yield return Shot("78_bewohner_reihe", new Vector3(0, 100, -3.4f), 0, 8, 0.4f);
             for (int i = 0; i < 3; i++) yield return Shot("79_gesicht_" + "abc"[i], new Vector3((i * 2 - 2) * 0.95f - 0.1f, 99.9f, -1.1f), 0, 6, 0.4f);
+            // walk in four steps, load, blow: from the side and from behind
+            var all = root.GetComponentsInChildren<Villager>();
+            for (int i = 0; i < 12; i++)
+            {
+                bool walk = i < 6; all[i].transform.position = new Vector3(i % 6 - 2.5f, 100, walk ? 0 : 3);
+                all[i].transform.eulerAngles = new Vector3(0, walk ? 90 : 20, 0); int pose = i % 6;
+                if (pose == 4) all[i].Hold(Item.Log, 1);
+                all[i].Pose(pose * Mathf.PI / 2 + 0.4f, pose < 5 ? 1 : 0, pose == 4, pose == 5 ? -100 : 0);
+            }
+            yield return Shot("78_haltung_seite", new Vector3(0, 100, -2.9f), 0, 10, 0.4f);
+            for (int i = 0; i < 6; i++) all[i].gameObject.SetActive(false);
+            yield return Shot("78_haltung_hinten", new Vector3(0, 100, 0.1f), 0, 10, 0.4f);
             Destroy(root);
         }
 
