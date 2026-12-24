@@ -61,7 +61,7 @@ namespace Villages
         /// <summary>A finished home: warm light at night and smoke from the hearth.</summary>
         void MoveIn()
         {
-            window = World.PointLight(transform, new Vector3(0, 1.6f, 0), 9);
+            window = World.PointLight(transform, new Vector3(0, 2.2f, 0), 9);
             Fx.I.chimneys.Add(transform.position + Vector3.up * (site.plan.epoch == 0 ? 3.4f : 4.8f));
         }
 

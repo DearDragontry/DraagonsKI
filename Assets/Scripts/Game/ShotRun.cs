@@ -8,7 +8,7 @@ namespace Villages
 {
     /// <summary>
     /// Unattended check: start the game with -shots [folder]. It builds the village by the real rules, lets the
-    /// villagers work, takes pictures, writes bericht.txt and quits. "-schnell" leaves out menus and working villagers. It never touches the player's save.
+    /// villagers work, takes pictures, writes bericht.txt and quits. "-schnell" leaves out menus and working villagers, -nur "name,x,y,z,yaw,pitch,time;..." takes only these pictures of the finished village. It never touches the player's save.
     /// </summary>
     public class ShotRun : MonoBehaviour
     {
@@ -43,6 +43,18 @@ namespace Villages
                 g.hud.Show(Page.Pause); yield return Snap("24_pause");
             }
             g.hud.Close();
+            int only = Array.IndexOf(args, "-nur") + 1;
+            if (only > 0)
+            {
+                for (int e = 0; e < 4; e++) Finish(e);
+                yield return new WaitForSeconds(6);
+                foreach (var one in args[only].Split(';'))
+                {
+                    var c = one.Split(','); float N(int i) => float.Parse(c[i], System.Globalization.CultureInfo.InvariantCulture);
+                    yield return Shot(c[0], new Vector3(N(1), N(2), N(3)), N(4), N(5), N(6));
+                }
+                Application.Quit(errors == 0 ? 0 : 1); yield break;
+            }
             yield return Shot("01_start", new Vector3(0, 0.1f, 3.2f), 180, 5, 0.4f);
             var trunk = g.world.trees.OrderBy(t => Vector3.Distance(t.transform.position, new Vector3(-36, 0, 6))).First(); var tree = trunk.transform.position;
             yield return Shot("32_baum", tree + new Vector3(4.5f, 0.1f, 0), 270, -14, 0.4f);

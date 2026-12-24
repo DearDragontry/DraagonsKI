@@ -42,7 +42,7 @@ namespace Villages
             var fire = Art.Make("fire", transform, Vector3.zero);
             fire.AddComponent<CapsuleCollider>().radius = 0.9f;
             for (int i = 0; i < flames.Length; i++) flames[i] = Art.Make("flame", fire.transform, i == 0 ? new Vector3(0, 0.08f, 0) : Quaternion.Euler(0, i * 90 + 20, 0) * new Vector3(0, 0.08f, 0.2f), i * 77).transform;
-            fireLight = PointLight(fire.transform, new Vector3(0, 1.9f, 0), 14);
+            fireLight = PointLight(fire.transform, new Vector3(0, 2.4f, 0), 14);
             foreach (var t in flames) foreach (var r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
             for (int i = 0; i < 3; i++)
             {
@@ -105,10 +105,13 @@ namespace Villages
             return g;
         }
 
+        /// <summary>Light of fire and hearth. Paler than the flame, so that grass, clothes and faces keep a colour of their own in it.</summary>
+        static Color Firelight => Color.Lerp(Art.Col("flame"), Art.Col("dusk"), 0.75f);
+
         public static Light PointLight(Transform parent, Vector3 pos, float range)
         {
             var l = new GameObject("Licht").AddComponent<Light>();
-            l.type = LightType.Point; l.color = Art.Col("ember"); l.range = range;
+            l.type = LightType.Point; l.color = Firelight; l.range = range;
             l.transform.SetParent(parent, false); l.transform.localPosition = pos;
             return l;
         }
@@ -455,7 +458,7 @@ namespace Villages
             fireLight.shadows = Night > 0.1f && Options.I.quality > 0 ? LightShadows.Soft : LightShadows.None;
             float flicker = Mathf.PerlinNoise(Time.time * 6, 0.3f);
             fireLight.intensity = Mathf.Lerp(3, 15, Night) * (0.8f + 0.4f * flicker);
-            var halo = (Vector4)(Art.Col("ember").linear * (0.0027f * fireLight.intensity * Night)); halo.w = 1.1f;
+            var halo = (Vector4)(Firelight.linear * (0.0027f * fireLight.intensity * Night)); halo.w = 1.1f;
             Shader.SetGlobalVector("_HazeFire", halo);
             for (int i = 0; i < flames.Length; i++)
             {
