@@ -357,30 +357,61 @@ namespace Villages
                     if (t.y < -29.5f || Free(new Vector3(t.x, 0, t.y)) < 0.2f) continue;
                     var key = new Vector2Int(Mathf.FloorToInt(t.x / 24), Mathf.FloorToInt(t.y / 24));
                     if (!chunks.TryGetValue(key, out var c)) chunks[key] = c = new GrassChunk();
-                    for (int card = 0; card < 2; card++)
-                    {
-                        var side = Quaternion.Euler(0, t.z + card * 80, 0) * Vector3.right * 0.32f * t.w; int n = c.verts.Count;
-                        for (int k = 0; k < 4; k++)
-                        {
-                            float x = t.x + (k == 0 || k == 3 ? -side.x : side.x), z = t.y + (k == 0 || k == 3 ? -side.z : side.z);
-                            c.verts.Add(new Vector3(x, Seen(x, z) - 0.02f + (k > 1 ? 0.36f * t.w : 0), z)); c.normals.Add(Vector3.up);
-                        }
-                        c.uvs.AddRange(new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up });
-                        c.tris[own.Next(3) == 0 ? 1 : 0].AddRange(new[] { n, n + 2, n + 1, n, n + 3, n + 2 });
-                    }
+                    for (int card = 0; card < 2; card++) Card(c, own.Next(3) == 0 ? 1 : 0, t.x, t.y, t.z + card * 80, 0.32f * t.w, 0.36f * t.w);
                 }
+                if (layer > 0) Wild(chunks, layer);
                 foreach (var c in chunks.Values)
                 {
-                    var mesh = new Mesh { name = "Gras", indexFormat = IndexFormat.UInt32, subMeshCount = 2 };
+                    var kinds = new List<int>(); for (int i = 0; i < Plants.Length; i++) if (c.tris[i].Count > 0) kinds.Add(i);
+                    var mesh = new Mesh { name = "Gras", indexFormat = IndexFormat.UInt32, subMeshCount = kinds.Count };
                     mesh.SetVertices(c.verts); mesh.SetNormals(c.normals); mesh.SetUVs(0, c.uvs);
-                    for (int i = 0; i < 2; i++) mesh.SetTriangles(c.tris[i], i);
-                    var tuft = Surface(mesh, Art.Mat("leafLight_tuft"), Art.Mat("leaf_tuft")).gameObject; tuft.layer = Lake.Tufts;
+                    for (int i = 0; i < kinds.Count; i++) mesh.SetTriangles(c.tris[kinds[i]], i);
+                    var tuft = Surface(mesh, kinds.ConvertAll(k => Art.Mat(Plants[k])).ToArray()).gameObject; tuft.layer = Lake.Tufts;
                     tuft.transform.SetParent(grass[layer].transform, false);
                 }
                 tufts.Clear();
             }
         }
-        class GrassChunk { public readonly List<Vector3> verts = new List<Vector3>(), normals = new List<Vector3>(); public readonly List<Vector2> uvs = new List<Vector2>(); public readonly List<int>[] tris = { new List<int>(), new List<int>() }; }
+        static readonly string[] Plants = { "leafLight_tuft", "leaf_tuft", "leaf_fern", "white_bloom", "wheat_bloom", "duskTop_bloom" };
+
+        /// <summary>Ferns at the feet of the trees and patches of flowers at the edge of the forest and by the lake, one colour each. A third at medium quality, none at low.</summary>
+        void Wild(Dictionary<Vector2Int, GrassChunk> chunks, int layer)
+        {
+            var own = new System.Random(40 + layer); float N(float a, float b) => a + (float)own.NextDouble() * (b - a);
+            void Grow(int kind, float x, float z, float half, float tall)
+            {
+                if (z < -29.5f || Free(new Vector3(x, 0, z)) < 0.4f) return;
+                var key = new Vector2Int(Mathf.FloorToInt(x / 24), Mathf.FloorToInt(z / 24));
+                if (!chunks.TryGetValue(key, out var c)) chunks[key] = c = new GrassChunk();
+                float yaw = N(0, 360); for (int card = 0; card < 2; card++) Card(c, kind, x, z, yaw + card * 80, half, tall);
+            }
+            for (int i = 0; i < 150 * layer; i++)
+            {
+                var foot = trees[own.Next(trees.Count)].transform.position; float a = N(0, 6.28f), r = N(0.8f, 2.6f), size = N(0.7f, 1.25f);
+                Grow(2, foot.x + r * Mathf.Cos(a), foot.z + r * Mathf.Sin(a), 0.42f * size, 0.52f * size);
+            }
+            for (int i = 0; i < 26 * layer; i++)
+            {
+                float a = N(0, 6.28f), far = N(33, 52); bool lake = i % 3 == 0; int kind = 3 + own.Next(3);
+                float x = lake ? N(-34, 34) : far * Mathf.Cos(a), z = lake ? N(-28, -23) : 6 + far * Mathf.Sin(a);
+                for (int k = own.Next(9, 20); k > 0; k--) { float b = N(0, 6.28f), r = N(0, 2.1f), size = N(0.75f, 1.2f); Grow(kind, x + r * Mathf.Cos(b), z + r * Mathf.Sin(b), 0.17f * size, 0.36f * size); }
+            }
+        }
+
+        /// <summary>One cut-out card standing on the visible ground.</summary>
+        void Card(GrassChunk c, int kind, float x, float z, float yaw, float half, float tall)
+        {
+            var side = Quaternion.Euler(0, yaw, 0) * Vector3.right * half; int n = c.verts.Count;
+            for (int k = 0; k < 4; k++)
+            {
+                float u = x + (k == 0 || k == 3 ? -side.x : side.x), v = z + (k == 0 || k == 3 ? -side.z : side.z);
+                c.verts.Add(new Vector3(u, Seen(u, v) - 0.02f + (k > 1 ? tall : 0), v)); c.normals.Add(Vector3.up);
+            }
+            c.uvs.AddRange(new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up });
+            c.tris[kind].AddRange(new[] { n, n + 2, n + 1, n, n + 3, n + 2 });
+        }
+
+        class GrassChunk { public readonly List<Vector3> verts = new List<Vector3>(), normals = new List<Vector3>(); public readonly List<Vector2> uvs = new List<Vector2>(); public readonly List<int>[] tris = { new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>() }; }
 
         /// <summary>Height of the ground the player sees, in the triangle under the point. Right up to the end of the fine grid, which is beyond the border.</summary>
         public float Seen(float x, float z)

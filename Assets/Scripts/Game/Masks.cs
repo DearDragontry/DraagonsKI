@@ -109,6 +109,23 @@ namespace Villages
                     }
                     Blade(0.22f, 0.05f, 0.3f, 0.36f, 0.38f, 0.5f); Blade(0.78f, 0.05f, 0.7f, 0.3f, 0.62f, 0.42f);
                     break;
+                case "fern":   // three bent fronds, their leaflets shorter towards the tip
+                    foreach (var (bend, tall) in new[] { (-0.42f, 0.62f), (0.03f, 0.95f), (0.42f, 0.66f) })
+                        for (int i = 0; i < 9; i++)
+                        {
+                            float t = (i + 1) / 9.5f, next = t + 0.12f; Vector2 On(float u) => new Vector2(0.5f + bend * u * (0.35f + 0.65f * u), tall * u * (1.25f - 0.25f * u * u));
+                            var p = On(t); var q = On(next); float turn = Mathf.Atan2(q.x - p.x, q.y - p.y) * Mathf.Rad2Deg, size = 0.2f * (1 - 0.75f * t) + 0.03f;
+                            Leaf(p.x, p.y, turn + 62, size, 0.075f, 0.4f); Leaf(p.x, p.y, turn - 62, size, 0.075f, 0.4f);
+                            var b = On(t - 0.1f); s.Add(new[] { b - new Vector2(0.012f, 0), b + new Vector2(0.012f, 0), p + new Vector2(0.01f, 0), p - new Vector2(0.01f, 0) });
+                        }
+                    break;
+                case "bloom":   // heads of five petals on thin stalks
+                    foreach (var (x, y, foot) in new[] { (0.2f, 0.66f, 0.42f), (0.52f, 0.86f, 0.5f), (0.8f, 0.7f, 0.56f) })
+                    {
+                        s.Add(new[] { new Vector2(foot - 0.012f, 0), new Vector2(foot + 0.012f, 0), new Vector2(x + 0.012f, y), new Vector2(x - 0.012f, y) });
+                        for (int i = 0; i < 5; i++) Leaf(x, y, i * 72, 0.135f, 0.11f, 0.6f);
+                    }
+                    break;
                 case "blade":
                     Blade(0.5f, 0.1f, 0.47f, 0.6f, 0.58f, 0.98f); Blade(0.36f, 0.1f, 0.25f, 0.5f, 0.06f, 0.8f); Blade(0.64f, 0.1f, 0.74f, 0.45f, 0.95f, 0.66f);
                     break;
