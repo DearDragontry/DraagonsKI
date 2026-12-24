@@ -10,7 +10,7 @@ namespace Villages
         public int job = -1;
         public float Size { get; private set; }
         public bool Sitting => sit > 0;
-        Transform[] limbs, joints; Renderer[] near, far; Renderer body; Vector3 at; float posed; bool whole; Transform head; GameObject held; public bool Carries(Renderer r) => held != null && r.transform.IsChildOf(held.transform);
+        Transform[] limbs, joints; Renderer[] near, far; Renderer body, face, lap; Vector3 at; float posed; bool whole; Transform head; GameObject held; public bool Carries(Renderer r) => held != null && r.transform.IsChildOf(held.transform);
         float swing, own, blow; bool walking;
         Item item; int count;
 
@@ -39,8 +39,9 @@ namespace Villages
             Transform Part(string model, Transform on, Vector3 at) => Art.Person(model, look, Tone, on, at);
             var v = Art.Person(dress, look, Tone, parent, pos, Random.Range(0, 360), size).gameObject.AddComponent<Villager>();
             v.Size = size; v.own = n * 13.7f; v.body = v.GetComponent<Renderer>();
+            if (dress.StartsWith("v_dress")) (v.lap = Part(dress.Replace("v_dress", "v_lap"), v.transform, Vector3.zero).GetComponent<Renderer>()).enabled = false;
             Game.I.world.OnGround(v.transform); v.at = v.transform.position;
-            v.head = Part(face, v.transform, new Vector3(0, Neck, 0));
+            v.head = Part(face, v.transform, new Vector3(0, Neck, 0)); v.face = v.head.GetComponent<Renderer>();
             v.limbs = new Transform[4]; v.joints = new Transform[4]; v.near = new Renderer[8]; v.far = new Renderer[4];
             for (int i = 0; i < 4; i++)
             {
@@ -235,13 +236,16 @@ namespace Villages
         {
             swing = Mathf.MoveTowards(swing, walking ? 1 : 0, Time.deltaTime * 5); at = transform.position;
             if (sit == 0 && blow == 0) { StepAside(); KeepApart(); }
+            var fromFire = new Vector3(transform.position.x, 0, transform.position.z);
+            if (sit == 0 && fromFire.sqrMagnitude < 1.5f) { transform.position = fromFire.normalized * 1.25f; Game.I.world.OnGround(transform); }   // nobody stands in the ring of stones
             // breathing and looking around, each in their own time
             float phase = Time.time * 9 * Pace;
             if (walking && Mathf.Floor(phase / Mathf.PI) > Mathf.Floor((phase - Time.deltaTime * 9 * Pace) / Mathf.PI)) Fx.Step(transform.position);
             // nobody sees a knee from afar: there the limbs are of one piece and move 25 times a second
             float away = (at - Game.I.player.cam.transform.position).sqrMagnitude, edge = whole ? 26 : 28;
             Whole(away > edge * edge && sit == 0 && blow == 0);
-            if (!body.isVisible || whole && Time.time - posed < 0.04f) return;
+            if (lap != null && lap.enabled != sit > 0.5f) body.enabled = !(lap.enabled = sit > 0.5f);
+            if (!face.isVisible || whole && Time.time - posed < 0.04f) return;
             posed = Time.time; Pose(phase, swing, count > 0, blow);
         }
 

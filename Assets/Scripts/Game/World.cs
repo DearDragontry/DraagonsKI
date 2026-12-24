@@ -301,7 +301,7 @@ namespace Villages
         }
 
         readonly Vector4[] homes = new Vector4[8]; int homeCount;
-        /// <summary>Beaten earth inside a finished home, in the blue of the worn map: up to the walls and a step out of the door. Around a hut feet have worn a ring.
+        /// <summary>Beaten earth inside a finished home, in the blue of the worn map: up to the walls. Feet have worn the grass in front of the door and in a ring around a hut.
         /// Also tells the shader where the light of the hearth ends.</summary>
         public void Floor(Plan plan)
         {
@@ -317,8 +317,10 @@ namespace Villages
                     var l = Quaternion.Euler(0, -plan.yaw, 0) * p;
                     float inside = hut ? 2.45f - l.magnitude : Mathf.Min(side - Mathf.Abs(l.x), end - Mathf.Abs(l.z));
                     var door = hut ? new Vector2(0, 2.3f) : new Vector2(0.75f, -end);
-                    inside = Mathf.Max(inside, 0.9f - (new Vector2(l.x, l.z) - door).magnitude);
-                    if (hut) c[k * n + i].r = (byte)(255 * Mathf.Max(c[k * n + i].r / 255f, 0.85f * (1 - Mathf.InverseLerp(2.4f, 3.5f, l.magnitude))));
+                    // red: trodden, with the same ragged edge as the paths. In front of a door, and all around a hut
+                    float trodden = 0.95f * (1 - Mathf.InverseLerp(0.5f, 2.3f, (new Vector2(l.x, l.z) - door).magnitude));
+                    if (hut) trodden = Mathf.Max(trodden, 0.85f * (1 - Mathf.InverseLerp(2.4f, 3.5f, l.magnitude)));
+                    c[k * n + i].r = (byte)(255 * Mathf.Max(c[k * n + i].r / 255f, trodden));
                     c[k * n + i].b = (byte)(255 * Mathf.Max(c[k * n + i].b / 255f, Mathf.Clamp01(0.5f + inside)));
                 }
             worn.SetPixels32(c); worn.Apply(false);

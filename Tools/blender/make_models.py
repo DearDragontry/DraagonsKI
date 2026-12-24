@@ -460,6 +460,10 @@ def creatures():
         return m.cone("oakDark_hide", (0, 0.92, 0), 0.206, 0.203, 0.06, 8)
     body("v_body", "hide", 0.62, 0.265).done()
     body("v_dress", "hide", 0.34, 0.33).cone("linen", (0, 0.33, 0), 0.338, 0.326, 0.05, 8).done()
+    m = Model("v_lap")   # the dress of somebody who sits: over the thighs and down in front of the shins
+    m.cone("hide", (0, 0.6, -0.01), 0.225, 0.19, 0.35, 8).cone("hide", (0, 0.95, 0), 0.19, 0.205, 0.35, 8).cone("hide", (0, 1.3, 0), 0.205, 0.075, 0.08, 8).cone("oakDark_hide", (0, 0.92, 0), 0.206, 0.203, 0.06, 8)
+    m.box("hide", (0, 0.7, 0.19), (0.38, 0.19, 0.4), (4, 0, 0)).box("hide", (0, 0.575, 0.375), (0.39, 0.32, 0.075), (-4, 0, 0)).box("linen", (0, 0.41, 0.385), (0.4, 0.05, 0.085), (-4, 0, 0))
+    m.done()
     m = body("v_vest", "linen", 0.76, 0.225)
     m.cone("hide", (0, 0.98, 0), 0.203, 0.216, 0.325, 8).cone("hide", (0, 1.305, 0), 0.216, 0.085, 0.082, 8).done()
     m = Model("v_cloak")

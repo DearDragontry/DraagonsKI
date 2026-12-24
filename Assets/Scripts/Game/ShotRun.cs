@@ -73,7 +73,7 @@ namespace Villages
                         {
                             if (Array.IndexOf(args, "-leute") >= 0 && !what.Contains("Leute") && !what.Contains("alles") && !what.Contains("Glieder") && !what.Contains("Einzel")) continue;
                             Options.I.quality = q; Options.Apply(); foreach (var l in FindObjectsByType<Light>()) l.enabled = true; lake.SetActive(true); g.world.ShowGlow(true); foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.one * one.Size;
-                            Folk((v, r) => { v.Whole(false); v.enabled = true; r.enabled = !r.name.StartsWith("v_leg+") && !r.name.StartsWith("v_arm+"); r.shadowCastingMode = shades[r]; });
+                            Folk((v, r) => { v.Whole(false); v.enabled = true; r.enabled = !r.name.StartsWith("v_lap") && !r.name.StartsWith("v_leg+") && !r.name.StartsWith("v_arm+"); r.shadowCastingMode = shades[r]; });
                             act(); QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; g.SetTime(at);
                             g.player.enabled = false; g.player.Teleport(pos, yaw); g.player.cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
                             yield return new WaitForSeconds(0.5f); yield return Speed(Options.Qualities[q] + " " + name + " " + what);
