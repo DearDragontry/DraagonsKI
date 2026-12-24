@@ -10,7 +10,7 @@ namespace Villages
         public int job = -1;
         public float Size { get; private set; }
         public bool Sitting => sit > 0;
-        Transform[] limbs, joints; Transform head; GameObject held; public bool Carries(Renderer r) => held != null && r.transform.IsChildOf(held.transform);
+        Transform[] limbs, joints; Renderer[] near, far; Renderer body; Vector3 at; float posed; bool whole; Transform head; GameObject held; public bool Carries(Renderer r) => held != null && r.transform.IsChildOf(held.transform);
         float swing, own, blow; bool walking;
         Item item; int count;
 
@@ -28,25 +28,28 @@ namespace Villages
             var luck = new System.Random(n * 7919 + 17); string Pick(params string[] from) => from[luck.Next(from.Length)];
             bool woman = n % 2 == 0, old = n % 5 == 3;
             float size = (woman ? 0.94f : 1) * (old ? 0.96f : 1) * (0.95f + 0.1f * (float)luck.NextDouble());
-            var v = Art.Make(woman ? Pick("v_dress", "v_dress", "v_body") : Pick("v_body", "v_vest"), parent, pos, Random.Range(0, 360), size).AddComponent<Villager>();
-            v.Size = size; v.own = n * 13.7f;
-            Game.I.world.OnGround(v.transform);
-            v.head = Art.Make("v_head", v.transform, new Vector3(0, Neck, 0)).transform;
-            Detail(woman ? Pick("h_long", "h_bun", "h_braids") : old ? "h_bald" : Pick("h_short", "h_short", "h_long"));
-            if (!woman && (old || luck.Next(3) > 0)) Detail(old ? "b_long" : Pick("b_short", "b_short", "b_long"));
-            if (!old && luck.Next(3) == 0) Detail("v_band");
-            if (luck.Next(4) == 0) Art.Make("v_cloak", v.transform, Vector3.zero);
-            void Detail(string model) { foreach (var r in Art.Make(model, v.head, Vector3.zero).GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }   // the head throws the shadow
-            v.limbs = new Transform[4]; v.joints = new Transform[4];
+            string dress = woman ? Pick("v_dress", "v_dress", "v_body") : Pick("v_body", "v_vest"), face = "v_head";
+            face += "+" + (woman ? Pick("h_long", "h_bun", "h_braids") : old ? "h_bald" : Pick("h_short", "h_short", "h_long"));
+            if (!woman && (old || luck.Next(3) > 0)) face += "+" + (old ? "b_long" : Pick("b_short", "b_short", "b_long"));
+            if (!old && luck.Next(3) == 0) face += "+v_band";
+            if (luck.Next(4) == 0) dress += "+v_cloak";
+            string cloth = Pick("hide", "hide", "daub_linen", "clay_linen", "thatchDark_linen", "reed_linen", "stone_linen", "oak_linen"), under = Pick("linen", "linen", "white_linen", "cut_linen", "stoneDark_linen");
+            string skin = Pick("skin", "skin", "dusk_plain", "daub_plain"), hair = old ? Pick("stone_hair", "white_hair") : Pick("hair", "hair", "black_hair", "oakDark_hair", "clay_hair", "thatchDark_hair");
+            string look = cloth + " " + under + " " + skin + " " + hair; string Tone(string name) => name == "hide" ? cloth : name == "linen" ? under : name == "skin" ? skin : name == "hair" ? hair : name;
+            Transform Part(string model, Transform on, Vector3 at) => Art.Person(model, look, Tone, on, at);
+            var v = Art.Person(dress, look, Tone, parent, pos, Random.Range(0, 360), size).gameObject.AddComponent<Villager>();
+            v.Size = size; v.own = n * 13.7f; v.body = v.GetComponent<Renderer>();
+            Game.I.world.OnGround(v.transform); v.at = v.transform.position;
+            v.head = Part(face, v.transform, new Vector3(0, Neck, 0));
+            v.limbs = new Transform[4]; v.joints = new Transform[4]; v.near = new Renderer[8]; v.far = new Renderer[4];
             for (int i = 0; i < 4; i++)
             {
                 float side = i % 2 * 2 - 1;
-                v.limbs[i] = Art.Make(i < 2 ? "v_leg" : "v_arm", v.transform, i < 2 ? new Vector3(side * 0.1f, 0.7f, 0) : new Vector3(side * 0.208f, 1.28f, 0)).transform;
-                v.joints[i] = Art.Make(i < 2 ? "v_shin" : "v_fore", v.limbs[i], new Vector3(0, i < 2 ? -0.33f : -0.29f, 0)).transform;
+                v.limbs[i] = Part(i < 2 ? "v_leg" : "v_arm", v.transform, i < 2 ? new Vector3(side * 0.1f, 0.7f, 0) : new Vector3(side * 0.208f, 1.28f, 0));
+                v.joints[i] = Part(i < 2 ? "v_shin" : "v_fore", v.limbs[i], new Vector3(0, i < 2 ? -0.33f : -0.29f, 0));
+                v.near[i] = v.limbs[i].GetComponent<Renderer>(); v.near[i + 4] = v.joints[i].GetComponent<Renderer>();
+                (v.far[i] = Part(i < 2 ? "v_leg+v_shin@-0.33" : "v_arm+v_fore@-0.29", v.limbs[i], Vector3.zero).GetComponent<Renderer>()).enabled = false;
             }
-            string cloth = Pick("hide", "hide", "daub_linen", "clay_linen", "thatchDark_linen", "reed_linen", "stone_linen", "oak_linen"), under = Pick("linen", "linen", "white_linen", "cut_linen", "stoneDark_linen");
-            string skin = Pick("skin", "skin", "dusk_plain", "daub_plain"), hair = old ? Pick("stone_hair", "white_hair") : Pick("hair", "hair", "black_hair", "oakDark_hair", "clay_hair", "thatchDark_hair");
-            Art.Dye(v.gameObject, name => name == "hide" ? cloth : name == "linen" ? under : name == "skin" ? skin : name == "hair" ? hair : name);
             return v;
         }
 
@@ -222,7 +225,7 @@ namespace Villages
             foreach (var other in Game.I.villagers)
             {
                 if (other == this || other.sit > 0) continue;
-                var d = p - other.transform.position; d.y = 0; float far = d.magnitude;
+                var d = p - other.at; d.y = 0; float far = d.magnitude;
                 if (far < Elbow) push += (far > 0.01f ? d / far : Quaternion.Euler(0, own, 0) * Vector3.forward) * (1 - far / Elbow);
             }
             if (push != Vector3.zero) Shift(p + Quaternion.Euler(0, 40, 0) * Vector3.ClampMagnitude(push * 2.5f, 1) * Time.deltaTime);
@@ -230,12 +233,24 @@ namespace Villages
 
         void Update()
         {
-            swing = Mathf.MoveTowards(swing, walking ? 1 : 0, Time.deltaTime * 5);
+            swing = Mathf.MoveTowards(swing, walking ? 1 : 0, Time.deltaTime * 5); at = transform.position;
             if (sit == 0 && blow == 0) { StepAside(); KeepApart(); }
             // breathing and looking around, each in their own time
             float phase = Time.time * 9 * Pace;
             if (walking && Mathf.Floor(phase / Mathf.PI) > Mathf.Floor((phase - Time.deltaTime * 9 * Pace) / Mathf.PI)) Fx.Step(transform.position);
-            Pose(phase, swing, count > 0, blow);
+            // nobody sees a knee from afar: there the limbs are of one piece and move 25 times a second
+            float away = (at - Game.I.player.cam.transform.position).sqrMagnitude, edge = whole ? 26 : 28;
+            Whole(away > edge * edge && sit == 0 && blow == 0);
+            if (!body.isVisible || whole && Time.time - posed < 0.04f) return;
+            posed = Time.time; Pose(phase, swing, count > 0, blow);
+        }
+
+        public void Whole(bool on)
+        {
+            if (on == whole) return;
+            whole = on;
+            foreach (var r in near) r.enabled = !on;
+            foreach (var r in far) r.enabled = on;
         }
 
         /// <summary>Puts head and limbs where they belong: phase of the step, share of walking, load on the shoulder, angle of a blow (0 for none).</summary>

@@ -63,6 +63,50 @@ namespace Villages
 
         public static Material Ghost => ghost != null ? ghost : ghost = Resources.Load<Material>("Ghost");
 
+        static readonly Dictionary<string, Mesh> people = new Dictionary<string, Mesh>();
+        static Material folk;
+
+        /// <summary>
+        /// A part of a villager as one mesh with one material, however many models and colours it has: every object and every material less is one less to draw.
+        /// "v_head+h_long" or "v_leg+v_shin@-0.33" are models that never move against each other, the number is the height of a part.
+        /// Colour and pattern of each surface lie in the corners, in uv 1 and 2, see Albedo in Village.hlsl. <paramref name="tone"/> chooses the colours.
+        /// </summary>
+        public static Transform Person(string model, string look, System.Func<string, string> tone, Transform parent, Vector3 pos, float yaw = 0, float scale = 1)
+        {
+            string key = model + " " + look;
+            if (!people.TryGetValue(key, out var mesh) || mesh == null) people[key] = mesh = Merged(key, model.Split('+'), tone);
+            if (folk == null) { folk = new Material(Mat("skin")) { name = "Bewohner" }; folk.SetFloat("_Pattern", 99); }
+            var go = new GameObject(model); go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos; go.transform.localRotation = Quaternion.Euler(0, yaw, 0); go.transform.localScale = Vector3.one * scale;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = folk; r.SetShaderUserValue((uint)(pos.GetHashCode() * 31 + model.Length));
+            return go.transform;
+        }
+
+        static Mesh Merged(string name, string[] models, System.Func<string, string> tone)
+        {
+            var surfaces = new List<CombineInstance>();
+            foreach (string one in models)
+            {
+                var n = one.Split('@'); float y = n.Length > 1 ? float.Parse(n[1], System.Globalization.CultureInfo.InvariantCulture) : 0;
+                foreach (var f in Resources.Load<GameObject>("Models/" + n[0]).GetComponentsInChildren<MeshFilter>())
+                {
+                    var own = f.GetComponent<Renderer>().sharedMaterials;
+                    for (int i = 0; i < own.Length; i++)
+                    {
+                        var m = new Mesh(); m.CombineMeshes(new[] { new CombineInstance { mesh = f.sharedMesh, subMeshIndex = i, transform = Matrix4x4.Translate(new Vector3(0, y, 0)) } });
+                        var mat = Mat(tone(own[i].name)); var c = mat.color.linear;
+                        var b = new Vector2[m.vertexCount]; System.Array.Fill(b, new Vector2(mat.GetFloat("_Pattern") + mat.GetFloat("_PatternStrength") / 2, c.r)); m.uv2 = b;
+                        var d = new Vector2[m.vertexCount]; System.Array.Fill(d, new Vector2(c.g, c.b)); m.uv3 = d;
+                        surfaces.Add(new CombineInstance { mesh = m });
+                    }
+                }
+            }
+            var all = new Mesh { name = name }; all.CombineMeshes(surfaces.ToArray(), true, false);
+            foreach (var s in surfaces) Object.Destroy(s.mesh);
+            return all;
+        }
+
         /// <summary>Creates a model as one object. Set <paramref name="ghostly"/> for the glowing plan of a missing part.</summary>
         public static GameObject Make(string model, Transform parent, Vector3 pos, Quaternion rot, Vector3 scale, bool ghostly = false)
         {

@@ -80,13 +80,13 @@ namespace Villages
         }
 
         /// <summary>Size, parts and colours of everybody. What they carry changes with the work and does not count.</summary>
-        static string Folk() => string.Join("\n", Game.I.villagers.Select(v => v.Size + string.Join(",", v.GetComponentsInChildren<Renderer>(true).Where(r => !v.Carries(r)).SelectMany(r => r.sharedMaterials.Select(m => r.name + "/" + m.name)))));
+        static string Folk() => string.Join("\n", Game.I.villagers.Select(v => v.Size + string.Join(",", v.GetComponentsInChildren<Renderer>(true).Where(r => !v.Carries(r)).Select(r => r.GetComponent<MeshFilter>().sharedMesh.name))));
 
         /// <summary>Everybody in a row, standing still, for comparing pictures. The scene is left afterwards.</summary>
         IEnumerator LineUp(string name)
         {
             Game.I.SetTime(0.4f); Time.timeScale = 0; int n = 0;
-            foreach (var v in Game.I.villagers) { v.enabled = false; v.StopAllCoroutines(); v.Hold(Item.Log, 0); v.Pose(0, 0, false, 0); v.transform.SetPositionAndRotation(new Vector3((n % 9 - 4) * 0.9f + 3, 100, n / 9 * 1.5f), Quaternion.Euler(0, 180, 0)); n++; }
+            foreach (var v in Game.I.villagers) { v.enabled = false; v.StopAllCoroutines(); v.Whole(false); v.Hold(Item.Log, 0); v.Pose(0, 0, false, 0); v.transform.SetPositionAndRotation(new Vector3((n % 9 - 4) * 0.9f + 3, 100, n / 9 * 1.5f), Quaternion.Euler(0, 180, 0)); n++; }
             Game.I.player.enabled = false; Game.I.player.cam.transform.SetPositionAndRotation(new Vector3(3, 102.2f, -4), Quaternion.Euler(12, 0, 0));
             yield return Snap(name); Time.timeScale = 1;
         }

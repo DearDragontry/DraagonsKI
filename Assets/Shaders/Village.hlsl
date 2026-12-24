@@ -58,6 +58,7 @@ struct Varyings
 #ifdef VILLAGE_FORWARD
     float3 place : TEXCOORD5;   // on the part, in metres
     float3 facet : TEXCOORD6;
+    nointerpolation float4 dye : TEXCOORD8;   // of villagers, see Albedo
     float4 grain : TEXCOORD7;   // long direction, or on cut ends the place around the middle and w = 1
 #endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -162,6 +163,7 @@ void Grained(Attributes v, inout Varyings o)
     float3 size = float3(length(m._m00_m10_m20), length(m._m01_m11_m21), length(m._m02_m12_m22));
     o.place = v.positionOS.xyz * size;
     o.facet = v.normalOS / size;
+    o.dye = float4(v.toB, v.toC);
 #ifndef _ALPHATEST_ON
     float2 uv = v.uv;
     if (uv.x > 5) o.grain = float4((uv - 10) * dot(size, 1 - abs(v.normalOS)) * 0.5, 0, 1);
@@ -187,6 +189,12 @@ half3 Albedo(Varyings i)
 {
     half3 color = _BaseColor.rgb;
     int kind = (int)(_Pattern + 0.5);
+    half strength = _PatternStrength;
+    if (kind == 99)   // villagers: one material, the corners know colour and pattern, see Art.Person
+    {
+        kind = (int)i.dye.x; strength = 2 * frac(i.dye.x);
+        color = i.dye.yzw;
+    }
     float3 dx = ddx(i.place), dy = ddy(i.place);
     if (kind == 0 || _PatternDetail < 0) return color;
 
@@ -197,13 +205,13 @@ half3 Albedo(Varyings i)
         s.p = i.positionWS;
         float2 p = i.positionWS.xz;
         float large = Steps(0.65 * Noise(p * 0.16, 1) + 0.35 * Noise(p * 0.5, 2), 4, s.size), small = Fade(s, 2) * Steps(Noise(p * 1.9, 3), 3, s.size * 2);
-        color *= 1 + _PatternStrength * (large + 0.45 * small + 0.35 * Layer(s, float3(p.x, 0, p.y) * 14, 14, 2, 4)) * half3(1.25, 1, 0.7);
+        color *= 1 + strength * (large + 0.45 * small + 0.35 * Layer(s, float3(p.x, 0, p.y) * 14, 14, 2, 4)) * half3(1.25, 1, 0.7);
         half3 worn = SAMPLE_TEXTURE2D_LOD(_WornMap, sampler_LinearClamp, (p - _HeightArea.xy) * _HeightArea.z, 0).rgb;
         float bare = max(worn.r, worn.g * _WornColor.a);
         if (bare + worn.b > 0)
         {
             float edge = bare + 0.5 * (Noise(p * 1.3, 5) - 0.5) + 0.3 * Fade(s, 5) * (Noise(p * 4.7, 6) - 0.5);
-            half3 earth = _WornColor.rgb * (1 + _PatternStrength * (0.6 * small + Layer(s, float3(p.x, 0, p.y) * 9, 9, 3, 7)));
+            half3 earth = _WornColor.rgb * (1 + strength * (0.6 * small + Layer(s, float3(p.x, 0, p.y) * 9, 9, 3, 7)));
             earth *= lerp(1, half3(1.05, 1.2, 1.3), worn.b);   // swept floors are paler
             color = lerp(color, earth, max(0.35 * Above(edge, 0.34, s.size) + 0.4 * Above(edge, 0.62, s.size), Above(worn.b, 0.5, s.size)));
         }
@@ -217,7 +225,7 @@ half3 Albedo(Varyings i)
     s.ring = i.grain.xy;
     s.axis = s.end ? s.n : normalize(i.grain.xyz + float3(0, 1e-5, 0));
     float tint = ((s.seed & 255) / 255.0 - 0.5) * 0.7;   // neighbours differ a little
-    return color * (1 + _PatternStrength * (PatternOf(s, kind) + tint));
+    return color * (1 + strength * (PatternOf(s, kind) + tint));
 }
 
 float4 _FireBounce;     // light that the ground around the campfire throws back at night, w: 1 / square of its reach. Set by World.Light

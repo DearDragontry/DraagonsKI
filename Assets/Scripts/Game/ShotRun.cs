@@ -61,15 +61,24 @@ namespace Villages
                     var tries = new (string, Action)[] { ("alles", () => { }), ("ohne AO", () => g.world.Occlusion(0)), ("AO halb", () => g.world.Occlusion(1)), ("Sonne hart", () => Shader.SetGlobalVector("_SunShadow", new Vector4(0, 0, Shader.GetGlobalVector("_SunShadow").z))),
                         ("Sonne 16/24", () => Shader.SetGlobalVector("_SunShadow", new Vector4(16, 24, Shader.GetGlobalVector("_SunShadow").z))), ("ohne Dunst", () => Haze.Share = 0), ("ohne Leuchten", () => g.world.ShowGlow(false)), ("Gras 1", () => g.world.ShowGrass(1)), ("Gras 0", () => g.world.ShowGrass(0)),
                         ("MSAA 2", () => urp.msaaSampleCount = 2), ("Schatten 55 m", () => urp.shadowDistance = 55), ("ohne See", () => lake.SetActive(false)), ("Muster 1", () => Shader.SetGlobalFloat("_PatternDetail", 1)), ("ohne Muster", () => Shader.SetGlobalFloat("_PatternDetail", -1)),
-                        ("ohne Leute", () => { foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.zero; }), ("ohne Nachbearbeitung", () => UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(g.player.cam).renderPostProcessing = false), ("alles noch einmal", () => { }) };
-                    foreach (var (pos, yaw, pitch, at, name) in new[] { (new Vector3(-30, 27, -46), 32f, 30f, 0.4f, "oben"), (new Vector3(-2, 1.75f, -14), 350f, 4f, 0.3f, "Dorf") })
+                        ("Leute starr", () => Folk((v, r) => v.enabled = false)), ("Leute ohne Schatten", () => Folk((v, r) => r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off)), ("Glieder ohne Schatten", () => Folk((v, r) => { if (r.name.StartsWith("v_leg") || r.name.StartsWith("v_arm") || r.name is "v_shin" or "v_fore") r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; })),
+                        ("ohne Einzelheiten", () => Folk((v, r) => { if (r.name[0] is 'h' or 'b' || r.name is "v_band" or "v_cloak") r.enabled = false; })), ("ohne Glieder", () => Folk((v, r) => { if (r.name.StartsWith("v_leg") || r.name.StartsWith("v_arm") || r.name is "v_shin" or "v_fore") r.enabled = false; })), ("Hauslichter aus, alles", () => { foreach (var l in FindObjectsByType<Light>()) if (l.type == LightType.Point && l.transform.position.magnitude > 4) l.enabled = false; }), ("ohne Leute", () => { Folk((v, r) => { v.enabled = false; r.enabled = false; }); foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.zero; }), ("ohne Nachbearbeitung", () => UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(g.player.cam).renderPostProcessing = false), ("alles noch einmal", () => { }) };
+                    var shades = FindObjectsByType<Villager>().SelectMany(v => v.GetComponentsInChildren<Renderer>()).ToDictionary(r => r, r => r.shadowCastingMode);
+                    void Folk(Action<Villager, Renderer> act) { foreach (var v in FindObjectsByType<Villager>()) foreach (var r in v.GetComponentsInChildren<Renderer>()) act(v, r); }
+                    report.AppendLine("Teile je Bewohner: " + (shades.Count / 38f).ToString("0.0") + ", Farbflächen: " + (shades.Keys.Sum(r => r.sharedMaterials.Length) / 38f).ToString("0.0"));
+                    int asked = Options.I.quality;
+                    foreach (int q in new[] { 2, 0 })
+                    foreach (var (pos, yaw, pitch, at, name) in new[] { (new Vector3(-30, 27, -46), 32f, 30f, 0.4f, "oben"), (new Vector3(-2, 1.75f, -14), 350f, 4f, 0.3f, "Dorf"), (new Vector3(0, 1.75f, 9), 180f, 6f, 0.95f, "Feuer") })
                         foreach (var (what, act) in tries)
                         {
-                            Options.Apply(); lake.SetActive(true); g.world.ShowGlow(true); foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.one * one.Size;
+                            if (Array.IndexOf(args, "-leute") >= 0 && !what.Contains("Leute") && !what.Contains("alles") && !what.Contains("Glieder") && !what.Contains("Einzel")) continue;
+                            Options.I.quality = q; Options.Apply(); foreach (var l in FindObjectsByType<Light>()) l.enabled = true; lake.SetActive(true); g.world.ShowGlow(true); foreach (var one in FindObjectsByType<Villager>()) one.transform.localScale = Vector3.one * one.Size;
+                            Folk((v, r) => { v.Whole(false); v.enabled = true; r.enabled = !r.name.StartsWith("v_leg+") && !r.name.StartsWith("v_arm+"); r.shadowCastingMode = shades[r]; });
                             act(); QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; g.SetTime(at);
                             g.player.enabled = false; g.player.Teleport(pos, yaw); g.player.cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
-                            yield return new WaitForSeconds(0.5f); yield return Speed(name + " " + what);
+                            yield return new WaitForSeconds(0.5f); yield return Speed(Options.Qualities[q] + " " + name + " " + what);
                         }
+                    Options.I.quality = asked; Options.Apply();
                 }
                 g.hud.Show(Page.Title); yield return new WaitForSeconds(1); yield return Snap("11_titel_dorf");
                 File.WriteAllText(Path.Combine(dir, "bericht.txt"), report.ToString());
