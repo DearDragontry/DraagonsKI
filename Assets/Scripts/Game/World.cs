@@ -390,7 +390,13 @@ namespace Villages
         // shortcut: a felled tree leaves its floor behind, redraw it when whole clearings are cut
         void Shade()
         {
-            var open = new float[MapSize * MapSize]; System.Array.Fill(open, 1);
+            var open = new float[MapSize * MapSize];
+            // leaves lie all through the forest, not only around each trunk
+            for (int z = 0; z < MapSize; z += 4) for (int x = 0; x < MapSize; x += 4)
+            {
+                float with = 1 - 0.36f * Land.Forest(MapCorner.x + (x + 2) * MapArea / MapSize, MapCorner.y + (z + 2) * MapArea / MapSize);
+                for (int i = 0; i < 16; i++) open[(z + i / 4) * MapSize + x + i % 4] = with;
+            }
             foreach (var t in trees) { var at = t.transform.position; Pixels(at, 6, (i, x, z) => open[i] *= 1 - 0.75f * Mathf.SmoothStep(1, 0, (new Vector2(x - at.x, z - at.z).magnitude - 1) / 5)); }
             var shade = new Texture2D(MapSize, MapSize, TextureFormat.R8, false, true) { name = "Schatten unter Kronen", wrapMode = TextureWrapMode.Clamp };
             shade.SetPixelData(System.Array.ConvertAll(open, o => (byte)((1 - o) * 255)), 0); shade.Apply(false, true);

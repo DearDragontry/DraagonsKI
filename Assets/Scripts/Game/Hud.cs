@@ -205,7 +205,7 @@ namespace Villages
             Entry(c, T("Settings"), () => Show(Page.Settings));
             Entry(c, T("How to play"), () => Show(Page.Help));
             Entry(c, T("Quit"), Application.Quit);
-            var note = Small(front, hasSave ? EpochOf(game.V) + ", " + T("{0} parts set", game.V.Placed) + "\n" + game.SaveNote : T("From a Stone Age camp to a market town.")); note.style.marginTop = 12; note.style.marginLeft = 14; note.style.flexShrink = 0;
+            var note = Small(front, hasSave ? EpochOf(game.V) + ", " + T("{0} parts set", game.V.Placed) + "\n" + game.SaveNote : T("From a Stone Age camp to a market town.")); note.style.marginTop = 12; note.style.marginLeft = 14; note.style.flexShrink = 0; if (large) note.style.display = DisplayStyle.None;
         }
 
         void PausePage()
@@ -645,7 +645,7 @@ namespace Villages
                 b.style.marginTop = 0; b.style.flexGrow = 1; b.style.flexBasis = 0; b.style.justifyContent = Justify.Center; b.style.paddingLeft = b.style.paddingRight = 6; b.label.style.fontSize = 24; if (i > 0) b.style.marginLeft = 10; b.Strong = i == group;
             }
             var cards = new VisualElement(); cards.style.flexDirection = FlexDirection.Row; cards.style.flexWrap = Wrap.Wrap; cards.style.flexShrink = 0;
-            var room = new VisualElement(); room.style.minHeight = 420; room.style.flexShrink = 0; room.Add(cards); c.Add(room);   // not on the cards themselves, or every row gets as high
+            var room = new VisualElement(); room.style.minHeight = 540; room.style.flexShrink = 0; room.Add(cards); c.Add(room);   // not on the cards themselves, or every row gets as high
             foreach (var p in Plans.Catalog)
             {
                 if (p.group != groups[group]) continue;
