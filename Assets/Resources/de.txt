@@ -266,6 +266,8 @@ Room for one more? Always!	Noch Platz für einen? Immer!
 Rest your legs, {1}.	Ruh deine Beine aus, {1}.
 Sit, sit. The work won't run away.	Setz dich ruhig. Die Arbeit läuft nicht weg.
 Sit down	Hinsetzen
+Stand up	Aufstehen
+Pick up: {0}	Aufheben: {0}
 Your name	Dein Name
 My neighbour says I dream too much. But look, there is room for it: {0}.	Mein Nachbar sagt, ich träume zu viel. Aber schau, Platz wäre da: {0}.
 If you find the time: {0}. It would make me so happy.	Wenn du Zeit findest: {0}. Das würde mich so freuen.

@@ -34,7 +34,7 @@ namespace Villages
     /// </summary>
     public class Party : IDisposable
     {
-        public const int Most = 4, Version = 3;
+        public const int Most = 4, Version = 4;
         enum Kind : byte { Hello, Welcome, Refused, Do, Me, World }
 
         class Peer { public Someone one; public string id; }
@@ -129,7 +129,7 @@ namespace Villages
         }
 
         /// <summary>Guests may do what their hands can do. What villagers think and say comes from the host.</summary>
-        static bool Allowed(Op op) => op.what is Deed.Part or Deed.Found or Deed.Raze or Deed.Gather or Deed.Put or Deed.Take or Deed.Help or Deed.Drop or Deed.Buy or Deed.Job or Deed.Give or Deed.Greet or Deed.Fell or Deed.Wave or Deed.Stroke or Deed.Throw or Deed.Tag;
+        static bool Allowed(Op op) => op.what is Deed.Part or Deed.Found or Deed.Raze or Deed.Gather or Deed.Put or Deed.Take or Deed.Help or Deed.Drop or Deed.Buy or Deed.Job or Deed.Give or Deed.Greet or Deed.Fell or Deed.Wave or Deed.Stroke or Deed.Throw or Deed.Tag or Deed.Lift;
 
         void Let(int who, int version, string key, string called)
         {

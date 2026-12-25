@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Cursor = UnityEngine.Cursor;
@@ -13,10 +14,10 @@ namespace Villages
     {
         public static readonly (string icon, string name, string text)[] Jobs = { ("log", "Wood", "fell, split, set posts"), ("rods", "Rods", "cut and weave"), ("clay", "Clay", "dig, tread, plaster"), ("reed", "Reed", "cut, dry, thatch"), ("stone", "Stone", "gather, set bases and stairs") };
 
-        Game game; VisualElement bubbles, root, play, menu, village, build, map, black, tasks, load, coldBox, banner, cross;
-        Label nextTitle, chill, epoch, years, count, shells, people, promptText, toast, bannerTitle, bannerText;
+        Game game; VisualElement bubbles, root, play, menu, village, build, map, black, tasks, load, coldBox, banner, cross, prompt, keys;
+        Label nextTitle, chill, epoch, years, count, shells, people, toast, bannerTitle, bannerText;
         StakeBar bar, cold;
-        float toastTime, bannerTime; bool hasSave, enter; string tasksShown, loadShown;
+        float toastTime, bannerTime; bool hasSave, enter; string tasksShown, loadShown, promptShown = "", keysShown;
         Page page; int tab, binding = -1, bindFrame, clearing = -1;
 
         /// <summary>True until the player enters the village.</summary>
@@ -57,7 +58,8 @@ namespace Villages
                 { p.fillColor = colour; p.BeginPath(); p.MoveTo(new Vector2(w / 2, h / 2 - size)); p.LineTo(new Vector2(w / 2 + size, h / 2)); p.LineTo(new Vector2(w / 2, h / 2 + size)); p.LineTo(new Vector2(w / 2 - size, h / 2)); p.ClosePath(); p.Fill(); }
             });
             cross.style.position = Position.Absolute; cross.style.left = cross.style.top = Length.Percent(50); cross.style.width = cross.style.height = 16; cross.style.marginLeft = cross.style.marginTop = -8; play.Add(cross);
-            promptText = Note(56, 3); toast = Note(74, 8);
+            prompt = Note(56, 3).parent; prompt.Clear(); prompt.style.alignItems = Align.Center; toast = Note(74, 8);
+            keys = Sign(play, 300); keys.style.left = 28; keys.style.top = StyleKeyword.Auto; keys.style.bottom = 24; signs.Add(keys);
             var top = Across(play); top.style.top = Length.Percent(11);
             banner = Look.Paint(new VisualElement { pickingMode = PickingMode.Ignore }, (p, w, h) => Look.House(p, w, h, 54)); banner.style.maxWidth = 1000; banner.style.paddingTop = 72; banner.style.paddingBottom = 26; banner.style.paddingLeft = banner.style.paddingRight = 74; banner.style.alignItems = Align.Center; banner.style.opacity = 0; top.Add(banner);
             bannerTitle = Text(banner, 44, true); bannerText = Text(banner, 24); bannerTitle.style.unityTextAlign = bannerText.style.unityTextAlign = TextAnchor.UpperCenter;
@@ -322,11 +324,7 @@ namespace Villages
             foreach (var (what, caps) in new[] { (T("Walk"), new[] { K(Act.Forward), K(Act.Left), K(Act.Back), K(Act.Right) }), (T("Jump"), new[] { K(Act.Jump) }), (T("Drop the load"), new[] { K(Act.Drop) }), (T("Map"), new[] { K(Act.Map) }), (T("Menu"), new[] { "Esc" }) })
             {
                 var one = Row(keys, 4); Small(one, what).style.marginRight = 10;
-                foreach (string cap in caps)
-                {
-                    var stone = Look.Paint(new VisualElement { pickingMode = PickingMode.Ignore }, (p, w, h) => Look.Board(p, w, h, Art.Col("stoneDark"), 1)); Pad(stone, 5, 13); stone.style.minWidth = 42; stone.style.alignItems = Align.Center; stone.style.marginRight = 5; one.Add(stone);
-                    Text(stone, 22, true).text = cap;
-                }
+                foreach (string cap in caps) Cap(one, cap, 22);
             }
             var credits = Btn(Foot(front), T("Credits"), () => Show(Page.Credits)); credits.style.marginTop = 0; credits.style.marginLeft = 12; credits.style.width = 220;
         }
@@ -405,7 +403,7 @@ namespace Villages
 
         static string Percent(float v) => Mathf.RoundToInt(v * 100) + " %";
         /// <summary>Writes the lines that stay on the display in the chosen language.</summary>
-        void Relabel() { nextTitle.text = T("Up next"); chill.text = T("Cold"); tasksShown = loadShown = null; }
+        public void Relabel() { nextTitle.text = T("Up next"); chill.text = T("Cold"); tasksShown = loadShown = keysShown = null; }
         /// <summary>Applies the size chosen in the settings.</summary>
         public void Scale() => GetComponent<UIDocument>().panelSettings.referenceResolution = Options.I.UiSize;
 
@@ -572,17 +570,49 @@ namespace Villages
             ShowLoad(v);
             coldBox.style.visibility = game.player.cold > 0.3f ? Visibility.Visible : Visibility.Hidden;
             cold.Set(game.player.cold);
-            promptText.text = Open ? "" : game.player.prompt ?? (game.player.cold > 0.75f ? T("You are very cold. Go to the fire or into a finished house.") : "");
-            promptText.parent.style.visibility = mute || promptText.text == "" ? Visibility.Hidden : Visibility.Visible;
+            ShowKeys();
+            string words = Open ? "" : game.player.prompt ?? (game.player.cold > 0.75f ? T("You are very cold. Go to the fire or into a finished house.") : "");
+            if (words != promptShown) { promptShown = words; prompt.Clear(); foreach (string line in words.Split('\n')) Hint(prompt, line, 24).style.justifyContent = Justify.Center; }
+            prompt.style.visibility = mute || words == "" ? Visibility.Hidden : Visibility.Visible;
             cross.style.visibility = Open || mute ? Visibility.Hidden : Visibility.Visible;
             toastTime -= Time.unscaledDeltaTime; bannerTime -= Time.unscaledDeltaTime;
             toast.parent.style.opacity = Mathf.Clamp01(toastTime); banner.style.opacity = Open ? 0 : Mathf.Clamp01(bannerTime);
         }
 
+        /// <summary>The keys that always do something, in the corner. What a thing before the eyes needs stands in the middle.</summary>
+        void ShowKeys()
+        {
+            string walk = string.Join("", System.Array.ConvertAll(new[] { Act.Forward, Act.Left, Act.Back, Act.Right }, a => "[" + Options.KeyName(a) + "]"));
+            var lines = new List<string> { walk + " " + T("Walk") };
+            foreach (var (act, what) in new[] { (Act.Jump, T("Jump")), (Act.Build, T("Choose a building")), (Act.Village, T("Manage the village")), (Act.Map, T("Map")), (Act.Wave, T("Wave")), (Act.Throw, T("Throw a stick")) }) lines.Add(Options.Hint(act, what));
+            lines.Add("[Esc] " + T("Menu"));
+            string now = string.Join("\n", lines); if (now == keysShown) return;
+            keysShown = now; keys.Clear(); foreach (string line in lines) Hint(keys, line, 19);
+        }
+
+        /// <summary>A row of words in which everything in square brackets is a key.</summary>
+        static VisualElement Hint(VisualElement parent, string line, float size)
+        {
+            var row = Row(parent, 2); row.style.marginBottom = 2; row.style.flexWrap = Wrap.Wrap; int at = 0;
+            void Words(string text) { if (text.Trim() == "") return; var l = Text(row, size); l.text = text.Trim(); l.style.marginRight = 8; l.style.flexShrink = 1; }
+            foreach (Match m in Regex.Matches(line, @"\[(.[^\]]*)\]")) { Words(line.Substring(at, m.Index - at)); Cap(row, m.Groups[1].Value, size); at = m.Index + m.Length; }   // the bracket itself can be a key too
+            Words(line.Substring(at));
+            return row;
+        }
+
+        /// <summary>A key as a small stone, a mouse button as a small mouse.</summary>
+        static void Cap(VisualElement parent, string key, float size)
+        {
+            string mouse = key == T("Left mouse button") ? "mouseL" : key == T("Right mouse button") ? "mouseR" : key == T("Middle mouse button") || key == T("Mouse wheel") ? "mouseM" : null;
+            if (mouse != null) { Look.Icon(parent, mouse, size * 1.5f).style.marginRight = 5; return; }
+            var stone = Look.Paint(new VisualElement { pickingMode = PickingMode.Ignore }, (p, w, h) => Look.Board(p, w, h, Art.Col("stoneDark"), 1)); Pad(stone, size * 0.18f, size * 0.5f); stone.style.minWidth = size * 1.8f; stone.style.alignItems = Align.Center; stone.style.marginRight = 5; parent.Add(stone);
+            Text(stone, size, true).text = key;
+        }
+
         /// <summary>What the player carries, one picture for each good.</summary>
         void ShowLoad(Village v)
         {
-            string now = string.Join(",", v.carry) + "/" + v.Capacity;
+            string drop = Options.Hint(Act.Drop, T("Drop the load")), now = string.Join(",", v.carry) + "/" + v.Capacity + drop;
             if (now == loadShown) return;
             loadShown = now; load.Clear();
             for (int i = 0; i < v.carry.Length; i++)
@@ -592,13 +622,14 @@ namespace Villages
             }
             if (v.Carried == 0) { var l = Text(load, 23); l.text = T("Empty hands"); l.style.marginRight = 22; }
             var room = Text(load, 23, true); room.text = v.Carried + " / " + v.Capacity; room.style.color = v.Room > 0 ? Look.Dim : Art.Col("ember");
+            if (v.Carried > 0) Hint(load, drop, 21).style.marginLeft = 26;
         }
 
         /// <summary>What the epoch asks for, and the building sites close by with the good they need next.</summary>
         void ShowTasks(Village v)
         {
             var at = game.player.transform.position; var near = v.sites.FindAll(s => !s.Complete); near.Sort((a, b) => (a.plan.pos - at).sqrMagnitude.CompareTo((b.plan.pos - at).sqrMagnitude)); if (near.Count > 4) near.RemoveRange(4, near.Count - 4);
-            string now = v.Placed + "/" + v.sites.Count + "/" + v.Epoch + string.Join(",", near.ConvertAll(s => s.id)) + Options.KeyName(Act.Use) + Options.KeyName(Act.Build) + Options.KeyName(Act.Map);
+            string now = v.Placed + "/" + v.sites.Count + "/" + v.Epoch + string.Join(",", near.ConvertAll(s => s.id)) + Options.KeyName(Act.Use) + Options.KeyName(Act.Build);
             if (now == tasksShown) return;
             tasksShown = now; tasks.Clear();
             if (v.sites.Count == 0) Text(tasks, 22).text = T("Press [{0}], choose the hut and look for a nice place.", Options.KeyName(Act.Build));
@@ -620,7 +651,6 @@ namespace Villages
                 Text(words, 23).text = T(s.plan.name); Small(words, T("{0}: {1} to go", Names.Of(item), open)).style.fontSize = 20;
                 var done = Text(row, 21, true); done.text = s.DoneCount * 100 / s.done.Length + " %"; done.style.color = Art.Col("ember");
             }
-            Small(tasks, "[" + Options.KeyName(Act.Map) + "] " + T("Map")).style.marginTop = 10;
         }
 
         // ---------- map ----------

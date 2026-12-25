@@ -145,6 +145,9 @@ namespace Villages
             return -1;
         }
 
+        /// <summary>What can be done, with the key for it in front. The display shows everything in square brackets as a key.</summary>
+        public static string Hint(Act a, string what) => "[" + KeyName(a) + "] " + what;
+
         /// <summary>Name of the key as printed on the player's keyboard.</summary>
         public static string KeyName(Act a)
         {

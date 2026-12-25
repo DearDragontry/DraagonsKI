@@ -100,6 +100,13 @@ namespace Villages
             for (float far = Mathf.Lerp(V.B.throwFar, 5, Mathf.Clamp01(pitch / 50)); far > 2; far--) if (V.paths.Open(to + ahead * far)) { to += ahead * far; break; }
             V.Do(new Op { what = Deed.Throw, who = V.me, x = to.x, z = to.z });
         }
+        /// <summary>Throws the load on the ground a step ahead, or right here where a wall or water is in the way.</summary>
+        public void LayDown()
+        {
+            Swing(0.8f); var at = transform.position;
+            for (float far = 1.4f; far > 0.3f; far -= 0.3f) { var p = at + transform.rotation * Vector3.forward * far; if (V.paths.Open(p)) { at = p; break; } }
+            V.LayDown(at);
+        }
         public void Swing(float t) => swing = Mathf.Clamp01(t);
 
         void Update()
@@ -115,7 +122,7 @@ namespace Villages
                 if (o.invertY) look.y = -look.y;
                 yaw += look.x; pitch = Mathf.Clamp(pitch - look.y, -85, 85);
                 move = new Vector3((Options.Held(Act.Right) ? 1 : 0) - (Options.Held(Act.Left) ? 1 : 0), 0, (Options.Held(Act.Forward) ? 1 : 0) - (Options.Held(Act.Back) ? 1 : 0)).normalized;
-                if (Options.Pressed(Act.Drop) && V.Carried > 0) { V.DropAll(); Game.I.hud.Toast(T("Load dropped")); Sfx.Play("soft"); }
+                if (Options.Pressed(Act.Drop) && V.Carried > 0) LayDown();
                 if (waving <= 0 && Options.Pressed(Act.Wave)) V.Do(new Op { what = Deed.Wave, who = V.me });
                 if (Options.Pressed(Act.Throw) && Time.time > thrown) Throw();
             }
@@ -145,6 +152,7 @@ namespace Villages
             swing = Mathf.MoveTowards(swing, 0, dt * 3);
             if (free && Game.I.builder.Busy) prompt = Game.I.builder.Tick(cam.transform);
             else if (free) Work(dt, Options.Held(Act.Use), Options.Held(Act.Help));
+            if (free && Sitting) prompt = (prompt == null ? "" : prompt + "\n") + Options.Hint(Act.Jump, T("Stand up"));
             ShowHands(dt);
             ShowPile();
             Freeze(dt);
@@ -185,19 +193,18 @@ namespace Villages
         void Work(float dt, bool use, bool help)
         {
             placeWait -= dt;
-            var ray = new Ray(cam.transform.position, cam.transform.forward);
-            if (Before(ray) is IUse target && target.Prompt is string words)
+            var ray = new Ray(cam.transform.position, cam.transform.forward); var target = Before(ray);
+            var site = Aim(ray, out int slot); bool have = site != null && V.carry[(int)site.plan.slots[slot].item] > 0;
+            if (target?.Prompt is string words && !(have && target is HeapView))   // who builds beside a heap sets their parts before they take new ones
             {
                 prompt = words; Take(target.Needs);
                 if (use) target.Use(dt);
                 if (help) target.Help(dt);
                 return;
             }
-            var site = Aim(ray, out int slot);
             if (site == null) return;
             var item = site.plan.slots[slot].item;
-            bool have = V.carry[(int)item] > 0;
-            prompt = have ? T("Set: {0} · {1}", Names.Of(item), T(site.plan.phases[site.Phase])) : T("{0} needs: {1}", T(site.plan.name), Names.Of(item));
+            prompt = have ? Options.Hint(Act.Use, T("Set: {0} · {1}", Names.Of(item), T(site.plan.phases[site.Phase]))) : T("{0} needs: {1}", T(site.plan.name), Names.Of(item));
             Game.I.Highlight(site, slot);
             if (have && item is (Item.Log or Item.Post or Item.Stone)) Take(Gear.Mallet);   // the rest is tied, laid and smeared with bare hands
             if (!have || !use || placeWait > 0) return;

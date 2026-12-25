@@ -121,14 +121,14 @@ namespace Villages
                 string name = person.Name;
                 switch (person.wish)
                 {
-                    case Wish.Bring: return V.carry[person.thing] > 0 ? T("Give {0}: {1} ({2} of {3})", name, Names.Of((Item)person.thing), person.have, person.need) : T("{0} needs: {1} ({2} of {3})", name, Names.Of((Item)person.thing), person.have, person.need);
-                    case Wish.Build: return T("{0} wishes for: {1}. Choose a place", name, T(Plans.Catalog[person.thing].name));
-                    case Wish.Work: return T("Give {0} the task: {1}", name, T(Hud.Jobs[person.thing].name));
-                    case Wish.Rest: return T("Let {0} rest", name);
-                    case Wish.Walk: return follow == V.me ? T("{0} follows you to {1}", name, T(Folk.Places[person.thing].name)) + " · [" + Options.KeyName(Act.Map) + "] " + T("Map") : T("Take {0} along to {1}", name, T(Folk.Places[person.thing].name));
+                    case Wish.Bring: return V.carry[person.thing] > 0 ? Options.Hint(Act.Use, T("Give {0}: {1} ({2} of {3})", name, Names.Of((Item)person.thing), person.have, person.need)) : T("{0} needs: {1} ({2} of {3})", name, Names.Of((Item)person.thing), person.have, person.need);
+                    case Wish.Build: return Options.Hint(Act.Use, T("{0} wishes for: {1}. Choose a place", name, T(Plans.Catalog[person.thing].name)));
+                    case Wish.Work: return Options.Hint(Act.Use, T("Give {0} the task: {1}", name, T(Hud.Jobs[person.thing].name)));
+                    case Wish.Rest: return Options.Hint(Act.Use, T("Let {0} rest", name));
+                    case Wish.Walk: return follow == V.me ? T("{0} follows you to {1}", name, T(Folk.Places[person.thing].name)) + " · " + Options.Hint(Act.Map, T("Map")) : Options.Hint(Act.Use, T("Take {0} along to {1}", name, T(Folk.Places[person.thing].name)));
                     case Wish.Fire: return T("{0} would like to sit by the fire with you", name);
                 }
-                return job < 0 ? T("Greet {0}", name) : null;
+                return job < 0 ? Options.Hint(Act.Use, T("Greet {0}", name)) : null;
             }
         }
 

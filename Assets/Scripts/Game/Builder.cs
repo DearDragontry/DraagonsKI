@@ -58,7 +58,7 @@ namespace Villages
                     if (kind.villagers > 0 || kind.group == "Meeting places" || kind.group == "Work and food" || kind.deck > 0) { Stop(); return null; }   // rows of stakes and little things go on
                 }
             }
-            return T(kind.name) + (plan.cut > 0 ? " · " + T("{0} m long", (plan.cut / 100f).ToString("0.#")) : "") + "\n" + (why != null ? T(why) : "[" + Options.KeyName(Act.Use) + "] " + T("Build here")) + " · [" + T("Mouse wheel") + "/" + Options.KeyName(Act.Turn) + "] " + T("Turn") + " · " + stop;
+            return T(kind.name) + (plan.cut > 0 ? " · " + T("{0} m long", (plan.cut / 100f).ToString("0.#")) : "") + "\n" + (why != null ? T(why) : "[" + Options.KeyName(Act.Use) + "] " + T("Build here")) + " · [" + T("Mouse wheel") + "] " + Options.Hint(Act.Turn, T("Turn")) + " · " + stop;
         }
 
         /// <summary>Where the eyes meet the ground, not further than one can judge.</summary>

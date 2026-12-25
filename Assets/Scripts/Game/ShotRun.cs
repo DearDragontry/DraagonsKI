@@ -43,11 +43,12 @@ namespace Villages
         IEnumerator Run()
         {
             if (Has("-einzeln")) ((UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline).gpuResidentDrawerMode = UnityEngine.Rendering.GPUResidentDrawerMode.Disabled;
+            if (Has("-deutsch")) { Options.I.language = 1; Options.Apply(); G.hud.Relabel(); }
             yield return new WaitForSeconds(2);
             yield return Snap("00_titel");
             if (Has("-vier")) { yield return Four(Has("-gast")); Done(); yield break; }
             if (Has("-gast") || Has("-gastgeber")) { yield return Together(Has("-gast")); if (V.Guest || Has("-gastgeber")) Done(); yield break; }
-            if (Has("-film")) { if (Has("-deutsch")) { Options.I.language = 1; Options.Apply(); } yield return new Film(dir, Bare).Run(); Done(); yield break; }
+            if (Has("-film")) { yield return new Film(dir, Bare).Run(); Done(); yield break; }
             if (Has("-menues")) { yield return Menus(); Done(); yield break; }
             G.hud.Close();
             int only = Array.IndexOf(args, "-nur") + 1;
@@ -158,6 +159,10 @@ namespace Villages
             if (mine != null) { V.Gather(mine.plan.slots[0].item, 2); yield return new WaitForSeconds(0.6f); V.Place(mine, 0, V.me); }
             G.player.Teleport(start, guest ? 270 : 90); for (float t = 0; t < 20 && (V.sites.Count < sites + 2 || V.Placed < placed + 2); t += Time.deltaTime) yield return null;
             yield return new WaitForSeconds(1); Check(V.sites.Count == sites + 2 && V.Placed == placed + 2, "Bauten " + sites + " auf " + V.sites.Count + ", Teile " + placed + " auf " + V.Placed);
+            // the guest puts a load down, the host picks it up
+            if (guest) { V.Gather(Item.Log, 2); yield return new WaitForSeconds(0.6f); V.LayDown(new Vector3(0, 0, 9.5f)); }
+            for (float t = 0; t < 20 && V.heaps.Count == 0; t += Time.deltaTime) yield return null; Check(V.heaps.Count == 1, "Last des Gastes liegt am Boden"); if (V.heaps.Count == 1) { yield return Snap("75_last_am_boden", 1); if (!guest) V.Lift(V.heaps[0]); }
+            for (float t = 0; t < 20 && V.heaps.Count > 0; t += Time.deltaTime) yield return null; Check(V.heaps.Count == 0, "der Gastgeber hat sie aufgehoben");
             if (guest) { var v = G.villagers[0]; var from = v.transform.position; float gone = 0; for (float t = 0; t < 15; t += Time.deltaTime) { gone = Mathf.Max(gone, (v.transform.position - from).magnitude); yield return null; } report.AppendLine("Bewohner 0 bewegte sich beim Gast " + gone.ToString("0.0") + " m, Tiere fern vom Ursprung: " + G.world.wild.Count(w => w.transform.position.magnitude > 5) + " von " + G.world.wild.Count); }
             // jobs are all away, so the number stays the same on both sides
             report.AppendLine("Vergleichszahl " + V.Sum + ", Teile " + V.Placed + ", Muscheln " + V.Shells + ", Bauten " + V.sites.Count + ", Spieler " + V.heroes.Count);
@@ -300,7 +305,7 @@ namespace Villages
             {
                 var side = (G.player.transform.position - thing); side.y = 0; var stand = thing + (thing.z < -24 || thing.x < -40 ? Vector3.forward : side.normalized) * away; stand.y = 0.2f; var d = thing + Vector3.up * high - stand - Vector3.up * 1.65f;
                 G.player.Teleport(stand, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg); yield return new WaitForSeconds(1.2f);
-                Check(G.player.Holds == gear, name + ": " + G.player.Holds + ", " + G.player.prompt); yield return Snap("h2_" + name); G.player.Swing(0.62f); yield return Snap("h2_" + name + "_schlag", 0);
+                Check(G.player.Holds == gear && G.player.prompt != null && G.player.prompt.Contains("["), name + ": " + G.player.Holds + ", " + G.player.prompt); yield return Snap("h2_" + name); G.player.Swing(0.62f); yield return Snap("h2_" + name + "_schlag", 0);
             }
             foreach (var item in new[] { Item.Rods, Item.Reed, Item.Clay, Item.Stone })
             {
@@ -309,6 +314,15 @@ namespace Villages
             }
             Empty(); var tree = G.world.trees.Where(t => t.Standing).OrderBy(t => t.transform.position.sqrMagnitude).First(); yield return Before("log", tree.transform.position, 1.2f, Gear.Axe);
             for (int n = 0; V.Room > 0 && n < 20; n++) V.carry[(int)Item.Log]++; yield return new WaitForSeconds(1); Check(G.player.Holds == Gear.None, "volle Last, freie Hände: " + G.player.Holds + ", " + G.player.prompt); yield return Snap("h3_last");
+            // the load on the ground, picked up again, and the keys for it, also on another key
+            void Asks(string name, string key) => Check(G.player.prompt != null && G.player.prompt.Contains("[" + key + "]"), name + " zeigt [" + key + "]: " + G.player.prompt);
+            string use = Options.KeyName(Act.Use); int had = V.Carried; G.player.Teleport(new Vector3(0, 0.1f, 9), 0, 38); yield return new WaitForSeconds(0.5f); G.player.LayDown(); yield return Snap("h3b_wurf", 0.2f); yield return new WaitForSeconds(1.2f);
+            Check(V.Carried == 0 && V.heaps.Count == 1 && V.heaps[0].Count == had, had + " Teile liegen am Boden"); Asks("Haufen", use); yield return Snap("h3b_haufen");
+            foreach (var item in new[] { Item.Clay, Item.Stone, Item.Reed }) V.carry[(int)item] = 1; G.player.LayDown(); yield return new WaitForSeconds(1.2f); Check(V.heaps.Count == 1 && V.heaps[0].Count == had + 3, "zweiter Wurf kommt dazu"); yield return Snap("h3b_gemischt");
+            FindAnyObjectByType<HeapView>().Use(0); yield return new WaitForSeconds(1); Check(V.Room == 0 && V.heaps.Count == 1 && V.heaps[0].Count == had + 3 - V.Carried, "aufgehoben, so viel hineinpasst: " + V.Carried); yield return Snap("h3b_aufgehoben");
+            Empty(); FindAnyObjectByType<HeapView>().Use(0); yield return new WaitForSeconds(0.5f); Check(V.heaps.Count == 0 && FindAnyObjectByType<HeapView>() == null, "der Rest auch, der Haufen ist weg");
+            Options.I.Bind(Act.Use, (int)UnityEngine.InputSystem.Key.E); Options.I.Bind(Act.Drop, (int)UnityEngine.InputSystem.Key.G); V.carry[(int)Item.Log] = 2; G.player.LayDown(); V.carry[(int)Item.Clay] = 1; yield return new WaitForSeconds(1.2f); Asks("eigene Belegung", "E"); yield return Snap("h3c_eigene_tasten"); Options.I.Bind(Act.Use, Options.Mouse0); Options.I.Bind(Act.Drop, (int)UnityEngine.InputSystem.Key.Q);
+            Empty(); G.player.Sit(0); yield return new WaitForSeconds(1); Asks("Sitzen", Options.KeyName(Act.Jump)); yield return Snap("h3d_sitzen"); for (int n = 0; V.Room > 0 && n < 20; n++) V.carry[(int)Item.Log]++;
             var hut = V.sites.Last(); yield return Look("h4_baustelle", hut.plan.pos + new Vector3(0, 0, -6), hut.plan.pos + Vector3.up, 0.4f); yield return new WaitForSeconds(0.8f); yield return Snap("h4_schlegel"); G.player.Swing(0.62f); yield return Snap("h4_schlegel_schlag", 0); Empty(); yield return new WaitForSeconds(1.2f); yield return Snap("h5_freie_haende");
             G.player.Teleport(new Vector3(0, 0.1f, 9), 0, -5); yield return new WaitForSeconds(1); G.player.Wave(); yield return Snap("h5_winken", 0.6f);
 
@@ -388,7 +402,7 @@ namespace Villages
             V.Do(new Op { what = Deed.Wish, who = -1, a = 0, b = (int)Wish.Bring, c = 5, x = 3 }); V.Do(new Op { what = Deed.Wish, who = -1, a = 1, b = (int)Wish.Walk, c = 2, x = 1 });
             V.carry[(int)Item.Log] = 2; V.carry[(int)Item.Reed] = 3;
             yield return Shot("m2_anzeige", new Vector3(3, 0.1f, -5), 330, 0, 0.4f);
-            G.hud.Toast(Lang.T("Load dropped")); G.player.prompt = Lang.T("Fell the tree (hold)"); G.player.enabled = false; yield return Snap("m3_meldungen"); G.player.enabled = true;
+            G.hud.Toast(Lang.T("Load dropped")); G.player.prompt = Options.Hint(Act.Use, Lang.T("Fell the tree (hold)")); G.player.enabled = false; yield return Snap("m3_meldungen"); G.player.enabled = true;
             G.hud.ToggleVillage(); yield return Snap("m4_dorffenster"); G.hud.Close(); G.hud.Show(Page.Pause); yield return Snap("m5_pause"); G.hud.Close();
             foreach (var s in V.sites.ToArray()) Sample.Raise(V, s);
             for (int e = 3; e < Plans.EpochNames.Length; e++) Sample.Build(V, e);

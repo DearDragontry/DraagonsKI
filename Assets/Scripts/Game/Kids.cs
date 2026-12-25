@@ -15,7 +15,7 @@ namespace Villages
         public class Kid : MonoBehaviour, IUse
         {
             internal Villager body; internal Vector3 goal, corner, seen; internal float speed, asked, phase, swing, joy; internal bool home; internal Kids all;
-            public string Prompt => all.playing.Contains(V.me) ? null : T("Play tag with the children");
+            public string Prompt => all.playing.Contains(V.me) ? null : Options.Hint(Act.Use, T("Play tag with the children"));
             public void Use(float dt) { if (Time.time < all.used) return; all.used = Time.time + 1.5f; V.Do(new Op { what = Deed.Tag, who = V.me, a = V.me }); }
             public void Help(float dt) { }
         }

@@ -25,7 +25,7 @@ namespace Villages
             for (int n = first; n < first + 2; n++) if (Villager.Vacant(n) && Villager.SeatAt(n, out var at, out _)) { float d = (at - Game.I.player.transform.position).sqrMagnitude; if (d < least) { least = d; best = n; } }
             return best;
         }
-        public string Prompt => Game.I.player.Sitting || Spot() < 0 ? null : T("Sit down");
+        public string Prompt => Game.I.player.Sitting || Spot() < 0 ? null : Options.Hint(Act.Use, T("Sit down"));
         public void Use(float dt) { int n = Spot(); if (n >= 0) Game.I.player.Sit(n); }
         public void Help(float dt) { }
     }
@@ -54,7 +54,7 @@ namespace Villages
         /// <summary>Takes it away for good, because something is built here.</summary>
         public void Clear() { gone = true; gameObject.SetActive(false); }
         public Gear Needs => Game.I.V.Room > 0 ? Gear.Axe : Gear.None;
-        public string Prompt => !Standing ? null : Game.I.V.Room > 0 ? T("Fell the tree (hold)") : Player.Full;
+        public string Prompt => !Standing ? null : Game.I.V.Room > 0 ? Options.Hint(Act.Use, T("Fell the tree (hold)")) : Player.Full;
 
         public void Use(float dt)
         {
@@ -104,7 +104,7 @@ namespace Villages
         public Item item; public string verb;
         float t;
         public Gear Needs => Game.I.V.Room > 0 ? Names.ToolFor(item) : Gear.None;
-        public string Prompt => Game.I.V.Room > 0 ? T("{0} (hold)", T(verb)) : Player.Full;
+        public string Prompt => Game.I.V.Room > 0 ? Options.Hint(Act.Use, T("{0} (hold)", T(verb))) : Player.Full;
         public void Use(float dt)
         {
             var v = Game.I.V;
@@ -145,9 +145,9 @@ namespace Villages
             get
             {
                 var v = Game.I.V;
-                string state = s.data.working.Count > 0 ? "\n[" + Options.KeyName(Act.Help) + "] " + T(verb) + " · " + Mathf.RoundToInt(Best() * 100) + " %" : "";
-                if (v.carry[(int)s.raw] > 0 && s.Free > 0) return T("Put down: {0}", Names.Of(s.raw)) + state;
-                if (s.data.ready > 0) return (v.Room > 0 ? T("Take: {0} ({1})", Names.Of(s.product), s.data.ready) : Player.Full) + state;
+                string state = s.data.working.Count > 0 ? "\n" + Options.Hint(Act.Help, T("{0} (hold)", T(verb))) + " · " + Mathf.RoundToInt(Best() * 100) + " %" : "";
+                if (v.carry[(int)s.raw] > 0 && s.Free > 0) return Options.Hint(Act.Use, T("Put down: {0}", Names.Of(s.raw))) + state;
+                if (s.data.ready > 0) return (v.Room > 0 ? Options.Hint(Act.Use, T("Take: {0} ({1})", Names.Of(s.product), s.data.ready)) : Player.Full) + state;
                 return (s.data.working.Count > 0 ? T("{0}: in the making", Names.Of(s.product)) : T("{0} becomes {1} here", Names.Of(s.raw), Names.Of(s.product))) + state;
             }
         }
@@ -196,6 +196,71 @@ namespace Villages
             else if (s.raw == Item.Clay) p = ready ? new Vector3(-0.9f + (i % 4) * 0.55f, 0.22f + i / 4 * 0.3f, -1.75f) : Quaternion.Euler(0, i * 47, 0) * new Vector3(0, 0.25f, 0.35f + 0.06f * (i % 6));
             else { p = new Vector3(-1.1f + (i % 8) * 0.3f, ready ? 1.4f : 0.85f, i / 8 * 0.25f); rot = Quaternion.Euler(80, 0, 0); }
             shown.Add(Art.Make(Names.Model(item), transform, p, rot, Vector3.one));
+        }
+    }
+
+    /// <summary>A heap of goods on the ground: long ones stacked, the others in front of them.</summary>
+    public class HeapView : MonoBehaviour, IUse
+    {
+        const int Most = 12; const float Flight = 0.45f;   // pieces that are shown of each sort, seconds in the air
+        Heap h; float wait; readonly int[] seen = new int[Village.Goods];
+        readonly List<GameObject> shown = new List<GameObject>(); readonly List<(Transform piece, Vector3 from, Vector3 to, Quaternion rot, float start)> flying = new List<(Transform, Vector3, Vector3, Quaternion, float)>();
+
+        public static HeapView Create(Transform parent, Heap h)
+        {
+            var v = new GameObject("Heap").AddComponent<HeapView>(); v.h = h; v.transform.SetParent(parent, false);
+            v.transform.SetPositionAndRotation(h.Place, Quaternion.Euler(0, h.id * 47, 0)); Game.I.world.OnGround(v.transform);
+            var c = v.gameObject.AddComponent<BoxCollider>(); c.isTrigger = true; c.size = new Vector3(1.6f, 0.9f, 1.9f); c.center = new Vector3(0, 0.35f, 0.25f);
+            return v;
+        }
+
+        public string Prompt
+        {
+            get
+            {
+                if (Game.I.V.Room <= 0) return Player.Full;
+                var words = new List<string>(); for (int i = 0; i < h.goods.Length; i++) if (h.goods[i] > 0) words.Add(Names.Of((Item)i) + " × " + h.goods[i]);
+                return Options.Hint(Act.Use, T("Pick up: {0}", string.Join(", ", words)));
+            }
+        }
+        public void Use(float dt)
+        {
+            if (Time.time < wait || Game.I.V.Room <= 0) return;
+            wait = Time.time + 0.4f; Game.I.V.Lift(h);
+        }
+        public void Help(float dt) { }
+
+        /// <summary>Shows what lies here now. What is new flies in from a place, if one is given.</summary>
+        public void Show(Vector3? from = null)
+        {
+            foreach (var g in shown) Destroy(g);
+            shown.Clear(); flying.Clear(); int logs = 0, lumps = 0;
+            for (int i = 0; i < seen.Length; i++)
+            {
+                bool lump = (Item)i is Item.Clay or Item.Daub or Item.Stone or Item.Tile;
+                for (int k = 0; k < h.goods[i] && (lump ? lumps : logs) < Most; k++)
+                {
+                    int n = lump ? lumps++ : logs++; var p = lump ? new Vector3((n % 3 - 1) * 0.46f + n / 3 * 0.05f, 0.12f + n / 3 * 0.27f, 0.85f) : new Vector3((n % 4 - 1.5f) * 0.25f + n / 4 % 2 * 0.1f, 0.1f + n / 4 * 0.2f, 0);
+                    var rot = Quaternion.Euler(0, (n * 37 % 17 - 8) * (lump ? 3 : 1), 0); var g = Art.Make(Names.Model((Item)i), transform, p, rot, Vector3.one); shown.Add(g);
+                    if (k < seen[i] || from == null) continue;
+                    var start = transform.InverseTransformPoint(from.Value); g.transform.localPosition = start; flying.Add((g.transform, start, p, rot, Time.time + flying.Count * 0.03f));
+                }
+                seen[i] = h.goods[i];
+            }
+            enabled = flying.Count > 0;
+        }
+
+        void Update()
+        {
+            bool all = true;
+            foreach (var (piece, from, to, rot, start) in flying)
+            {
+                float t = Mathf.Clamp01((Time.time - start) / Flight); all &= t == 1;
+                piece.localPosition = Vector3.Lerp(from, to, t) + Vector3.up * (0.6f * Mathf.Sin(t * Mathf.PI)); piece.localRotation = rot * Quaternion.Euler((1 - t) * 150, 0, 0);
+            }
+            if (!all) return;
+            for (int i = 0; i < seen.Length; i++) if (seen[i] > 0) { Sfx.At(Names.Sound((Item)i), transform.position, 0.7f); break; }
+            enabled = false;
         }
     }
 

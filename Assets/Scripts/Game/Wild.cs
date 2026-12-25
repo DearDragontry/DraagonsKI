@@ -54,7 +54,7 @@ namespace Villages
         public bool Tame => kind.flee == 0;
 
         /// <summary>Who trusts fully holds still for a hand.</summary>
-        public string Prompt => trust < 0.85f || Fleeing ? null : T("Stroke: {0}", T(kind.name)) + (Tame ? "\n[" + Options.KeyName(Act.Throw) + "] " + T("Throw a stick") : "");
+        public string Prompt => trust < 0.85f || Fleeing ? null : Options.Hint(Act.Use, T("Stroke: {0}", T(kind.name))) + (Tame ? "\n" + Options.Hint(Act.Throw, T("Throw a stick")) : "");
         public void Use(float dt) { if (Time.time > petted) { petted = Time.time + 2.5f; V.Do(new Op { what = Deed.Stroke, who = V.me, a = Game.I.world.wild.IndexOf(this) }); } }
         public void Help(float dt) { }
 

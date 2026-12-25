@@ -184,12 +184,34 @@ namespace Villages.Tests
             Assert.AreEqual(JsonUtility.ToJson(host.Save()), JsonUtility.ToJson(guest.Save())); Assert.AreEqual(1, guest.folk[1].Bond(1)); Assert.AreEqual(1, guest.heroes[1].Carried);
         }
 
+        // ---------- goods on the ground ----------
+        [Test] public void LoadOnTheGroundCanBePickedUpAgain()
+        {
+            var v = New(); v.LayDown(Vector3.one); Assert.IsEmpty(v.heaps, "nothing in the hands");
+            v.Gather(Item.Log, 3); v.Gather(Item.Clay, 1); v.LayDown(new Vector3(5, 0, 7)); Assert.AreEqual(0, v.Carried); Assert.AreEqual(4, v.heaps[0].Count);
+            v.Gather(Item.Log, 2); v.LayDown(new Vector3(5 + v.B.heapNear * 0.9f, 0, 7)); Assert.AreEqual(1, v.heaps.Count, "joins the heap close by"); Assert.AreEqual(6, v.heaps[0].Count);
+            v.Gather(Item.Reed, 1); v.LayDown(new Vector3(5 + v.B.heapNear * 1.1f, 0, 7)); Assert.AreEqual(2, v.heaps.Count);
+
+            var first = v.heaps[0]; int room = v.Capacity; Assert.Less(room, 6); v.Lift(first);
+            Assert.AreEqual(room, v.carry[(int)Item.Log], "as much as the hands can hold"); Assert.AreEqual(6 - room, first.Count); Assert.IsFalse(v.Do(new Op { what = Deed.Lift, who = 0, a = first.id }), "full hands");
+            v.DropAll(); Assert.AreEqual(2, v.heaps.Count, "what is lost lies nowhere"); v.Lift(first); Assert.AreEqual(1, v.heaps.Count); Assert.AreEqual(1, v.carry[(int)Item.Clay]);
+            Assert.IsFalse(v.Do(new Op { what = Deed.Lift, who = 0, a = first.id }), "it is gone"); Assert.IsFalse(v.Do(new Op { what = Deed.Drop, who = 0, b = 1, x = float.NaN })); Assert.AreEqual(6 - room, v.Carried);
+        }
+
+        [Test] public void FullGroundLeavesTheLoadInTheHands()
+        {
+            var v = New(); for (int i = 0; i <= v.B.maxHeaps; i++) { v.Gather(Item.Log, 1); v.LayDown(new Vector3(i * 2 - 100, 0, 0)); }
+            Assert.AreEqual(v.B.maxHeaps, v.heaps.Count); Assert.AreEqual(1, v.Carried); Assert.AreEqual(v.B.maxHeaps, new HashSet<int>(v.heaps.ConvertAll(h => h.id)).Count);
+        }
+
         // ---------- saves ----------
         [Test] public void SaveRoundTrip()
         {
-            var v = New(); Finish(v, 0); v.Assign(2, 3); v.Gather(Item.Reed, 2); v.stations[1].Put(); Want(v, 1, Wish.Walk, 2);
+            var v = New(); Finish(v, 0); v.Assign(2, 3); v.Gather(Item.Reed, 2); v.stations[1].Put(); Want(v, 1, Wish.Walk, 2); v.LayDown(new Vector3(3, 0, 4)); v.Gather(Item.Reed, 2);
             string text = JsonUtility.ToJson(v.Save()); var w = New(); w.Load(JsonUtility.FromJson<SaveData>(text)); Assert.AreEqual(text, JsonUtility.ToJson(w.Save()));
             Assert.AreEqual(v.Placed, w.Placed); Assert.AreEqual(1, w.Epoch); Assert.AreEqual(3, w.jobs[2]); Assert.AreEqual(2, w.carry[(int)Item.Reed]); Assert.AreEqual(1, w.stations[1].data.working.Count);
+            Assert.AreEqual(2, w.heaps[0].goods[(int)Item.Reed]); Assert.AreEqual(4, w.heaps[0].z);
+            var old = v.Save(); old.heaps = null; w = New(); w.Load(old); Assert.IsEmpty(w.heaps, "saves from before had none");
             Finish(w, 1); Assert.AreEqual(2, w.Epoch);
         }
 
@@ -454,6 +476,7 @@ namespace Villages.Tests
             var item = home.sites[1].plan.slots[0].item; mia.Gather(item, 3); Pump(() => mia.Carried == 3);
             mia.Place(mia.sites[1], 0, mia.me); mia.Assign(0, 1); mia.Do(new Op { what = Deed.Buy, who = 0, a = 99 }); mia.Do(new Op { what = Deed.Ready, who = -1 });
             Pump(() => home.Placed == 1); home.Do(new Op { what = Deed.Drop, who = 0 }); Pump(() => guests.TrueForAll(g => g.v.Placed == 1));
+            int left = mia.Carried; Assert.Greater(left, 0); mia.LayDown(new Vector3(8, 0, 8)); Pump(() => guests.TrueForAll(g => g.v.heaps.Count == 1)); var tom = guests[guests.Count - 1].v; tom.Lift(tom.heaps[0]); Pump(() => home.heaps.Count == 0 && mia.heaps.Count == 0 && tom.Carried == left);
             foreach (var (_, v) in guests) Assert.AreEqual(JsonUtility.ToJson(home.Save()), JsonUtility.ToJson(v.Save()));
 
             int waved = -1, stroked = -1; guests[1].v.Waved += who => waved = who; home.Stroked += (n, who) => stroked = n;   // everybody sees it, also the other guests
