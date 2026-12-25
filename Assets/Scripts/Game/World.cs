@@ -531,7 +531,6 @@ namespace Villages
                     mesh.SetVertices(c.verts); mesh.SetNormals(c.normals); mesh.SetUVs(0, c.uvs);
                     for (int i = 0; i < kinds.Count; i++) mesh.SetTriangles(c.tris[kinds[i]], i);
                     var tuft = Surface(mesh, kinds.ConvertAll(k => Art.Mat(Plants[k])).ToArray()).gameObject; tuft.layer = Lake.Tufts;
-                    if (layer == 2) tuft.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;   // the shadows of the other two layers are enough
                     tuft.transform.SetParent(grass[layer].transform, false);
                 }
                 tufts.Clear();

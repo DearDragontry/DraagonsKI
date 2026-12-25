@@ -224,7 +224,7 @@ half3 Albedo(Varyings i)
     if (_Displace > 0.1)   // tufts and ferns
     {
         half2 under = SAMPLE_TEXTURE2D_LOD(_Shade, sampler_LinearClamp, (i.positionWS.xz - _ClearedArea.xy) * _ClearedArea.z, 0).rg;
-        color *= lerp(1, half3(0.5, 0.6, 0.55), under.r) * lerp(1, footShade, under.g);
+        color *= lerp(1, half3(0.5, 0.6, 0.55), under.r) * lerp(1, footShade, under.g) * lerp(0.6, 1, saturate(1.6 * i.uv.y));   // little light reaches the foot of a tuft
     }
 #endif
 
