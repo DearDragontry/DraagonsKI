@@ -148,12 +148,12 @@ def birds():
 
 def moss(m, own, path, radius, share):
     """Cushions of moss on the upper side of a trunk."""
-    for i in range(int(26 * share)):
+    for i in range(int(46 * share)):
         t = own.uniform(0.03, 0.97) * (len(path) - 1)
         k = min(int(t), len(path) - 2)
         p, r, a = path[k].lerp(path[k + 1], t - k), radius[k] + (radius[k + 1] - radius[k]) * (t - k), own.uniform(-0.95, 0.95)
         size = own.uniform(0.16, 0.42)
-        m.ball("moss", p + Vector((math.sin(a) * r * 0.9, math.cos(a) * r * 0.9, 0)), (size * 0.75, 0.11, size * 1.25), 1, 0.012, (own.uniform(-8, 8), own.uniform(-20, 20), -math.degrees(a)))
+        m.ball("moss", p + Vector((math.sin(a) * r * 0.9, math.cos(a) * r * 0.9, 0)), (size * 0.85, 0.17, size * 1.35), 1, 0.012, (own.uniform(-8, 8), own.uniform(-20, 20), -math.degrees(a)))
 
 
 def shroom(m, own, at, size, cap):
@@ -178,7 +178,7 @@ def logs():
     for name, long, r, roots in (("mosslog", 5.4, 0.36, True), ("mosslogb", 4.2, 0.27, False), ("mosslogc", 6.6, 0.42, True)):
         own, m = random.Random(name), Model(name)
         n = 6
-        path = [Vector((0.16 * math.sin(i * 1.3 + r * 9), r * 0.62 + 0.05 * math.sin(i * 2.1), (i / n - 0.5) * long)) for i in range(n + 1)]
+        path = [Vector((0.16 * math.sin(i * 1.3 + r * 9), r * 0.38 + 0.05 * math.sin(i * 2.1), (i / n - 0.5) * long)) for i in range(n + 1)]
         radius = [r * (1.08 - 0.42 * i / n) for i in range(n + 1)]
         m.tube("oakDark", path, radius, 9)
         end, d = path[-1], (path[-1] - path[-2]).normalized()

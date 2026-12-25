@@ -237,6 +237,25 @@ def plank():
     return m.done()
 
 
+def wheel():
+    """An eighth of the mill wheel around the x axis: two rims, the sole between them and two paddles. It stands on top, y is outwards."""
+    m = Model("wheel")
+    at = lambda a, r, x: Vector((x, math.cos(a) * r, math.sin(a) * r))
+    step = math.tau / 16
+    for k in (-1, 0):
+        a, b = k * step, (k + 1) * step
+        for x in (-0.45, 0.45):
+            for lo, hi, half, color in ((1.36, 1.64, 0.04, "oak"),):
+                c = [at(t, r, x + d) for d in (-half, half) for t, r in ((a, lo), (b, lo), (b, hi), (a, hi))]
+                for q in ((0, 1, 2, 3), (7, 6, 5, 4), (3, 2, 6, 7), (4, 5, 1, 0)):
+                    m.face(color, [c[i] for i in q])
+        m.face("oakDark", [at(a, 1.4, -0.42), at(a, 1.4, 0.42), at(b, 1.4, 0.42), at(b, 1.4, -0.42)])
+        m.face("oakDark", [at(b, 1.39, -0.42), at(b, 1.39, 0.42), at(a, 1.39, 0.42), at(a, 1.39, -0.42)])
+        mid = (a + b) / 2
+        m.box("cut" if k else "oak", at(mid, 1.58, 0), (0.86, 0.42, 0.05), (math.degrees(mid), 0, 0))
+    m.done()
+
+
 def palisade():
     # six trunks in the bark, pointed with the axe, no two alike, tied with withies; scaled to 2.36 x 2.7 m in the game
     m = Model("palisade")
@@ -804,7 +823,7 @@ def write(ob):
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for f in (post, plank, palisade, thatch, wattle, daub, goods, nature, trees, places, homes, creatures, tools):
+    for f in (post, plank, wheel, palisade, thatch, wattle, daub, goods, nature, trees, places, homes, creatures, tools):
         rnd.seed(f.__name__)   # so a change in one group leaves the others as they are
         f()
     os.makedirs(OUT, exist_ok=True)

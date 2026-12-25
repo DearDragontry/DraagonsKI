@@ -28,7 +28,8 @@ namespace Villages
         GameObject marker; Site markSite; int markSlot = -1, markFrame;
 
         /// <summary>Folder of save and options. "-save [folder]" uses another one, so tests leave the player's village alone.</summary>
-        public static string Folder { get; } = FindFolder();
+        public static string Folder => folder ??= FindFolder();
+        static string folder;
         static string FindFolder()
         {
             var args = Environment.GetCommandLineArgs(); int i = Array.IndexOf(args, "-save") + 1;

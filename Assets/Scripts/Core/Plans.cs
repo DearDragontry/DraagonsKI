@@ -248,12 +248,15 @@ namespace Villages
                     for (int k = 0; k < 4; k++)
                     {
                         if (end < 0 && k == 2) continue;   // Eingang an einer Schmalseite
-                        bool outer = k == 0 || k == 3;   // both climb with the roof towards the ridge
-                        Add(p, item, phase, model + (outer ? "A" : "B"), new Vector3(-2.25f + k * 1.5f, 0, end * len / 2), Quaternion.Euler(0, k > 1 ? 180 : 0, 0), new Vector3(1.5f, outer ? 3.3f : 4.7f, 1));
+                        Gable(p, item, phase, model, k, half, end * len / 2, 3.42f, 4.86f);
                     }
             }
             return p;
         }
+
+        /// <summary>A quarter of a gable wall. The outer pieces and the inner ones climb with the roof towards the ridge.</summary>
+        static void Gable(Plan p, Item item, int phase, string model, int k, float half, float z, float outer, float inner)
+            => Add(p, item, phase, model + (k is 0 or 3 ? "A" : "B"), new Vector3((k - 1.5f) * half / 2, 0, z), Quaternion.Euler(0, k > 1 ? 180 : 0, 0), new Vector3(half / 2, k is 0 or 3 ? outer : inner, 1));
 
         static Plan Oven()
         {
@@ -418,20 +421,20 @@ namespace Villages
         static Plan Mill()
         {
             var p = new Plan { id = "mill", name = "Watermill", epoch = 6, half = new Vector2(2.9f, 3.5f), phases = new[] { "Posts and beams", "Thatched roof", "Wattle walls", "Clay daub", "Water wheel" } };
-            const float h = 2.3f, wall = 2.2f, ridge = 4.4f;
-            Frame(p, 2, 3, h, wall, ridge); OpenRoof(p, 1, 2, 3, h, wall, ridge, 0.5f);
+            const float h = 2.3f, wall = 1.98f, ridge = 4.9f;   // as steep as the gable pieces of the longhouse
+            Frame(p, 2, 3, h, wall, ridge); OpenRoof(p, 1, 2, 3, h, wall, ridge, 0.78f);
             for (int phase = 2; phase <= 3; phase++)
             {
                 var item = phase == 2 ? Item.Rods : Item.Daub; string model = phase == 2 ? "wattle" : "daub";
                 foreach (int side in new[] { -1, 1 }) for (int c = 0; c < 4; c++) Add(p, item, phase, model, new Vector3(side * h, 0, -2.25f + c * 1.5f), Quaternion.Euler(0, 90 * side, 0), new Vector3(1.5f, wall, 1));
-                foreach (int end in new[] { -1, 1 }) for (int k = 0; k < 3; k++) if (end > 0 || k != 1) Add(p, item, phase, model, new Vector3((k - 1) * 1.53f, 0, end * 3), Quaternion.identity, new Vector3(1.53f, k == 1 ? 3.5f : 2.5f, 1));
+                foreach (int end in new[] { -1, 1 }) for (int k = 0; k < 4; k++) if (end > 0 || k != 2) Gable(p, item, phase, model, k, h, end * 3, 3.5f, 5.02f);
             }
             Beam(p, Item.Post, 4, "post", MillAxle + Vector3.left * 1.6f, MillAxle + Vector3.right * 0.6f, 0.26f);
             for (int i = 0; i < 8; i++)
             {
                 var q = Quaternion.Euler(i * 45, 0, 0);
                 foreach (float x in new[] { -0.42f, 0.42f }) Beam(p, Item.Post, 4, "post", MillAxle + Vector3.right * x, MillAxle + Vector3.right * x + q * Vector3.up * 1.62f, 0.1f);
-                Add(p, Item.Post, 4, "plank", MillAxle + new Vector3(-0.55f, 0, 0) + q * Vector3.up * 1.55f, Quaternion.LookRotation(q * Vector3.forward, Vector3.right), new Vector3(1.9f, 1.1f, 1));
+                Add(p, Item.Post, 4, "wheel", MillAxle, q, Vector3.one);   // an eighth of the rim with its paddle
             }
             return p;
         }

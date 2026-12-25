@@ -90,7 +90,7 @@ namespace Villages
                     bool large = river > brook; float bank = Mathf.Max(river, brook), lean = large ? Land.RiverX(z + 0.5f) - Land.RiverX(z - 0.5f) : Land.BrookX(z + 0.5f) - Land.BrookX(z - 0.5f);
                     float speed = bank <= 0 ? 0 : large ? 0.95f * Mathf.SmoothStep(0.1f, 1, bank / 3) : z > Land.Pond.z - Land.Pond.y ? 0.05f : 0.6f * Mathf.SmoothStep(0.3f, 1, bank);
                     var way = new Vector2(-lean, -1) * (speed / Mathf.Sqrt(1 + lean * lean));
-                    map[k * StreamWidth + i] = new Color(way.x, way.y, bank, 0);
+                    map[k * StreamWidth + i] = new Color(way.x, way.y, Mathf.Max(bank, Land.Shore(x) - z), 0);   // the lake too, so that its own map takes over without a seam
                 }
             foreach (var t in stones)
             {
