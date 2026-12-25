@@ -385,7 +385,7 @@ namespace Villages
             }
             else
             {
-                Slider(c, T("Mouse sensitivity"), 0.2f, 3, o.sensitivity, v => o.sensitivity = v, v => v.ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo(Lang.German ? "de-DE" : "en-US")));
+                Slider(c, T("Mouse sensitivity"), 0.2f, 3, o.sensitivity, v => o.sensitivity = v, v => Number(v, "0.0"));
                 Switch(c, T("Invert mouse up and down"), o.invertY, v => o.invertY = v);
                 Switch(c, T("Head bob while walking"), o.headBob, v => o.headBob = v);
                 var hint = Small(c, T("Click a key to change it. If the new one is taken, the two swap.")); hint.style.marginTop = 10; hint.style.marginBottom = 4;
@@ -584,7 +584,7 @@ namespace Villages
         {
             string walk = string.Join("", System.Array.ConvertAll(new[] { Act.Forward, Act.Left, Act.Back, Act.Right }, a => "[" + Options.KeyName(a) + "]"));
             var lines = new List<string> { walk + " " + T("Walk") };
-            foreach (var (act, what) in new[] { (Act.Jump, T("Jump")), (Act.Build, T("Choose a building")), (Act.Village, T("Manage the village")), (Act.Map, T("Map")), (Act.Wave, T("Wave")), (Act.Throw, T("Throw a stick")) }) lines.Add(Options.Hint(act, what));
+            foreach (var (act, what) in new[] { (Act.Jump, game.player.Sitting ? T("Stand up") : T("Jump")), (Act.Build, T("Choose a building")), (Act.Village, T("Manage the village")), (Act.Map, T("Map")), (Act.Wave, T("Wave")), (Act.Throw, T("Throw a stick")) }) lines.Add(Options.Hint(act, what));
             lines.Add("[Esc] " + T("Menu"));
             string now = string.Join("\n", lines); if (now == keysShown) return;
             keysShown = now; keys.Clear(); foreach (string line in lines) Hint(keys, line, 19);
@@ -594,7 +594,7 @@ namespace Villages
         static VisualElement Hint(VisualElement parent, string line, float size)
         {
             var row = Row(parent, 2); row.style.marginBottom = 2; row.style.flexWrap = Wrap.Wrap; int at = 0;
-            void Words(string text) { if (text.Trim() == "") return; var l = Text(row, size); l.text = text.Trim(); l.style.marginRight = 8; l.style.flexShrink = 1; }
+            void Words(string text) { text = text.Trim(); if (text.Length > 1 && text.EndsWith("·")) { Words(text.TrimEnd('·')); text = "·"; } if (text == "") return; var l = Text(row, size); l.text = text; l.style.marginRight = 8; l.style.flexShrink = 1; }
             foreach (Match m in Regex.Matches(line, @"\[(.[^\]]*)\]")) { Words(line.Substring(at, m.Index - at)); Cap(row, m.Groups[1].Value, size); at = m.Index + m.Length; }   // the bracket itself can be a key too
             Words(line.Substring(at));
             return row;

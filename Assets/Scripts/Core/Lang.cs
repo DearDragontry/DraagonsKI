@@ -27,6 +27,8 @@ namespace Villages
             }
         }
 
+        /// <summary>A number with the comma or point of the chosen language.</summary>
+        public static string Number(float n, string form) => n.ToString(form, System.Globalization.CultureInfo.GetCultureInfo(German ? "de-DE" : "en-US"));
         /// <summary>A line in the chosen language.</summary>
         public static string T(string english) => German && Table.TryGetValue(english, out string german) ? german : english;
         /// <summary>A line with numbers and names filled in.</summary>

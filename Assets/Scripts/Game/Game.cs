@@ -83,7 +83,7 @@ namespace Villages
             V.Dropped += (h, who) =>
             {
                 if (!heaps.TryGetValue(h, out var view)) heaps[h] = view = HeapView.Create(world.transform, h);
-                var one = players.Find(p => p.hero == who); if (one != null) Sfx.At("throw", one.at, 0.5f); view.Show(one?.at + Vector3.up * 1.1f);
+                var one = players.Find(p => p.hero == who); if (one != null) Sfx.At("throw", one.at, 0.5f); view.Show(one?.at + Vector3.up * 0.7f);   // from below the eyes
                 if (who == V.me) hud.Toast(T("Load dropped"));
             };
             V.Lifted += (h, who) => { var view = heaps[h]; Sfx.At("soft", view.transform.position); if (h.Count > 0) view.Show(); else { heaps.Remove(h); Destroy(view.gameObject); } };

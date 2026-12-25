@@ -458,7 +458,7 @@ namespace Villages
         IEnumerator Clicks()
         {
             var g = Game.I; var v = g.V; var root = g.hud.GetComponent<UIDocument>().rootVisualElement;
-            Vector2 Of(string text, int nth = 0) => root.Query<Plank>().Where(p => p.label.text == text && p.worldBound.width > 0).ToList()[nth].worldBound.center;
+            Vector2 Of(string text, int nth = 0) => root.Query<Plank>().Where(p => p.label.text == Lang.T(text) && p.worldBound.width > 0).ToList()[nth].worldBound.center;
             void Mouse(EventType type, Vector2 at)
             {
                 var e = new Event { type = type, mousePosition = at, button = 0, clickCount = 1 };
