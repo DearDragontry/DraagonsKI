@@ -546,7 +546,7 @@ namespace Villages
 
         // ---------- laufende Anzeige ----------
         /// <summary>Shows or hides everything over the running game, used by the picture run.</summary>
-        public void ShowPlay(bool on) => play.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+        public void ShowPlay(bool on, bool talk = false) { play.style.display = on || talk ? DisplayStyle.Flex : DisplayStyle.None; foreach (var c in play.Children()) c.visible = on || c == bubbles; }
 
         public void Toast(string text) { toast.text = text; toastTime = 4; }
         public void Banner(string title, string text, float seconds = 6) { bannerTitle.text = title; bannerText.text = text; bannerText.style.display = text == "" ? DisplayStyle.None : DisplayStyle.Flex; bannerTime = seconds; }

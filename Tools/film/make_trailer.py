@@ -17,7 +17,8 @@ end = len(pictures)
 shot = strips.new_image("film", os.path.join(film, pictures[0]), 1, 1, fit_method="FIT")
 for name in pictures[1:]:
     shot.elements.append(name)
-strips.new_sound("sound", os.path.join(film, "ton.wav"), 2, 1)
+strips.new_sound("sound", os.path.join(film, "ton.wav"), 2, 1).volume = 2
+strips.new_sound("music", os.path.join(film, "musik.wav"), 5, 1).volume = 1.4
 title = strips.new_image("title", os.path.abspath(logo), 3, end - int(TITLE * RATE), fit_method="ORIGINAL")
 title.frame_final_end = end + 1
 title.blend_type = "ALPHA_OVER"

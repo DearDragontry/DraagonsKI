@@ -24,6 +24,9 @@ namespace Villages
         /// <summary>The weather at once, for pictures: raining or just over.</summary>
         public void Set(bool raining) { left = raining ? 999 : 0; Now = raining ? 1 : 0; Wet = 1; over = !raining; praised = true; Show(); }
 
+        /// <summary>Fine and dry again at once.</summary>
+        public void Clear() { left = Now = Wet = 0; over = false; Show(); }
+
         void Update()
         {
             float dt = Time.deltaTime; if (dt <= 0 || Game.I.hud.Title) return;

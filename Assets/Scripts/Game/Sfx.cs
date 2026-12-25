@@ -64,7 +64,7 @@ namespace Villages
         bool dark;
         void Update()
         {
-            var ear = Game.I.player.cam.transform.position; float night = Game.I.world.Night, dt = Time.unscaledDeltaTime;
+            var ear = Game.I.player.cam.transform.position; float night = Game.I.world.Night, dt = Time.captureDeltaTime > 0 ? Time.captureDeltaTime : Time.unscaledDeltaTime;   // a film runs at its own pace
             fire.volume = O.ambience; water.volume = O.ambience * 0.8f; fall.volume = O.ambience;
             wind.volume = O.ambience * (0.1f + 0.08f * night); crickets.volume = O.ambience * 0.3f * night * (1 - Rain.Now); rain.volume = O.ambience * 0.75f * Rain.Now;
             water.transform.position = Shore(ear);
@@ -91,6 +91,9 @@ namespace Villages
             return best;
         }
 
+        /// <summary>Starts a new piece now.</summary>
+        public static void Tune() { self.next = self.piece.Count; self.pause = 0; }
+
         /// <summary>Plays one piece, then leaves a long pause so the music never gets in the way.</summary>
         void Music(float dt, bool night)
         {
@@ -98,7 +101,7 @@ namespace Villages
             {
                 if ((pause -= dt) > 0) return;
                 piece = Tones.Compose(new System.Random(Random.Range(0, int.MaxValue)), Game.I.V.Epoch, night);
-                next = 0; clock = 0; pause = Random.Range(50f, 100f);
+                next = 0; clock = 0; pause = Time.captureDeltaTime > 0 ? 1 : Random.Range(50f, 100f);
             }
             clock += Mathf.Min(dt, 0.1f);
             for (; next < piece.Count && piece[next].time <= clock; next++)
