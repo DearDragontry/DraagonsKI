@@ -400,7 +400,7 @@ namespace Villages
             Check(G.player.prompt != null && G.player.prompt.Contains("[") && G.player.Holds == Gear.Sickle, "reifer Weizen: " + G.player.Holds + ", " + G.player.prompt); yield return Snap("j2_ernten");
             var crop = FindObjectsByType<Crop>().OrderBy(c => (c.transform.position - field.plan.pos).sqrMagnitude).First(); for (float t = 0; t < 20 && V.carry[grain] < 2; t += Time.deltaTime) { crop.Use(Time.deltaTime); yield return null; }
             Check(V.carry[grain] == 2 && V.Ripe(field) == V.B.fieldGrain - 2, "2 Getreide geerntet, " + V.Ripe(field) + " stehen noch"); yield return new WaitForSeconds(0.6f); yield return Snap("j2_getreide");
-            yield return Look("j3_ofen", oven.plan.pos + Vector3.back * 2.6f, oven.plan.pos + Vector3.up * 0.7f, 0.42f); var bakery = FindAnyObjectByType<Bakery>(); Check(G.player.prompt != null && G.player.prompt.Contains("["), "Ofen: " + G.player.prompt);
+            yield return Eye("j3_ofen", oven.plan.pos + Vector3.back * 2.6f, oven.plan.pos + Vector3.up * 0.7f); var bakery = FindAnyObjectByType<Bakery>(); Check(G.player.prompt != null && G.player.prompt.Contains("["), "Ofen: " + G.player.prompt);
             for (float t = 0; t < 3 && V.carry[grain] > 0; t += Time.deltaTime) { bakery.Use(Time.deltaTime); yield return null; } Check(oven.grain == 2, "Getreide im Ofen: " + oven.grain); yield return Snap("j3_ofen_backt");
 
             foreach (var p in V.folk) p.full = 0; for (int job = 0; job < V.jobs.Length; job++) V.Assign(job, -V.jobs[job]); V.Assign(System.Array.IndexOf(Village.JobRaw, Item.Grain), 1); var farmer = G.villagers.Find(x => x.person.job >= 0); bool cut = false;
@@ -437,9 +437,9 @@ namespace Villages
             for (int i = 0; i < V.carry.Length; i++) V.carry[i] = 0;
             foreach (string kind in new[] { "hut", "house4", "timber" })
             {
-                var home = V.sites.Find(s => s.plan.id == kind && s.Complete); int people = V.Population, shells = V.Shells; var turn = Quaternion.Euler(0, home.plan.yaw, 0); float side = kind == "timber" ? -1 : 1, len = home.plan.half.y;
+                var home = V.sites.FindLast(s => s.plan.id == kind && s.Complete); int people = V.Population, shells = V.Shells; var turn = Quaternion.Euler(0, home.plan.yaw, 0); float side = kind == "timber" ? -1 : 1, len = home.plan.half.y;
                 Vector3 Side(float s, float far, float z) => home.plan.pos + turn * new Vector3(s * (home.plan.half.x + far), 0, z);
-                yield return Look("k0_" + kind + "_vorher", Side(side, 0.9f, 0), home.plan.pos + Vector3.up, 0.42f); Check(G.player.prompt != null && G.player.prompt.Contains(V.B.loftShells[0].ToString()), kind + ", Dachkammer angeboten: " + G.player.prompt);
+                G.SetTime(0.42f); yield return Eye("k0_" + kind + "_vorher", Side(side, 1.2f, 0), Side(side, -0.6f, 0) + Vector3.up); Check(G.player.prompt != null && G.player.prompt.Contains(V.B.loftShells[0].ToString()), kind + ", Dachkammer angeboten: " + G.player.prompt);
                 var loft = home; for (float t = 0; t < 3 && loft == home; t += Time.deltaTime) { FindObjectsByType<Loft>().First(l => l.GetComponent<SiteView>().site == home).Use(Time.deltaTime); if (V.sites.Last().plan.on == kind) loft = V.sites.Last(); yield return null; }
                 Check(loft != home && V.Shells == shells - V.B.loftShells[0], kind + ", bezahlt: " + (shells - V.Shells)); if (loft == home) continue;
                 float z = kind == "house4" ? len - 2.1f : side < 0 ? 1.6f : 0;
@@ -668,6 +668,13 @@ namespace Villages
         }
 
         /// <summary>A picture from the ground here, with the eye on a target.</summary>
+        /// <summary>The player stands and looks there themselves, so that the hint for what is before them shows.</summary>
+        IEnumerator Eye(string name, Vector3 from, Vector3 to)
+        {
+            from.y = 0.1f; var d = to - from - Vector3.up * 1.65f; G.player.enabled = true;
+            G.player.Teleport(from, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg); yield return new WaitForSeconds(0.5f); yield return Snap(name);
+        }
+
         IEnumerator Look(string name, Vector3 from, Vector3 to, float time)
         {
             from.y = 0.1f; var d = to - from - Vector3.up * 1.65f;

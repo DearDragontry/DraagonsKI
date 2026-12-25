@@ -421,7 +421,7 @@ namespace Villages
         {
             item = what; count = n;
             if (held != null) Destroy(held);
-            if (n > 0) held = Art.Make(Names.Model(item), transform, new Vector3(0.27f, 1.5f, 0));
+            if (n > 0) held = Art.Make(Names.Model(item), transform, item == Item.Grain ? new Vector3(0.33f, 1.32f, 0.1f) : new Vector3(0.27f, 1.5f, 0));   // the wide ears not before the face
         }
 
         /// <summary>Walks to a place, at most for some seconds. With a load for a building site they turn round as soon as that does not need it any more.</summary>

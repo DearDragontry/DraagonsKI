@@ -748,12 +748,12 @@ def lofts():
     """The dormer of a loft room for a roof that rises 1 m per metre. The origin is the foot of its front on the roof, outside is +z; the game squeezes z for steeper roofs."""
     wide, wall, ridge, over = 0.7, 0.8, 1.35, 0.22   # half the width, height of the cheeks and of the ridge, overhang
     low = wall - (ridge - wall) * over / wide   # height of the lower edges of the roof
-    for end, coat in (("", "daub"), ("White", "white")):
+    for end, coat, sunk in (("", "daub", -0.1), ("White", "white", -0.35)):   # not through the thatch into the room below
         m = Model("loftFront" + end)
         both = lambda points: [[Vector((x, y, z)) for x, y in points] for z in (0, -0.1)]
         for s in (-1, 1):   # around a window 0.56 m wide
-            m.solid(coat, both([(s * 0.28, -0.35), (s * wide, -0.35), (s * wide, wall), (s * 0.28, ridge - (ridge - wall) * 0.28 / wide), (s * 0.28, 0.75)]))
-        m.solid(coat, both([(-0.28, -0.35), (0.28, -0.35), (0.28, 0.2), (-0.28, 0.2)])).solid(coat, both([(-0.28, 0.75), (0.28, 0.75), (0.28, 1.13), (0, ridge), (-0.28, 1.13)]))
+            m.solid(coat, both([(s * 0.28, sunk), (s * wide, sunk), (s * wide, wall), (s * 0.28, ridge - (ridge - wall) * 0.28 / wide), (s * 0.28, 0.75)]))
+        m.solid(coat, both([(-0.28, sunk), (0.28, sunk), (0.28, 0.2), (-0.28, 0.2)])).solid(coat, both([(-0.28, 0.75), (0.28, 0.75), (0.28, 1.13), (0, ridge), (-0.28, 1.13)]))
         m.box("glass", (0, 0.475, -0.05), (0.56, 0.55, 0.02)).box("oak", (0, 0.475, 0), (0.05, 0.55, 0.05)).box("oak", (0, 0.5, 0), (0.56, 0.05, 0.05))
         m.box("oak", (0, 0.17, 0.02), (0.74, 0.08, 0.14)).box("oak", (0, 0.79, 0.02), (0.7, 0.08, 0.1))
         for s in (-1, 1):
@@ -763,11 +763,11 @@ def lofts():
             else:
                 m.box("oakDark", (s * 0.49, 0.48, 0.03), (0.27, 0.56, 0.035), (0, s * -9, 0))   # shutters
         m.done()
-        Model("loftCheek" + end).solid(coat, [[Vector((x, y, z)) for y, z in ((-0.35, 0), (wall, 0), (wall, -wall - 0.15), (wall - 0.35, -wall - 0.15))] for x in (0.05, -0.05)]).done()
+        Model("loftCheek" + end).solid(coat, [[Vector((x, y, z)) for y, z in ((sunk, 0), (wall, 0), (wall, -wall - 0.05), (wall + sunk, -wall - 0.05))] for x in (0.05, -0.05)]).done()
     for name, s in (("L", -1), ("R", 1)):
         out = Vector((s * (ridge - low), wide + over, 0)).normalized()
-        at = lambda u, t, up: Vector((s * (wide + over) * (1 - t), low + (ridge - low) * t, over - u * (over + low + (ridge - low) * t + 0.12))) + out * up
-        Model("loftReed" + name).bundles(at, lambda row: 5 + row % 2, 3, random.Random("loft" + name), 0.13).done()
+        at = lambda u, t, up, deep=0.12: Vector((s * (wide + over) * (1 - t), low + (ridge - low) * t, over - u * (over + low + (ridge - low) * t + deep))) + out * up
+        Model("loftReed" + name).bundles(lambda u, t, up: at(u, t, up, 0), lambda row: 5 + row % 2, 3, random.Random("loft" + name), 0.13).done()
         m, own = Model("loftTile" + name), random.Random("loft tile" + name)
         for row in range(4):
             n = 6 + row

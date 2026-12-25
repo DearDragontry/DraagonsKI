@@ -184,7 +184,7 @@ namespace Villages
                     int side = stage == 1 ? 1 : -1;   // at the far end first, then above the door on the other side
                     all.Add(home.id == "hut" ? Loft(home, stage, new Vector3(side * 1.65f, 1.35f, 0), 90 * side, 1.42f, 0.75f, false)
                         : home.id == "timber" ? Loft(home, stage, new Vector3(-4, 3.15f, side * 1.6f), -90, 1.45f, 1, false)
-                        : Loft(home, stage, new Vector3(side * 2.75f, 2.4f, side * (far - 1.5f)), 90 * side, 0.973f, 1, true));
+                        : Loft(home, stage, new Vector3(side * 2.75f, 2.5f, side * (far - 1.5f)), 90 * side, 0.973f, 1, true));
                 }
             }
             return all;
@@ -203,8 +203,8 @@ namespace Villages
                 for (int i = -2; i <= 2; i++) Add(p, Item.Post, 0, "plank", new Vector3(i * 0.6f, high + 0.1f, z - 1.5f), Quaternion.LookRotation(Vector3.up, Vector3.forward), new Vector3(2.2f, 3, 1));
                 Add(p, Item.Post, 0, "loftLadder", new Vector3(-0.9f, 0, z + inward * 2.3f), Quaternion.Euler(-inward * 17, 0, 0), Vector3.one);
             }
-            foreach (int e in new[] { -1, 1 }) Beam(p, Item.Post, 0, "post", At(e * 0.6f, -0.3f, -0.12f), At(e * 0.6f, 0.75f, -0.12f), 0.1f);
-            Beam(p, Item.Post, 0, "post", At(0, 1.25f, -0.05f), At(0, 1.25f, -1.35f), 0.1f);
+            foreach (int e in new[] { -1, 1 }) Beam(p, Item.Post, 0, "post", At(e * 0.6f, 0, -0.12f), At(e * 0.6f, 0.75f, -0.12f), 0.1f);
+            Beam(p, Item.Post, 0, "post", At(0, 1.25f, -0.05f), At(0, 1.25f, -1.1f), 0.1f);
             var deep = new Vector3(size, size, size / slope);
             Add(p, Item.Daub, 1, "loftFront" + white, foot, turn, deep);
             foreach (int e in new[] { -1, 1 }) Add(p, Item.Daub, 1, "loftCheek" + white, At(e * 0.65f, 0, 0), turn, deep);
