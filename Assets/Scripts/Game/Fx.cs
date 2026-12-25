@@ -148,7 +148,7 @@ namespace Villages
                 {
                     float down = SiteView.Downstream(m); var paddle = Plans.MillAxle + new Vector3(Random.Range(-0.4f, 0.4f), Random.Range(-1.1f, -0.3f), down * Random.Range(1.1f, 1.5f));
                     Burst(Kind.Drop, m.TransformPoint(paddle), 1, Art.Col("day"), Art.Col("white"), 0.06f, new Vector3(0, 0.3f, 0), 0.35f, 0.04f, 0.1f, 0.45f, 0.9f, false);
-                    if (Random.value < 0.08f) Burst(Kind.Spray, m.TransformPoint(new Vector3(paddle.x, Lake.Level + 0.1f, down * 1.1f)), 1, Color.white, Art.Col("day"), 0.2f, new Vector3(0, 0.25f, 0), 0.15f, 0.35f, 0.7f, 1.5f, 0.35f, false);
+                    if (Random.value < 0.3f) Burst(Kind.Spray, m.TransformPoint(new Vector3(paddle.x, Lake.Level + 0.1f, down * 1.1f)), 1, Color.white, Art.Col("day"), 0.2f, new Vector3(0, 0.25f, 0), 0.25f, 0.12f, 0.32f, 1.1f, 0.35f, false);
                 }
             for (ripple += dt * 14 * share; ripple > 1; ripple--)   // where the current runs against a stone, one of those nearby
             {
