@@ -100,13 +100,13 @@ namespace Villages
         static Vector3 Toward(Vector3 from, Vector3 to) { var d = to - from; d.y = 0; return d.normalized; }
 
         /// <summary>A place so many metres away from which nothing stands in the way.</summary>
-        static Vector3 Aside(Vector3 at, float far, float clear = 1.3f)
+        internal static Vector3 Aside(Vector3 at, float far, float clear = 1.3f)
         {
             var p = at;
             for (int i = 0; i < 36; i++)
             {
                 p = at + Quaternion.Euler(0, 40 + i * 10, 0) * Vector3.forward * far; if (Land.FromWater(p.x, p.z) < 0.5f || !V.paths.Open(p)) continue;
-                var way = (at - p) / far; if (!G.world.trees.Exists(t => { var d = t.transform.position - p; d.y = 0; float k = Mathf.Clamp(Vector3.Dot(d, way), 0, far); return (d - way * k).magnitude < clear; })) break;
+                var way = (at - p) / far; if (!G.world.trees.Exists(t => { var d = t.transform.position - p; d.y = 0; float k = Mathf.Clamp(Vector3.Dot(d, way), 0, far); return (d - way * k).magnitude < clear; }) && Enumerable.Range(1, 5).All(n => V.paths.Open(Vector3.Lerp(p, at, n / 6f)))) break;
             }
             p.y = G.world.Floor(p); return p;
         }

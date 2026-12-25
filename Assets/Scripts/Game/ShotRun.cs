@@ -210,9 +210,9 @@ namespace Villages
             V.Do(new Op { what = Deed.Stroke, who = V.me, a = G.world.wild.IndexOf(deer) }); var beside = deer.transform.position + new Vector3(1.6f, 0, 0); Bare(false);
             for (float t = 0; t < 1; t += Time.deltaTime) { var d = beside - deer.transform.position; d.y = 0; if (d.magnitude > 1.9f) beside = deer.transform.position + d.normalized * 1.6f; beside.y = G.world.Floor(beside); G.player.enabled = true; G.player.Teleport(beside, Mathf.Atan2(-d.x, -d.z) * Mathf.Rad2Deg, 30); yield return null; }
             yield return Snap("63_streicheln", 0); Bare(false);
-            var dog = G.world.wild.Find(a => a.Tame); var call = dog.transform.position + new Vector3(0, 0, 14); G.player.Teleport(call, 180, 14); V.Do(new Op { what = Deed.Wave, who = V.me });
+            var dog = G.world.wild.Find(a => a.Tame); var call = Film.Aside(dog.transform.position, 14); G.player.Teleport(call, 180, 14); V.Do(new Op { what = Deed.Wave, who = V.me });
             for (float t = 0; t < 7; t += Time.deltaTime) { var d = dog.transform.position - G.player.transform.position; G.player.Teleport(G.player.transform.position, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, 26); yield return null; }
-            Check((dog.transform.position - G.player.transform.position).magnitude < 4, "der Hund kommt auf Winken"); yield return Snap("64_hund", 0);
+            Check((dog.transform.position - G.player.transform.position).magnitude < 4, "der Hund kommt auf Winken"); var fur = dog.GetComponentInChildren<MeshRenderer>(); Check(fur != null && fur.isVisible && fur.bounds.size.magnitude > 0.1f, "der Hund ist im Bild"); yield return Snap("64_hund", 0);
             var log = G.world.transform.Find("mosslogc").position;
             yield return Shot("62_moosstamm", log + new Vector3(3, 0.1f, 4), 217, 14, 0.4f);
             int wet = G.world.wild.Count(w => w.Kind.id != "duck" && Land.FromWater(w.transform.position.x, w.transform.position.z) < 0); Check(wet == 0, wet + " Landtiere stehen im Wasser");
