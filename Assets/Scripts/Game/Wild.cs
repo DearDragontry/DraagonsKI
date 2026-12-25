@@ -191,18 +191,21 @@ namespace Villages
             if (far < 40 && (kind.id is "crow" or "duck") && Random.value < dt * 0.012f) Sfx.At(kind.id == "crow" ? "caw" : "quack", transform.position, 0.35f);
             if (pose == Pose.Watch) pose = Pose.Stand;
             wait -= dt;
+            // whoever is on the way to a place behind a stranger stops, instead of walking into them and taking fright
+            if (pose == Pose.Move && !Tame && !curious && seen != null && far < kind.flee * 0.8f && Vector3.Dot(Flat(target - transform.position), Flat(seen.at - transform.position)) > 0) { pose = Pose.Stand; wait = 2; return; }
             if (pose == Pose.Move) { if (Flat(target - transform.position).magnitude < 0.35f || wait < -25) { pose = Pose.Stand; wait = Random.Range(3, 14f); } return; }
             if (wait > 0) { if (Random.value < dt * 0.35f) pose = pose == Pose.Graze ? Pose.Stand : Pose.Graze; return; }
             Wander();
         }
 
+        bool curious;
         /// <summary>Picks where to go next: with the first of the pack, towards the open meadow in the evening, or curiously to somebody who has long stood still.</summary>
         void Wander()
         {
             pose = Pose.Move; wait = 0;
             if (Tame && far < 25 && Random.value < 0.35f) { friend = seen; fond = Random.Range(15, 40f); }
             var middle = Vector3.Lerp(home, Land.Middle, build.way is Way.Hoof or Way.Hop ? 0.3f * Game.I.world.Night : 0);
-            bool curious = still > 6 && far < kind.alert * 1.3f && (kind.id is "duck" or "fox" || trust > 0.6f);
+            curious = still > 6 && far < kind.alert * 1.3f && (kind.id is "duck" or "fox" || trust > 0.6f);
             if (curious) target = Somewhere(transform.position + Flat(seen.at - transform.position) * Mathf.Clamp01(1 - 2.6f / far), 1.5f);
             else if (pack[0] != this) target = Somewhere(pack[0].target, kind.space * 3);
             else target = Somewhere(middle, kind.range);
@@ -224,7 +227,8 @@ namespace Villages
             if (build.way == Way.Wing)
             {
                 pose = Pose.Fly; fly = -delay; from = transform.position; high = Random.Range(5, 9f);
-                target = Somewhere(pack[0] == this ? transform.position + off * Random.Range(18, 34) : pack[0].target, pack[0] == this ? 6 : kind.space * 3);
+                bool lead = pack[0] == this || Vector3.Dot(pack[0].target - transform.position, off) < 8;   // nobody follows the first one back to where the danger is
+                target = Somewhere(lead ? transform.position + off * Random.Range(18, 34) : pack[0].target, lead ? 6 : kind.space * 3);
                 if (Flat(target - Land.Middle).magnitude > 90) target = Somewhere(home, kind.range);
                 Sfx.At("flap", transform.position, 0.5f); return;
             }
