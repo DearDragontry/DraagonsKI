@@ -1,7 +1,7 @@
 """Rocks from signed distance fields: boxes and balls melted into one body, cut into ledges and cracks by noise, then meshed.
 
 Run: blender -b -P Tools/blender/make_rocks.py
-Writes rock, cliff, cliffb, cliffc, hill and fall (the sheet of the waterfall on cliff) to Assets/Resources/Models. Axes as in make_models.py.
+Writes rock, rockb, rockc, cliff, cliffb, cliffc, hill, hillb and fall (the sheet of the waterfall on cliff) to Assets/Resources/Models. Axes as in make_models.py.
 """
 import math
 import os
@@ -153,6 +153,12 @@ def cliffs():
     def small(p):
         return rocky(p, melt([block(p, (0, .28, 0), (.62, .42, .5), 20, 8, .12), block(p, (.55, .12, .3), (.32, .26, .28), -25, 5, .1), block(p, (-.35, .1, .35), (.28, .2, .22), 40, 0, .08)], .08), .24, .05, .05, .55, 3)
     rock("rock", small, (-1.2, -.35, -1.1), (1.3, 1.0, 1.1), .06, 300, lambda c, n: tone(c, n, 2))
+    def slab(p):   # low and wide, one layer slid off the other
+        return rocky(p, melt([block(p, (-.08, .06, 0), (.85, .26, .6), -12, 4, .08), block(p, (.16, .4, -.06), (.58, .17, .44), 14, 10, .06), block(p, (-.62, .08, .5), (.26, .2, .22), 35, 0, .07)], .05), .17, .06, .05, .5, 11)
+    rock("rockb", slab, (-1.3, -.35, -1.1), (1.3, 1.0, 1.1), .055, 460, lambda c, n: tone(c, n, 2))
+    def split(p):   # upright, cracked in two, with a chip at its foot
+        return rocky(p, melt([block(p, (-.24, .4, -.05), (.34, .66, .44), 10, 9, .09), block(p, (.36, .24, .04), (.27, .46, .4), -8, -7, .08), block(p, (.2, .04, .56), (.3, .17, .2), 25, 0, .06)], .04), .26, .05, .07, .5, 14)
+    rock("rockc", split, (-1.0, -.35, -1.0), (1.1, 1.3, 1.1), .055, 460, lambda c, n: tone(c, n, 2))
 
     # the cliff at the end of the lake: face to +z, a notch in the middle where the water comes over
     def big(p):
@@ -174,6 +180,9 @@ def cliffs():
     def far(p):
         return rocky(p, melt([egg(p, (0, -3, 0), (32, 14, 21)), egg(p, (22, -2, 6), (23, 10, 17)), block(p, (-10, 2, -6), (13, 9, 9), 20, 12, 3), block(p, (14, 1, 12), (9, 6, 6), -25, 14, 2)], 4), 3.2, 1.5, 1.2, 9, 6)
     rock("hill", far, (-36, -3, -26), (48, 16, 28), 1.3, 2200, lambda c, n: tone(c, n, .62, 0))
+    def ridge(p):   # two summits with a saddle between them
+        return rocky(p, melt([egg(p, (-12, -3, 2), (24, 16, 17)), egg(p, (24, -3, -2), (22, 12, 18)), block(p, (-14, 4, -3), (8, 9, 8), -15, 14, 3), block(p, (27, 1, 6), (10, 7, 7), 25, 12, 2), block(p, (6, -1, 10), (9, 5, 7), 10, 16, 2)], 4), 3.2, 1.5, 1.2, 9, 12)
+    rock("hillb", ridge, (-38, -3, -24), (48, 17, 28), 1.3, 2200, lambda c, n: tone(c, n, .62, 0))
 
     # sheet of the falling water: v runs from the lip (0) to the foot (1), a little ahead of the rock
     m = mm.Model("fall")

@@ -694,7 +694,7 @@ def lantern(m, p, chain=0.3):
     for i in range(int(chain / 0.06)):
         m.box("iron", (x, y - .03 - .06 * i, z), (.035, .06, .012), (0, 90 * (i % 2), 0))
     y -= chain
-    m.cone("iron", (x, y - .2, z), .23, .05, .2, 6).cone("iron", (x, y - .24, z), .24, .24, .04, 6).cone("lamp", (x, y - .47, z), .1, .16, .23, 6).cone("iron", (x, y - .53, z), .14, .14, .06, 6)
+    m.cone("iron", (x, y - .2, z), .23, .05, .2, 6).cone("iron", (x, y - .24, z), .24, .24, .04, 6).cone("lantern", (x, y - .47, z), .1, .16, .23, 6).cone("iron", (x, y - .53, z), .14, .14, .06, 6)
     for i in range(6):
         q = ring(i * 60, 1)
         m.tube("iron", [V((x, y - .49, z)) + q * .125, V((x, y - .22, z)) + q * .195], (.014, .014), 4)

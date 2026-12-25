@@ -10,9 +10,12 @@ Shader "Hidden/Villages/Haze"
 
     // set by World.Light
     half4 _HazeSun;      // light of sun or moon, w: haze per metre
-    half4 _HazeMist;     // colour of the mist at dawn, w: mist per metre
+    half4 _HazeMist;     // colour of the mist at dawn and dusk, w: mist per metre
     float4 _HazeFire;    // colour and strength of the campfire, w: height of its light
     float4 _HazePlace;   // height of the lake, z of the shore, 1 by day and 0 with a low sun or at night
+    // set by Lake.cs
+    TEXTURE2D(_HazeStream);    // currents of river, brook and pond, blue: metres from the bank into the water
+    float4 _HazeStreamArea;
     // set by Haze.cs
     float4 _HazeSize;    // of the small picture
     float2 _HazeStep;    // direction of the blur
@@ -76,7 +79,9 @@ Shader "Hidden/Villages/Haze"
             {
                 float lake = smoothstep(14, -2, p.z - _HazePlace.y), wood = smoothstep(62, 90, length(p.xz - float2(14, 46)));
                 float bank = Noise(p.xz * 0.11 + _Time.y * float2(0.05, 0.02), 12);
-                mist = _HazeMist.w * max(lake, 0.55 * wood) * exp(-max(p.y, 0) / 1.1) * smoothstep(0.2, 0.8, bank);
+                float river = smoothstep(-5, 1.5, SAMPLE_TEXTURE2D_LOD(_HazeStream, sampler_LinearClamp, (p.xz - _HazeStreamArea.xy) * _HazeStreamArea.zw, 0).b);
+                float high = max(p.y, 0);   // between the houses it lies lower, below the windows
+                mist = _HazeMist.w * max(max(lake, 0.55 * wood) * exp(-high / 1.1), 2 * river * exp(-high / 0.9)) * smoothstep(0.2, 0.8, bank);
             }
             air += thin * wide; shade += thin * wide * (1 - lit);
             float stop = 1 - exp(-mist * wide);

@@ -16,9 +16,11 @@ namespace Villages
         public static Fx I { get; private set; }
         /// <summary>Where houses let their smoke out.</summary>
         public readonly List<Vector3> chimneys = new List<Vector3>();
+        /// <summary>Finished mills, their wheels throw water.</summary>
+        public readonly List<Transform> mills = new List<Transform>();
         readonly ParticleSystem[] systems = new ParticleSystem[Limits.Length];
         readonly List<float> puffs = new List<float>();
-        float spark, smoke, nature, flies, spray, drops;
+        float spark, smoke, nature, flies, spray, drops, wheel, ripple;
 
         static readonly Color Smoky = Color.Lerp(Art.Col("white"), Art.Col("stone"), 0.35f), Earth = Color.Lerp(Art.Col("oak"), Art.Col("linen"), 0.45f);
         static readonly Color[] Shells = { Art.Col("white"), Art.Col("linen"), Art.Col("ember"), Art.Col("dusk"), Art.Col("leafLight") };
@@ -141,6 +143,21 @@ namespace Villages
             var eye = Game.I.player.cam.transform.position;
             for (spray += dt * 11 * share; spray > 1; spray--)   // where the waterfall hits the lake
                 Burst(Kind.Spray, World.FallFoot(Random.Range(-1.9f, 1.9f)) + Vector3.up * 0.2f, 1, Color.white, Art.Col("day"), 0.35f, new Vector3(0.3f, 0.8f, 0.45f), 0.35f, 0.8f, 1.9f, 3.6f, 0.42f, false, 70);
+            for (wheel += dt * 45 * share; wheel > 1; wheel--)   // the paddles come out of the water downstream
+                foreach (var m in mills)
+                {
+                    float down = SiteView.Downstream(m); var paddle = Plans.MillAxle + new Vector3(Random.Range(-0.4f, 0.4f), Random.Range(-1.1f, -0.3f), down * Random.Range(1.1f, 1.5f));
+                    Burst(Kind.Drop, m.TransformPoint(paddle), 1, Art.Col("day"), Art.Col("white"), 0.06f, new Vector3(0, 0.3f, 0), 0.35f, 0.04f, 0.1f, 0.45f, 0.9f, false);
+                    if (Random.value < 0.3f) Burst(Kind.Spray, m.TransformPoint(new Vector3(paddle.x, Lake.Level + 0.1f, down * 1.1f)), 1, Color.white, Art.Col("day"), 0.2f, new Vector3(0, 0.25f, 0), 0.25f, 0.12f, 0.32f, 1.1f, 0.35f, false);
+                }
+            for (ripple += dt * 14 * share; ripple > 1; ripple--)   // where the current runs against a stone, one of those nearby
+            {
+                var s = Vector3.zero; int near = 0;
+                foreach (var o in world.stones) if ((new Vector2(o.x, o.z) - new Vector2(eye.x, eye.z)).sqrMagnitude < 25 * 25 && Random.Range(0, ++near) == 0) s = o;
+                if (near == 0) { ripple = 0; break; }
+                float side = Random.Range(-0.8f, 0.8f);
+                Burst(Kind.Drop, new Vector3(s.x + side * s.y, Lake.Level + 0.04f, s.z + s.y * Mathf.Sqrt(1 - side * side)), 2, Art.Col("day"), Art.Col("white"), 0.04f, new Vector3(side * 0.3f, 0.75f, 0), 0.2f, 0.03f, 0.065f, 0.3f, 0.85f, false, 25);
+            }
             for (nature += dt * 6 * share; nature > 1; nature--)
             {
                 var spot = eye + Quaternion.Euler(0, Random.value * 360, 0) * new Vector3(0, 0, Random.Range(2.5f, 14)); spot.y = 0;
@@ -199,6 +216,7 @@ namespace Villages
             r.renderMode = ParticleSystemRenderMode.Mesh; r.mesh = mesh; r.enableGPUInstancing = false; r.alignment = ParticleSystemRenderSpace.World;
             r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = true; r.sortMode = ParticleSystemSortMode.Distance;
             r.sharedMaterial = new Material(Resources.Load<Material>("Particle")) { name = kind.ToString() }; r.sharedMaterial.SetFloat("_Glow", glow);
+            r.sharedMaterial.SetFloat("_Soft", kind switch { Kind.Smoke or Kind.Spray => 0.6f, Kind.Dust => 0.15f, _ => 0 });
             if (kind == Kind.Leaf || kind == Kind.Butterfly) r.sharedMaterial.SetFloat("_Cull", 0);
             return s;
         }

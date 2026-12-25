@@ -103,7 +103,8 @@ half SunShadow(float4 shadowCoord, float3 p, half4 shadowMask, half4 probes, boo
         if (next > 0 && cascade < 3) light = lerp(light, Filter(InCascade(p, cascade + 1, shadowFacet, facing), dir, radius, share), next);
         light = lerp(light, 1, GetMainLightShadowFade(p));
     }
-    return lerp(light, BlockMean(light).x, saturate(radius / pixel * 0.25 - 0.5));   // only wide half shadows, a sharp edge keeps every pixel
+    light = lerp(light, BlockMean(light).x, saturate(radius / pixel * 0.25 - 0.5));   // only wide half shadows, a sharp edge keeps every pixel
+    return lerp(1, light, _MainLightShadowParams.x);   // the strength of the light: faint under rain clouds
 }
 
 #define MainLightShadow SunShadow

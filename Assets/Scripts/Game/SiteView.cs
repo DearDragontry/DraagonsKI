@@ -35,6 +35,7 @@ namespace Villages
             var p = site.plan.slots[i];
             var go = Art.Make(p.model, transform, p.pos, p.rot, p.scale);
             go.AddComponent<BoxCollider>();   // passt sich der Form des Teils an
+            if (site.plan.deck <= 0 && site.plan.id != "field") Game.I.world.Stand(go.transform);
             return solid[i] = go;
         }
 
@@ -67,13 +68,13 @@ namespace Villages
             int covered = System.Array.FindIndex(site.plan.phases, x => x.StartsWith("Wattle")), coat = System.Array.FindIndex(site.plan.phases, x => x is "Clay daub" or "White plaster");
             if (site.Complete && covered >= 0 && coat > covered) for (int i = 0; i < solid.Length; i++) if (site.plan.slots[i].phase == covered) solid[i].GetComponent<Renderer>().enabled = false;   // nobody sees the rods in the clay again
             if (site.Complete && hearths == null && site.plan.villagers > 0 && site.plan.id != "timber") MoveIn();
-            if (site.Complete && !furnished && (site.plan.id is "oven" or "well" or "granary" or "pen" or "workshop" or "hall" or "timber" or "mill" or "torch" or "tower" or "bench")) Furnish();
+            if (site.Complete && !furnished && (site.plan.id is "oven" or "well" or "granary" or "pen" or "workshop" or "hall" or "timber" or "mill" or "torch" or "tower" or "bench" or "bridge" or "footbridge")) Furnish();
         }
 
         /// <summary>What stands in and around a finished building that is no plain home.</summary>
         void Furnish()
         {
-            furnished = true; if (site.plan.id is not ("torch" or "tower" or "bench")) Art.Make("d_" + site.plan.id, transform, Vector3.zero);
+            furnished = true; if (site.plan.id is not ("torch" or "tower" or "bench" or "bridge" or "footbridge")) Art.Make("d_" + site.plan.id, transform, Vector3.zero);
             void Smoke(float x, float y, float z) { smokes.Add(transform.TransformPoint(x, y, z)); Fx.I.chimneys.Add(smokes[^1]); }
             void Lights(float power, float range, params Vector3[] at) { glow = power; hearths = System.Array.ConvertAll(at, p => World.PointLight(transform, p, range)); }
             switch (site.plan.id)
@@ -88,7 +89,9 @@ namespace Villages
                 case "mill":
                     wheel = new GameObject("Mühlrad"); wheel.transform.SetParent(transform, false); wheel.transform.localPosition = Plans.MillAxle;
                     for (int i = 0; i < solid.Length; i++) if (site.plan.slots[i].phase == 4) solid[i].transform.SetParent(wheel.transform, true);
+                    Fx.I.mills.Add(transform); Game.I.world.Foam(transform.TransformPoint(Plans.MillAxle), 0.9f);
                     break;
+                case "bridge" or "footbridge": foreach (var pile in site.plan.slots) if (pile.phase == 0) Game.I.world.Foam(site.ToWorld(pile.Center), 0.12f); break;
                 case "pen": Game.I.world.Fold(transform.TransformPoint(-0.8f, 0, 1.2f)); break;
             }
         }
@@ -110,16 +113,19 @@ namespace Villages
             smokes.Add(transform.position + Vector3.up * (hut ? 3.4f : 4.8f)); Fx.I.chimneys.Add(smokes[^1]);
         }
 
+        /// <summary>1 or -1: the side of a mill along its z to which the river flows, always towards the lake in the south.</summary>
+        public static float Downstream(Transform mill) => mill.forward.z > 0 ? -1 : 1;
+
         void Update()
         {
             if (plans != null) plans.SetActive(!Game.I.hud.Title || Game.I.V.Epoch == 0);   // the title shows what stands, only an empty meadow shows the plan
-            if (wheel != null) wheel.transform.localRotation = Quaternion.Euler(Time.time * -24 % 360, 0, 0);
+            if (wheel != null) wheel.transform.localRotation = Quaternion.Euler(Time.time * -24 * Downstream(transform) % 360, 0, 0);
             if (hearths == null) return;
             // far away nobody sees the light on the walls, and every light costs
             bool near = (Game.I.player.cam.transform.position - transform.position).sqrMagnitude < 70 * 70; float flicker = site.plan.id == "torch" ? 0.85f + 0.3f * Mathf.PerlinNoise(Time.time * 6, site.id * 3.7f) : 1;
             foreach (var l in hearths) { l.enabled = near && Game.I.world.Night > 0.01f; l.intensity = Game.I.world.Night * glow * flicker; }
         }
 
-        void OnDestroy() { if (Fx.I != null) foreach (var s in smokes) Fx.I.chimneys.Remove(s); }
+        void OnDestroy() { if (Fx.I != null) { foreach (var s in smokes) Fx.I.chimneys.Remove(s); Fx.I.mills.Remove(transform); } }
     }
 }

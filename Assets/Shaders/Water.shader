@@ -115,7 +115,8 @@ Shader "Villages/Water"
             {
                 const float period = 4;
                 Drift o = (Drift)0;
-                float clock = _Time.y / period + 2 * Noise(p * 0.35, 5), strength = saturate(length(flow) * 3);
+                // neighbours start again at different times. In the fast river they may differ only slowly, or the pattern winds up into whirls
+                float clock = _Time.y / period + lerp(2 * Noise(p * 0.35, 5), 1.5 * Noise(p * 0.1, 5), saturate((p.y - _Waves.x) * 0.1)), strength = saturate(length(flow) * 3);
                 float3 seen = saturate(2 - 2.5 * pixel * float3(2.4, 3.6, 4));   // finer than a pixel it would only flicker
                 if (seen.x <= 0) return o;
                 for (int i = 0; i < 2; i++)

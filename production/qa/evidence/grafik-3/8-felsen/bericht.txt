@@ -1,0 +1,16 @@
+Bilder pro Sekunde High, Straße: 80, je Bild Spiel 6,7 ms, Zeichnen 1,6 ms, Grafikkarte 11,9 ms
+Bilder pro Sekunde High, oben: 73, je Bild Spiel 7,7 ms, Zeichnen 1,9 ms, Grafikkarte 11,9 ms
+Bilder pro Sekunde High, Fluss: 89, je Bild Spiel 6,6 ms, Zeichnen 1,6 ms, Grafikkarte 9,9 ms
+Bilder pro Sekunde High, Wald: 81, je Bild Spiel 7,8 ms, Zeichnen 1,9 ms, Grafikkarte 10,5 ms
+Bilder pro Sekunde High, nachts am Feuer: 92, je Bild Spiel 6,6 ms, Zeichnen 1,4 ms, Grafikkarte 10,1 ms
+Bilder pro Sekunde Medium, Straße: 123, je Bild Spiel 6,3 ms, Zeichnen 1,6 ms, Grafikkarte 6,8 ms
+Bilder pro Sekunde Medium, oben: 106, je Bild Spiel 7,3 ms, Zeichnen 1,8 ms, Grafikkarte 7,3 ms
+Bilder pro Sekunde Medium, Fluss: 135, je Bild Spiel 6,6 ms, Zeichnen 1,6 ms, Grafikkarte 4,3 ms
+Bilder pro Sekunde Medium, Wald: 110, je Bild Spiel 7,8 ms, Zeichnen 1,8 ms, Grafikkarte 5,3 ms
+Bilder pro Sekunde Medium, nachts am Feuer: 140, je Bild Spiel 6,4 ms, Zeichnen 1,5 ms, Grafikkarte 4,4 ms
+Bilder pro Sekunde Low, Straße: 173, je Bild Spiel 5,7 ms, Zeichnen 0,8 ms, Grafikkarte 3,0 ms
+Bilder pro Sekunde Low, oben: 182, je Bild Spiel 5,4 ms, Zeichnen 0,9 ms, Grafikkarte 2,9 ms
+Bilder pro Sekunde Low, Fluss: 199, je Bild Spiel 5,0 ms, Zeichnen 0,8 ms, Grafikkarte 2,4 ms
+Bilder pro Sekunde Low, Wald: 180, je Bild Spiel 5,5 ms, Zeichnen 0,9 ms, Grafikkarte 3,0 ms
+Bilder pro Sekunde Low, nachts am Feuer: 190, je Bild Spiel 5,2 ms, Zeichnen 0,6 ms, Grafikkarte 3,1 ms
+AMD Radeon RX 6600, Direct3D12, 1920x1080, Fehler 0

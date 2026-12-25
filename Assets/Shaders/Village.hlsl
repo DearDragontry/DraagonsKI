@@ -32,7 +32,7 @@ TEXTURE2D(_WornMap);
 TEXTURE2D(_MaskMap);
 TEXTURE2D(_Cleared);   // the worn map for the grass, alpha 0 where none grows. Set by World.Worn
 float4 _ClearedArea;
-TEXTURE2D(_Shade);     // 1 under the crowns, 0 on the open meadow, same area. Set by World.Shade
+TEXTURE2D(_Shade);     // red: 1 under the crowns, 0 on the open meadow, green: 1 at the foot of walls and stones, same area. Set by World.Shade
 half4 _Litter;         // what lies there: needles and old leaves
 SAMPLER(sampler_MaskMap);
 
@@ -91,7 +91,17 @@ void Displace(Attributes v, inout float3 p, inout float3 n)
 float3 Swayed(float3 p, float free)
 {
     float gust = sin(dot(p, float3(0.35, 0.2, 0.28)) + _Time.y * 1.3) + 0.5 * sin(dot(p, float3(1.1, 1.7, -0.9)) + _Time.y * 2.9);
-    p.xz += float2(0.8, 0.6) * gust * _Sway * free;
+    const float2 wind = float2(0.8, 0.6);
+    if (_Displace > 0.1)   // grass, ferns and flowers: the stalk bends towards its tip, and squalls run over the meadow
+    {
+        free *= free;
+        float squall = saturate(sin(dot(p.xz, wind) * 0.09 - _Time.y * 0.75 + 1.6 * sin(dot(p.xz, float2(-0.6, 0.8)) * 0.06)));
+        squall *= squall * squall;
+        p.xz += wind * (gust * (0.8 + squall) + 2.4 * squall) * _Sway * free;
+        p.y -= 0.5 * squall * _Sway * free;
+        return p;
+    }
+    p.xz += wind * gust * _Sway * free;
     return p;
 }
 
@@ -195,6 +205,8 @@ Varyings LitVertex(Attributes v)
 float4 _Weather;   // how hard it rains, how wet everything is, how much of a rainbow there is. Set by Rain.cs
 static half puddle = 0;   // 1 where rain stands on bare earth
 
+static const half3 footShade = half3(0.66, 0.68, 0.72);
+
 half3 Albedo(Varyings i)
 {
     half3 color = _BaseColor.rgb;
@@ -209,7 +221,11 @@ half3 Albedo(Varyings i)
     if (kind == 0 || _PatternDetail < 0) return color;
 
 #ifdef _ALPHATEST_ON
-    if (_Displace > 0.1) color *= lerp(1, half3(0.5, 0.6, 0.55), SAMPLE_TEXTURE2D_LOD(_Shade, sampler_LinearClamp, (i.positionWS.xz - _ClearedArea.xy) * _ClearedArea.z, 0).r);   // tufts and ferns
+    if (_Displace > 0.1)   // tufts and ferns
+    {
+        half2 under = SAMPLE_TEXTURE2D_LOD(_Shade, sampler_LinearClamp, (i.positionWS.xz - _ClearedArea.xy) * _ClearedArea.z, 0).rg;
+        color *= lerp(1, half3(0.5, 0.6, 0.55), under.r) * lerp(1, footShade, under.g) * lerp(0.6, 1, saturate(1.6 * i.uv.y));   // little light reaches the foot of a tuft
+    }
 #endif
 
     Spot s = (Spot)0;
@@ -220,7 +236,7 @@ half3 Albedo(Varyings i)
         float2 p = i.positionWS.xz;
         float large = Steps(0.65 * Noise(p * 0.16, 1) + 0.35 * Noise(p * 0.5, 2), 4, s.size), small = Fade(s, 2) * Steps(Noise(p * 1.9, 3), 3, s.size * 2);
         color *= 1 + strength * (large + 0.45 * small + 0.35 * Layer(s, float3(p.x, 0, p.y) * 14, 14, 2, 4)) * half3(1.25, 1, 0.7);
-        half shade = SAMPLE_TEXTURE2D_LOD(_Shade, sampler_LinearClamp, (p - _ClearedArea.xy) * _ClearedArea.z, 0).r;
+        half2 shades = SAMPLE_TEXTURE2D_LOD(_Shade, sampler_LinearClamp, (p - _ClearedArea.xy) * _ClearedArea.z, 0).rg; half shade = shades.r;
         if (shade > 0 && _HeightArea.z > 0)   // the ground, not the moss on a log
         {
             float under = shade + 0.5 * (Noise(p * 0.7, 8) - 0.5) + 0.3 * Fade(s, 4) * (Noise(p * 3.7, 9) - 0.5);
@@ -237,6 +253,7 @@ half3 Albedo(Varyings i)
             color = lerp(color, earth, max(0.35 * Above(edge, 0.34, s.size) + 0.4 * Above(edge, 0.62, s.size), Above(worn.b, 0.5, s.size)));
             if (_Weather.y > 0) puddle = Above(_Weather.y * bare * (1 - worn.b), 0.6, s.size) * Above(Noise(p * 0.9, 12) + 0.12 * Noise(p * 3.1, 13), 0.76, s.size * 0.5);
         }
+        if (_HeightArea.z > 0) color *= lerp(1, footShade, shades.g);
         return color;
     }
 

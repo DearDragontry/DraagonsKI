@@ -16,7 +16,7 @@ namespace Villages
             { "stoneDark", "63676A" }, { "water", "4FA3B5" }, { "skin", "D9A277" }, { "hair", "4A3020" }, { "hide", "A9794C" }, { "linen", "D9CBA8" }, { "ember", "F2B134" },
             { "flame", "F27A2B" }, { "white", "EFE9DC" }, { "wheat", "E3C35F" }, { "black", "2A2420" }, { "day", "A9D3E8" }, { "dusk", "E8A877" }, { "duskTop", "6E7DB4" }, { "night", "1D2A44" }, { "sun", "FFF0D6" },
             { "tile", "C2663F" }, { "tileDark", "A24E31" }, { "tileLight", "D07F55" }, { "brick", "A08C96" }, { "brickDark", "7F7480" }, { "brickRed", "B0796C" }, { "iron", "3B3D42" }, { "glass", "8FA9B4" }, { "marble", "C9C3B6" },
-            { "ochre", "A8472E" }, { "red", "C2352B" }, { "lamp", "F7B24A" }, { "beak", "E0A03A" }, { "moss", "6C8A36" }
+            { "ochre", "A8472E" }, { "red", "C2352B" }, { "lamp", "F7B24A" }, { "lantern", "F7B24A" }, { "beak", "E0A03A" }, { "moss", "6C8A36" }
         };
 
         /// <summary>The pattern of every colour and how strong it is. A name like "white_birch" asks for another one. Colours that are not listed stay plain.</summary>
@@ -43,9 +43,9 @@ namespace Villages
             int cut = name.IndexOf('_');   // "leaf_broad": Farbe leaf, ausgeschnitten mit der Maske broad; "white_birch": Farbe white mit dem Muster birch
             string color = cut > 0 ? name.Substring(0, cut) : name, extra = cut > 0 ? name.Substring(cut + 1) : name;
             if (cut > 0 && !Patterns.ContainsKey(extra)) return mats[name] = Card(name, color, extra);
-            bool glow = name is "flame" or "ember" or "glass" or "lamp";
+            bool glow = name is "flame" or "ember" or "glass" or "lamp" or "lantern";
             m = new Material(Resources.Load<Material>(glow ? "Glow" : "Lit")) { name = name, color = Col(color), enableInstancing = true };
-            if (name is "glass" or "lamp") { m.SetFloat("_Glow", name == "lamp" ? 2.4f : 1); m.SetFloat("_Flame", 0); }   // one colour at any height; World.Light sets the brightness of the glass
+            if (name is "glass" or "lamp" or "lantern") { m.SetFloat("_Glow", name == "lamp" ? 2.4f : 1); m.SetFloat("_Flame", 0); }   // one colour at any height; World.Light sets the brightness of glass and lanterns
             if (glow) return mats[name] = m;
             Surface(m, extra);
             m.SetFloat("_Smoothness", 0.05f);
@@ -62,7 +62,7 @@ namespace Villages
         {
             var m = new Material(Resources.Load<Material>("Leaf")) { name = name, color = Col(color), enableInstancing = true };
             m.SetTexture("_MaskMap", Masks.Get(mask)); m.SetFloat("_Pattern", (int)Pattern.Leaf); m.SetFloat("_PatternStrength", 0.06f);
-            if (mask is "tuft" or "fern" or "bloom") m.SetFloat("_Displace", 0.2f);   // makes room for buildings, see Common in Village.hlsl
+            if (mask is "tuft" or "clump" or "fern" or "bloom") m.SetFloat("_Displace", 0.2f);   // makes room for buildings, see Common in Village.hlsl
             m.SetFloat("_Sway", mask switch { "broad" or "needle" => 0.03f, "ivy" => 0.012f, "banner" or "sign" => 0.13f, _ => 0.06f });
             return m;
         }

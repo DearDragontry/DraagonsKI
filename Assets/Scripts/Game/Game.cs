@@ -82,7 +82,7 @@ namespace Villages
             V.PartPlaced += (s, i) => views[s].Placed(i);
             V.SiteDone += OnSiteDone;
             V.Founded += s => { world.Settle(V.sites); views[s] = SiteView.Create(world.transform, s); };
-            V.Razed += s => { if (views.Remove(s, out var view)) Destroy(view.gameObject); world.Settle(V.sites); };
+            V.Razed += s => { if (views.Remove(s, out var view)) Destroy(view.gameObject); world.Razed(); world.Settle(V.sites); };
             V.Wished += p => { if (Body(p) is Villager v) v.Wishes(); };
             V.Granted += (p, who) =>
             {

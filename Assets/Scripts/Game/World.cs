@@ -57,9 +57,10 @@ namespace Villages
             {
                 float x = R(-60, 60), z = R(-32, -27);
                 if (i >= 60) { z = R(-26, 110); x = Land.RiverX(z) + (rnd.Next(2) * 2 - 1) * R(3.2f, 6.2f); } else if (i >= 26) { z = R(-28, 66); x = Land.BrookX(z) + R(-2.2f, 2.2f); }
-                rocks.Add(Art.Make("rock", transform, new Vector3(x, 0, z), R(0, 360), i < 26 || i >= 60 ? R(0.3f, 1.1f) : R(0.22f, 0.55f)).transform);
+                rocks.Add(Art.Make(i % 2 == 0 ? "rock" : i < 26 && i % 4 == 1 ? "rockb" : "rockc", transform, new Vector3(x, 0, z), R(0, 360), i < 26 || i >= 60 ? R(0.3f, 1.1f) : R(0.22f, 0.55f)).transform);   // the flat rockb would drown in river and brook
             }
-            foreach (var h in new[] { new Vector3(-165, -3, 165), new Vector3(-45, -3, 232), new Vector3(135, -3, 205), new Vector3(-200, -3, 45), new Vector3(215, -3, 45), new Vector3(200, -3, 140), new Vector3(-170, -3, -165), new Vector3(-60, -3, -205), new Vector3(60, -3, -195), new Vector3(165, -3, -150) }) Art.Make("hill", transform, h, R(-30, 30), 1.6f);
+            var hills = new[] { new Vector3(-165, -3, 165), new Vector3(-45, -3, 232), new Vector3(135, -3, 205), new Vector3(-200, -3, 45), new Vector3(215, -3, 45), new Vector3(200, -3, 140), new Vector3(-170, -3, -165), new Vector3(-60, -3, -205), new Vector3(60, -3, -195), new Vector3(165, -3, -150) };
+            for (int i = 0; i < hills.Length; i++) Art.Make(i % 2 == 0 ? "hill" : "hillb", transform, hills[i], R(-30, 30), 1.6f);
 
             // ab den ersten Bauern: Lehmgrube, Werkplätze, Ziegen, dann Getreide und Töpfe
             byEpoch[1].Add(AddGather("claypit", Item.Clay, "Dig clay", Land.ClayPit, 1, 2.3f).gameObject);
@@ -79,7 +80,7 @@ namespace Villages
              sun.transform.SetParent(transform);
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.skybox = Resources.Load<Material>("Sky");
-            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 55; RenderSettings.fogEndDistance = 210;
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;   // needs "m_FogStripping: 1" in GraphicsSettings: the scene has no fog, so the build would drop it
             gameObject.AddComponent<Clouds>();
             var volume = gameObject.AddComponent<Volume>();
             var profile = volume.profile = ScriptableObject.CreateInstance<VolumeProfile>();
@@ -360,6 +361,9 @@ namespace Villages
             for (int i = 0; i < seen.GetLength(0); i++) for (int k = 0; k < seen.GetLength(1); k++) seen[i, k].y += map.GetPixelBilinear((seen[i, k].x - corner.x) / size, (seen[i, k].z - corner.y) / size).r;
         }
 
+        /// <summary>Stones that rise out of river and brook: x, radius, z.</summary>
+        public readonly List<Vector3> stones = new List<Vector3>();
+
         /// <summary>Stands the rocks in the lake on its bed and lets the water flow around them and the reeds.</summary>
         void Current(List<Transform> rocks)
         {
@@ -368,11 +372,16 @@ namespace Villages
             foreach (var r in rocks)
             {
                 var p = r.position; p.y = Mathf.Min(0, Seen(p.x, p.z)); r.position = p;
-                if (p.y < Lake.Level) things.Add(new Flow.Thing { at = new Vector2(p.x, p.z), radius = 0.55f * r.localScale.x, hold = 1 });
+                if (p.y >= Lake.Level) { Stand(r); continue; }
+                float radius = 0.55f * r.localScale.x; things.Add(new Flow.Thing { at = new Vector2(p.x, p.z), radius = radius, hold = 1 });
+                if (Land.Shore(p.x) < p.z && p.y + radius > Lake.Level) stones.Add(new Vector3(p.x, radius, p.z));
             }
             for (int i = -1; i <= 1; i++) { var foot = FallFoot(i * 1.2f); things.Add(new Flow.Thing { at = new Vector2(foot.x, foot.z), radius = 1.3f, foam = 0.95f }); }
             lake.SetFlow(Flow.Map((x, z) => z < ShoreZ - GroundCell ? -1.6f : Seen(x, z), things, cliffs.ConvertAll(Flow.Rim)), Flow.Stream(things));
         }
+
+        /// <summary>Foam around a finished building that stands in the water.</summary>
+        public void Foam(Vector3 at, float radius) => lake.Foam(new Flow.Thing { at = new Vector2(at.x, at.z), radius = radius, foam = 0.95f });
 
         /// <summary>Where many feet leave bare earth: red around the fire and on the ways to the houses, green around the workplaces from the second epoch on, blue floors. Alpha is 0 where no grass grows.</summary>
         void Worn()
@@ -398,10 +407,39 @@ namespace Villages
                 for (int i = 0; i < 16; i++) open[(z + i / 4) * MapSize + x + i % 4] = with;
             }
             foreach (var t in trees) { var at = t.transform.position; Pixels(at, 6, (i, x, z) => open[i] *= 1 - 0.75f * Mathf.SmoothStep(1, 0, (new Vector2(x - at.x, z - at.z).magnitude - 1) / 5)); }
-            var shade = new Texture2D(MapSize, MapSize, TextureFormat.R8, false, true) { name = "Schatten unter Kronen", wrapMode = TextureWrapMode.Clamp };
-            shade.SetPixelData(System.Array.ConvertAll(open, o => (byte)((1 - o) * 255)), 0); shade.Apply(false, true);
+            shades = new byte[2 * open.Length]; for (int i = 0; i < open.Length; i++) shades[2 * i] = (byte)((1 - open[i]) * 255);
+            shade = new Texture2D(MapSize, MapSize, TextureFormat.RG16, false, true) { name = "Schatten unter Kronen", wrapMode = TextureWrapMode.Clamp };
+            shade.SetPixelData(shades, 0); shade.Apply(false);
             Shader.SetGlobalTexture("_Shade", shade); Shader.SetGlobalColor("_Litter", Color.Lerp(Art.Col("oakDark"), Art.Col("moss"), 0.35f).linear);
         }
+
+        byte[] shades; Texture2D shade; readonly List<Transform> feet = new List<Transform>(); bool stood; int razed = -1;
+        /// <summary>Darkens the ground within 60 cm of an upright part or a stone, in green beside the shade of the crowns.</summary>
+        public void Stand(Transform part) { feet.Add(part); Foot(part); }
+        void Foot(Transform part)
+        {
+            if (part.GetComponent<Renderer>().bounds.min.y > 0.25f || Mathf.Abs(part.up.y) < 0.95f) return;
+            const float wide = 0.6f; var box = part.GetComponent<MeshFilter>().sharedMesh.bounds; var half = Vector3.Scale(box.extents, part.lossyScale); half.y = 0;
+            var mid = part.TransformPoint(box.center); var turn = Quaternion.Inverse(part.rotation); stood = true;
+            Pixels(mid, half.magnitude + wide, (i, x, z) =>
+            {
+                var l = turn * new Vector3(x - mid.x, 0, z - mid.z); float away = new Vector2(Mathf.Max(Mathf.Abs(l.x) - half.x, 0), Mathf.Max(Mathf.Abs(l.z) - half.z, 0)).magnitude;
+                shades[2 * i + 1] = Max(shades[2 * i + 1], Mathf.SmoothStep(1, 0, away / wide));
+            });
+        }
+        /// <summary>A building is torn down: its parts are gone in the next frame, then the ground is drawn anew.</summary>
+        public void Razed() => razed = Time.frameCount;
+        void Feet()
+        {
+            if (razed >= 0 && Time.frameCount > razed)
+            {
+                razed = -1; stood = true; feet.RemoveAll(f => f == null);
+                for (int i = 1; i < shades.Length; i += 2) shades[i] = 0;
+                foreach (var f in feet) Foot(f);
+            }
+            if (stood) { stood = false; shade.SetPixelData(shades, 0); shade.Apply(false); }
+        }
+
         static byte Max(byte old, float with) => (byte)Mathf.Max(old, Mathf.Clamp01(with) * 255);
 
         /// <summary>A trodden way along the corners of a path, strongest at its end.</summary>
@@ -475,6 +513,7 @@ namespace Villages
                     float a = N() * Mathf.PI * 2, r = 118 * Mathf.Sqrt(N()), x = Land.Middle.x + r * Mathf.Cos(a), z = Land.Middle.z + r * Mathf.Sin(a), yaw = N() * 360, size = 0.6f + 0.6f * N();
                     // in Flecken, nicht gleichmäßig gestreut
                     if (N() < 1.7f * Mathf.PerlinNoise(x * 0.16f + 20, z * 0.16f + 70) - 0.25f) tufts.Add(new Vector4(x, z, yaw, size));
+                    else if (i % 3 == 0) tufts.Add(new Vector4(x, z, yaw, size * 0.5f));   // short grass between the patches
                 }
                 var chunks = new Dictionary<Vector2Int, GrassChunk>();
                 foreach (var t in tufts)
@@ -497,7 +536,7 @@ namespace Villages
                 tufts.Clear();
             }
         }
-        static readonly string[] Plants = { "leafLight_tuft", "leaf_tuft", "leaf_fern", "white_bloom", "wheat_bloom", "duskTop_bloom" };
+        static readonly string[] Plants = { "leafLight_tuft", "leaf_clump", "leaf_fern", "white_bloom", "wheat_bloom", "duskTop_bloom" };
 
         /// <summary>Ferns at the feet of the trees and patches of flowers at the edge of the forest and by the lake, one colour each. A third at medium quality, none at low.</summary>
         void Wild(Dictionary<Vector2Int, GrassChunk> chunks, int layer)
@@ -524,17 +563,20 @@ namespace Villages
             }
         }
 
-        /// <summary>One cut-out card standing on the visible ground.</summary>
+        /// <summary>One cut-out card growing out of the visible ground. Every plant leans its own way and bends towards its tip, both cards of one alike.</summary>
         void Card(GrassChunk c, int kind, float x, float z, float yaw, float half, float tall)
         {
-            var side = Quaternion.Euler(0, yaw, 0) * Vector3.right * half; int n = c.verts.Count;
-            for (int k = 0; k < 4; k++)
+            float Own(float a, float b) { float h = Mathf.Sin(x * a + z * b) * 437.5f; return h - Mathf.Floor(h); }
+            tall *= 0.75f + 0.6f * Own(12.9f, 78.2f); float way = 6.28f * Own(39.3f, 11.1f), lean = 0.3f * tall * Own(73.1f, 52.2f);
+            var tip = new Vector3(lean * Mathf.Cos(way), tall, lean * Mathf.Sin(way));
+            var side = Quaternion.Euler(0, yaw, 0) * Vector3.right * half; int n = c.verts.Count; bool turned = Own(26.6f, 91.7f) < 0.5f;
+            for (int k = 0; k < 6; k++)
             {
-                float u = x + (k == 0 || k == 3 ? -side.x : side.x), v = z + (k == 0 || k == 3 ? -side.z : side.z);
-                c.verts.Add(new Vector3(u, Seen(u, v) - 0.02f + (k > 1 ? tall : 0), v)); c.normals.Add(Vector3.up);
+                int right = k % 2; float up = k / 2 * 0.5f, u = x + (right * 2 - 1) * side.x, v = z + (right * 2 - 1) * side.z;
+                c.verts.Add(new Vector3(u + tip.x * up * up, Seen(u, v) - 0.02f + tip.y * up, v + tip.z * up * up)); c.normals.Add(Vector3.up);
+                c.uvs.Add(new Vector2(turned ? 1 - right : right, up));
             }
-            c.uvs.AddRange(new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up });
-            c.tris[kind].AddRange(new[] { n, n + 2, n + 1, n, n + 3, n + 2 });
+            for (int k = n; k < n + 4; k += 2) c.tris[kind].AddRange(new[] { k, k + 3, k + 1, k, k + 2, k + 3 });
         }
 
         class GrassChunk { public readonly List<Vector3> verts = new List<Vector3>(), normals = new List<Vector3>(); public readonly List<Vector2> uvs = new List<Vector2>(); public readonly List<int>[] tris = { new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>() }; }
@@ -598,7 +640,7 @@ namespace Villages
             float forenoon = (1 - low) * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.7f, 0.97f, h)));   // and afternoon: thin beams beside posts and trees
             float thick = h > 0 ? 0.028f * low + 0.014f * forenoon : 0.007f; thick *= 1 - 0.8f * Rain.Now;   // haze per metre: none at noon
             Set("_HazeSun", Color.Lerp(sun.color, Color.Lerp(Art.Col("dusk"), Art.Col("ember"), 0.5f), 0.75f * low), 1.3f * sun.intensity, thick);
-            float mist = day < 0.5f ? 0.07f * Mathf.SmoothStep(0, 1, 1 - Mathf.Abs(day - 0.265f) / 0.07f) : 0;
+            float mist = (day < 0.5f ? 0.07f : 0.035f) * Mathf.SmoothStep(0, 1, 1 - Mathf.Abs(Mathf.Abs(day - 0.5f) - 0.235f) / 0.07f);   // around sunrise, and half as thick around sunset
             Set("_HazeMist", Color.Lerp(horizon, Art.Col("white"), 0.25f), Mathf.Lerp(0.4f, 0.9f, light), mist);
             Haze.Clear = thick + mist + Night <= 0;
             Shader.SetGlobalVector("_HazePlace", new Vector4(Lake.Level, ShoreZ, h > 0 ? 1 - low : 0));
@@ -640,11 +682,12 @@ namespace Villages
             var horizon = RenderSettings.fogColor = Color.Lerp(Color.Lerp(Art.Col("night"), Art.Col("day"), light), Color.Lerp(Art.Col("dusk"), Art.Col("flame"), 0.3f), glow * 0.85f);
             // under rain clouds: a dim sun, grey air, and the hills fade away
             float dull = Rain.Now; var grey = Color.Lerp(Art.Col("night"), Color.Lerp(Art.Col("stoneDark"), Art.Col("day"), 0.5f), light);
-            sun.intensity *= 1 - 0.72f * dull; horizon = RenderSettings.fogColor = Color.Lerp(horizon, grey, 0.85f * dull);
-            RenderSettings.fogStartDistance = Mathf.Lerp(55, 22, dull); RenderSettings.fogEndDistance = Mathf.Lerp(210, 135, dull);
+            sun.intensity *= 1 - 0.72f * dull; sun.shadowStrength = 1 - 0.65f * dull; horizon = RenderSettings.fogColor = Color.Lerp(horizon, grey, 0.85f * dull);
+            RenderSettings.fogStartDistance = Mathf.Lerp(60, 25, dull); RenderSettings.fogEndDistance = Mathf.Lerp(420, 190, dull);   // the hills are 200 to 260 m away and stay visible by day
             Sky(day, h, light, glow * (1 - dull), horizon, seam);
-            RenderSettings.ambientSkyColor = Color.Lerp(Art.Col("night") * 1.7f, Art.Col("day") * 0.75f, light);
-            RenderSettings.ambientEquatorColor = Color.Lerp(Art.Col("night"), Art.Col("linen") * 0.55f, light);
+            float warm = 0.85f * glow * (1 - dull);   // the evening sky lights the shade too: half from above, half from its burning rim
+            RenderSettings.ambientSkyColor = Color.Lerp(Color.Lerp(Art.Col("night") * 1.7f, Art.Col("day") * 0.75f, light), Color.Lerp(Art.Col("duskTop"), horizon, 0.5f) * 0.65f, warm);
+            RenderSettings.ambientEquatorColor = Color.Lerp(Color.Lerp(Art.Col("night"), Art.Col("linen") * 0.55f, light), horizon * 0.5f, warm);
             RenderSettings.ambientGroundColor = Color.Lerp(Art.Col("night") * 0.6f, Art.Col("oak") * 0.5f, light);
             Shader.SetGlobalFloat("_SunSize", Mathf.Lerp(0.018f, 0.03f, Night));
             fireLight.shadows = Night > 0.1f && Options.I.quality > 0 ? LightShadows.Soft : LightShadows.None;
@@ -654,8 +697,9 @@ namespace Villages
             Shader.SetGlobalVector("_HazeFire", halo);
             var bounce = (Vector4)(Firelight.linear * (0.022f * fireLight.intensity * Night)); bounce.w = 1 / 40f;
             Shader.SetGlobalVector("_FireBounce", bounce);
-            Hearths();
-            Art.Mat("glass").color = Color.Lerp(Art.Col("glass"), Art.Col("ember") * 1.5f, Night);   // light behind the windows
+            Hearths(); Feet();
+            Art.Mat("glass").color = Color.Lerp(Art.Col("glass"), Art.Col("ember") * new Color(1.9f, 1.1f, 1.1f), Night);   // light behind the windows: with equal shares it would clip to lemon yellow
+            Art.Mat("lantern").SetFloat("_Glow", Mathf.Lerp(0.45f, 2.4f, Night));   // nobody lights a lantern by day
             for (int i = 0; i < flames.Length; i++)
             {
                 float own = Mathf.PerlinNoise(Time.time * 4.5f, i * 7.7f), side = Mathf.PerlinNoise(Time.time * 2.2f, i * 3.1f + 50) - 0.5f, size = i == 0 ? 1.25f : 0.8f;
