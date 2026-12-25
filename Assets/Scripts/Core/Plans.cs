@@ -183,7 +183,7 @@ namespace Villages
                 {
                     int side = stage == 1 ? 1 : -1;   // at the far end first, then above the door on the other side
                     all.Add(home.id == "hut" ? Loft(home, stage, new Vector3(side * 1.65f, 1.35f, 0), 90 * side, 1.42f, 0.75f, false)
-                        : home.id == "timber" ? Loft(home, stage, new Vector3(-4, 3.15f, side * 1.6f), -90, 1.45f, 1, false)
+                        : home.id == "timber" ? Loft(home, stage, new Vector3(-4, 3.4f, side * 1.6f), -90, 1.45f, 1, false)
                         : Loft(home, stage, new Vector3(side * 2.75f, 2.5f, side * (far - 1.5f)), 90 * side, 0.973f, 1, true));
                 }
             }

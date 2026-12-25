@@ -763,10 +763,10 @@ def lofts():
             else:
                 m.box("oakDark", (s * 0.49, 0.48, 0.03), (0.27, 0.56, 0.035), (0, s * -9, 0))   # shutters
         m.done()
-        Model("loftCheek" + end).solid(coat, [[Vector((x, y, z)) for y, z in ((sunk, 0), (wall, 0), (wall, -wall - 0.05), (wall + sunk, -wall - 0.05))] for x in (0.05, -0.05)]).done()
+        Model("loftCheek" + end).solid(coat, [[Vector((x, y, z)) for y, z in ((sunk, 0), (wall, 0), (wall, -wall + sunk), (wall + sunk, -wall + sunk))] for x in (0.05, -0.05)]).done()
     for name, s in (("L", -1), ("R", 1)):
         out = Vector((s * (ridge - low), wide + over, 0)).normalized()
-        at = lambda u, t, up, deep=0.12: Vector((s * (wide + over) * (1 - t), low + (ridge - low) * t, over - u * (over + low + (ridge - low) * t + deep))) + out * up
+        at = lambda u, t, up, deep=0.45: Vector((s * (wide + over) * (1 - t), low + (ridge - low) * t, over - u * (over + low + (ridge - low) * t + deep))) + out * up
         Model("loftReed" + name).bundles(lambda u, t, up: at(u, t, up, 0), lambda row: 5 + row % 2, 3, random.Random("loft" + name), 0.13).done()
         m, own = Model("loftTile" + name), random.Random("loft tile" + name)
         for row in range(4):

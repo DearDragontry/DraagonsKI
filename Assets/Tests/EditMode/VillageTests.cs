@@ -517,6 +517,7 @@ namespace Villages.Tests
         {
             var v = New();
             foreach (Item item in Enum.GetValues(typeof(Item))) { Assert.Greater(v.B.values[(int)item], 0); Assert.IsNotEmpty(Names.Of(item)); Assert.IsNotNull(Resources.Load<GameObject>("Models/" + Names.Model(item)), item.ToString()); }
+            foreach (var p in Plans.Catalog) if (p.group != null) Assert.IsNotNull(Resources.Load<Texture2D>("Previews/" + p.id), "picture for the build window: " + p.id);
             Assert.AreEqual(v.stations.Length, World.StationPos.Length); Assert.AreEqual(Plans.EpochNames.Length, Plans.EpochYears.Length); Assert.AreEqual(Plans.EpochNames.Length, Plans.EpochFacts.Length);
         }
 
