@@ -39,7 +39,7 @@ namespace Villages
                 return;
             }
             if (dog == null) return;
-            if (!Held && age < 40 && Flat(dog.transform.position - transform.position) < 0.9f)
+            if (!Held && age < 40 && Flat(dog.transform.position - transform.position) < 2)   // the dog keeps 0.9 m from every trunk, and the stick may lie behind one
             {
                 Held = true; age = 0; transform.SetParent(dog.Mouth, false); transform.localPosition = new Vector3(0, 0.05f, 0.22f); transform.localRotation = Quaternion.Euler(0, 90, 0);
             }
