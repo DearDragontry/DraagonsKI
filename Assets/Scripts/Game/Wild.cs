@@ -266,7 +266,7 @@ namespace Villages
             placed = true;
             var p = transform.position + Quaternion.Euler(0, yaw, 0) * Vector3.forward * (speed * dt);
             if (speed < 0.01f || Free(p) || !Free(transform.position)) transform.position = p;
-            else { yaw += 150 * dt; if (!run && Random.value < dt) pose = Pose.Stand; }
+            else if (!run && Random.value < dt) pose = Pose.Stand;
             Ground();
         }
 
@@ -278,7 +278,7 @@ namespace Villages
             for (int i = 0; i < 9; i++)
             {
                 var d = Quaternion.Euler(0, (i + 1) / 2 * 32 * (i % 2 == 0 ? 1 : -1) * (own > 50 ? 1 : -1), 0) * wish;
-                if (Free(transform.position + d * ahead) && Free(transform.position + d * ahead * 0.5f)) return d;
+                if (Free(transform.position + d * ahead) && Free(transform.position + d * ahead * 0.5f) && Free(transform.position + d * 0.5f)) return d;   // also the next step, or a gallop ends at a trunk right ahead
             }
             return -wish;
         }
