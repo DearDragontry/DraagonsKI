@@ -51,7 +51,7 @@ namespace Villages
         public static List<Note> Compose(System.Random rnd, int epoch, bool night, bool dance = false)
         {
             var notes = new List<Note>();
-            float beat = dance ? 0.52f : night ? 1.05f : 0.82f;
+            float beat = dance ? 0.5f : night ? 1.05f : 0.82f;
             const int bars = 16;
             void Add(string voice, float at, int step, float volume) => notes.Add(new Note { voice = voice, time = at * beat, pitch = Pitch(step), volume = volume });
 
@@ -68,7 +68,7 @@ namespace Villages
                 Add("pluck", at, root, 0.55f);
                 if (!night) { Add("pluck", at + 1.5f, root + 3, 0.32f); Add("pluck", at + 2.5f, root + 5, 0.36f); }
                 else if (bar % 2 == 1) Add("pluck", at + 2, root + 3, 0.3f);
-                if (night || bar < 4 || bar == bars - 1) continue;
+                if (night || bar < (dance ? 1 : 4) || bar == bars - 1) continue;
                 if (epoch >= 1) Add("drum", at, 0, 0.4f);
                 if (epoch >= 2) { Add("drum", at + 2.5f, 0, 0.22f); if (bar % 2 == 1) Add("stone", at + 3, 5, 0.25f); }
                 if (epoch >= 3 && bar >= 8) Add("stone", at + 1, root + 2, 0.22f);

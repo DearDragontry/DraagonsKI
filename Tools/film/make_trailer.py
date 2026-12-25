@@ -1,11 +1,15 @@
-"""Turns the pictures and the sound of `-shots <folder> -film` into the trailer, with the title over the last seconds:
-blender --background --python make_trailer.py -- <folder>/film <trailer.mp4>"""
+"""Turns the pictures and the sound of `-shots <folder> -film` into the trailer, with a line of text for every scene
+and the title over the last seconds:
+blender --background --python make_trailer.py -- <folder>/film <trailer.mp4> [de]"""
 import glob, os, sys
 import bpy
 
-film, out = (os.path.abspath(a) for a in sys.argv[-2:])
-logo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../docs/steam/store/library_logo.png")
-RATE, TITLE = 30, 4.5  # pictures a second as in Film.cs, seconds of title
+args = sys.argv[sys.argv.index("--") + 1:]
+film, out = (os.path.abspath(a) for a in args[:2])
+GERMAN = "de" in args[2:]
+here = os.path.dirname(os.path.abspath(__file__))
+logo = os.path.join(here, "../../docs/steam/store/library_logo.png")
+RATE, TITLE = 30, 5  # pictures a second as in Film.cs, seconds of title
 
 pictures = sorted(os.path.basename(p) for p in glob.glob(os.path.join(film, "*.jpg")))
 assert len(pictures) > TITLE * RATE, "no pictures in " + film
@@ -18,9 +22,27 @@ shot = strips.new_image("film", os.path.join(film, pictures[0]), 1, 1, fit_metho
 for name in pictures[1:]:
     shot.elements.append(name)
 sound = strips.new_sound("sound", os.path.join(film, "ton.wav"), 2, 1)
-for second, loud in ((0, 1.1), (29, 1.1), (30, 3.2)):  # after the hammering of the first half come quiet scenes: rain, river, fire
-    sound.volume = loud
-    sound.keyframe_insert("volume", frame=1 + second * RATE)
+with open(os.path.join(film, "szenen.txt"), encoding="utf-8") as lines:  # first picture, loudness, English, German
+    scenes = [line.rstrip("\n").split("\t") for line in lines]
+font = bpy.data.fonts.load(os.path.join(here, "../../Assets/Resources/Fonts/Skranji-Bold.ttf"))
+for i, (first, loud, *words) in enumerate(scenes):
+    start, stop = int(first) + 1, int(scenes[i + 1][0]) + 1 if i + 1 < len(scenes) else end + 1
+    for frame in (start, stop - 1):  # the loudness changes with the cut
+        sound.volume = float(loud)
+        sound.keyframe_insert("volume", frame=frame)
+    text, last = words[GERMAN], i == len(scenes) - 1
+    if not text:
+        continue
+    if last:
+        start = end - int((TITLE - 1) * RATE)
+    line = strips.new_effect("text", "TEXT", 6, start, length=stop - start)
+    line.text, line.font, line.font_size, line.location = text.lstrip("*"), font, 66 if last else 78, (0.5, 0.56 if last else 0.115)
+    line.color, line.use_outline, line.outline_color, line.outline_width = (1, 0.93, 0.78, 1), True, (0.13, 0.08, 0.05, 1), 0.09
+    line.use_shadow, line.shadow_color, line.shadow_blur, line.shadow_offset = True, (0, 0, 0, 0.55), 0.03, 0.05
+    line.blend_type = "ALPHA_OVER"
+    for frame, value in ((start, 0), (start + 5, 1), (stop - 5, 1), (stop - 1, 1 if last else 0)):
+        line.blend_alpha = value
+        line.keyframe_insert("blend_alpha", frame=frame)
 strips.new_sound("music", os.path.join(film, "musik.wav"), 5, 1).volume = 0.95
 title = strips.new_image("title", os.path.abspath(logo), 3, end - int(TITLE * RATE), fit_method="ORIGINAL")
 title.frame_final_end = end + 1

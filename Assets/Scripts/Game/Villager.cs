@@ -353,6 +353,14 @@ namespace Villages
             Hold(what, 0);
         }
 
+        GameObject tool;
+        /// <summary>Puts the axe into the hand of another player while they work.</summary>
+        public void Tool(bool on)
+        {
+            if (tool == null && on) tool = Art.Make("axe", joints[3], new Vector3(0, -0.27f, 0.02f), Quaternion.Euler(90, 0, 0), Vector3.one);
+            if (tool != null) tool.SetActive(on);
+        }
+
         /// <summary>Shows a load that comes from somewhere else, for the other players.</summary>
         public void Load(Item what, int n) { if (n != count || n > 0 && what != item) Hold(what, n); }
         public void Hold(Item what, int n)
