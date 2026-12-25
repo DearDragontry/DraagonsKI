@@ -84,6 +84,8 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 
 **Bauern und Brot** (`Core/Farm.cs`, `Crop` und `Bakery` in `Use.cs`). Auf fertigen Feldern reift Weizen in `fieldSeconds` (180 s) und gibt `fieldGrain` (8) Getreide, danach wächst er neu. Bauern (sechste Aufgabe) und Spieler ernten ihn und bringen ihn zum Ofen, der bis zu `ovenGrain` (16) fasst. Je `loafGrain` (2) Getreide werden in `bakeSeconds` (15 s) ein Brot im Vorrat, mit einer fertigen Mühle `millBread` (2). Jeder isst alle `mealSeconds` (480 s) ein Brot, wird davon um `moodMeal` (0,04) zufriedener und arbeitet um `fedPace` (25 %) schneller. Niemand verhungert, ohne Brot ist alles wie vorher. Ein Feld ernährt so 10 bis 11 Bewohner, mit Mühle doppelt so viele (8 ÷ 2 ÷ 180 × 480).
 
+**Häuser ausbauen** (`Plans.Loft`, `Village.NextLoft`, `Village.Extend`). Jedes fertige Wohnhaus bekommt ab Epoche 2 nacheinander zwei Dachkammern mit Gaube, im Langhaus auch mit Zwischenboden und Leiter. Sie kosten `loftShells` (40, dann 80) Muscheln und je nach Haus 8 bis 16 Teile, gebaut wird wie bei jedem Bau, auch von den Bewohnern. In jede zieht ein Bewohner ein. Eine Dachkammer ist im Code ein eigener Bau am selben Platz (`Plan.on`), sie zählt nicht als Haus für die Ziele einer Epoche und lässt sich nicht abreißen.
+
 **Wildtiere** (`Wild.cs`, Werte unter `beasts` in `balance.json`). 116 Tiere in 28 Gruppen: Hirsche, Hasen, Füchse, Wildschweine, Enten, Krähen, Finken. Fluchtabstand = `flee` × (0,45 bei stillem bis 1,25 bei rennendem Spieler) × (1 − 0,65 × Vertrauen). Vertrauen wächst, solange jemand ruhig zwischen `flee` und `alert` bleibt, voll nach `shy` Sekunden. Flieht eines, flieht die Gruppe. Nachts ziehen sie näher zum Dorf, Enten und Füchse kommen neugierig zu dem, der lange stillsteht. Ein zutrauliches Tier (Vertrauen ab 0,85) lässt sich streicheln und bleibt danach 45 Sekunden bei diesem Spieler. Der Dorfhund (`flee` 0) wohnt im Dorf, kommt auf Winken aus bis zu 45 m angelaufen, begleitet Spieler eine Weile und setzt sich, wo er stehen bleibt. In See, Teich und Fluss springt ab und zu ein Fisch (`Fish.cs`).
 
 **Plausch.** Alle 14 bis 34 Sekunden bleiben zwei Bewohner ohne Aufgabe in der Nähe eines Spielers stehen und wechseln zwei Sätze (`Talk.Gossip`): über Regen, Eule, Ziegen oder über das, was der Spieler gebaut hat.
@@ -111,6 +113,7 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 - [x] Sieben Epochen; Stein und Dachziegel als neue Waren. Ältere Spielstände laden weiter
 - [x] Muscheln, Meilensteine, sieben Verbesserungen, Kraft steigt durch Arbeit
 - [x] Bewohner mit Aufgaben
+- [x] Häuser mit zwei Dachkammern ausbauen
 - [x] Bauern, Felder, Ofen und Mühle: Brot macht schneller
 - [x] Kälte, Tag und Nacht
 - [x] Speichern, Startmenü

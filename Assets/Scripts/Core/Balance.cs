@@ -52,6 +52,8 @@ namespace Villages
         public int fieldGrain, ovenGrain, loafGrain, millBread, farmerCarry;
         /// <summary>A loaf lasts mealSeconds. So long somebody works faster by the share fedPace.</summary>
         public float mealSeconds, fedPace, moodMeal;
+        /// <summary>Shells for the first and the second loft room of a house.</summary>
+        public int[] loftShells;
         public int maxSites, maxFolk, wishShells, wishMost;
         public float wishSeconds, wishPause, moodGain, moodLoss, moodGreet, moodPace;
         /// <summary>How many heaps may lie on the ground, and within how many metres a new one joins another.</summary>

@@ -26,6 +26,9 @@ namespace Villages
         /// <summary>One line about what it is good for.</summary>
         public string text = "";
         public int epoch, villagers;
+        /// <summary>A loft room: the kind of house it belongs to, and whether it is the first or the second. It is a building of its own in the same place.</summary>
+        public string on;
+        public int stage;
         public Vector3 pos;
         public float yaw;
         /// <summary>Half footprint for walking around it; zero when villagers may walk through.</summary>
@@ -162,7 +165,46 @@ namespace Villages
                 In(cosy, "A few pots by the door.", Thing("pots", "Clay pots", 1, Item.Clay, new Vector2(0.8f, 0.6f), ("pot", -0.4f, 0, 0, 1.1f), ("pot", 0.25f, 0.2f, 60, 0.9f), ("pot", 0.1f, -0.35f, 130, 0.75f))),
                 In(cosy, "Linen that flutters in the wind.", Thing("banner", "Linen banner", 2, Item.Rods, new Vector2(0.7f, 0.3f), ("banner", 0, 0, 0, 1))),
                 Palisade()
-            };
+            }.WithLofts();
+        }
+
+        /// <summary>Adds the loft rooms of all homes at the end, where they change no number in a save.</summary>
+        static List<Plan> WithLofts(this List<Plan> all)
+        {
+            foreach (var home in all.FindAll(p => p.villagers > 0))
+            {
+                float far = home.half.y - 0.6f;   // the gable of a longhouse
+                for (int stage = 1; stage <= 2; stage++)
+                {
+                    int side = stage == 1 ? 1 : -1;   // at the far end first, then above the door on the other side
+                    all.Add(home.id == "hut" ? Loft(home, stage, new Vector3(side * 1.65f, 1.35f, 0), 90 * side, 1.42f, 0.75f, false)
+                        : home.id == "timber" ? Loft(home, stage, new Vector3(-4, 3.15f, side * 1.6f), -90, 1.45f, 1, false)
+                        : Loft(home, stage, new Vector3(side * 2.75f, 2.4f, side * (far - 1.5f)), 90 * side, 0.973f, 1, true));
+                }
+            }
+            return all;
+        }
+
+        /// <summary>A room under the roof with a dormer. The foot of its front lies on the roof, which rises by slope metres per metre. In a longhouse it has a floor on the posts and a ladder.</summary>
+        static Plan Loft(Plan home, int stage, Vector3 foot, float facing, float slope, float size, bool floor)
+        {
+            bool tiled = home.id == "timber"; string white = tiled ? "White" : "";
+            var p = new Plan { id = home.id + "+" + stage, on = home.id, stage = stage, name = stage == 1 ? "Loft room" : "Second loft room", epoch = Mathf.Max(1, home.epoch), villagers = 1, half = home.half, phases = new[] { "Floor and beams", tiled ? "White plaster" : "Clay daub", tiled ? "Tiled roof" : "Thatched roof" } };
+            var turn = Quaternion.Euler(0, facing, 0); Vector3 At(float x, float y, float z) => foot + turn * (new Vector3(x, y, z / slope) * size);
+            if (floor)
+            {
+                const float high = 2.2f; float z = foot.z, inward = -Mathf.Sign(z);
+                foreach (int e in new[] { -1, 1 }) Beam(p, Item.Post, 0, "post", new Vector3(-1.5f, high, z + e * 1.4f), new Vector3(1.5f, high, z + e * 1.4f), 0.16f);
+                for (int i = -2; i <= 2; i++) Add(p, Item.Post, 0, "plank", new Vector3(i * 0.6f, high + 0.1f, z - 1.5f), Quaternion.LookRotation(Vector3.up, Vector3.forward), new Vector3(2.2f, 3, 1));
+                Add(p, Item.Post, 0, "loftLadder", new Vector3(-0.9f, 0, z + inward * 2.3f), Quaternion.Euler(-inward * 17, 0, 0), Vector3.one);
+            }
+            foreach (int e in new[] { -1, 1 }) Beam(p, Item.Post, 0, "post", At(e * 0.6f, -0.3f, -0.12f), At(e * 0.6f, 0.75f, -0.12f), 0.1f);
+            Beam(p, Item.Post, 0, "post", At(0, 1.25f, -0.05f), At(0, 1.25f, -1.35f), 0.1f);
+            var deep = new Vector3(size, size, size / slope);
+            Add(p, Item.Daub, 1, "loftFront" + white, foot, turn, deep);
+            foreach (int e in new[] { -1, 1 }) Add(p, Item.Daub, 1, "loftCheek" + white, At(e * 0.65f, 0, 0), turn, deep);
+            foreach (string half in new[] { "L", "R" }) Add(p, tiled ? Item.Tile : Item.Thatch, 2, "loft" + (tiled ? "Tile" : "Reed") + half, foot, turn, deep);
+            return p;
         }
 
         /// <summary>The fixed village of the first version: saves from then only tick the parts off, in this order.</summary>

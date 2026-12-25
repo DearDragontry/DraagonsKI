@@ -77,7 +77,7 @@ namespace Villages
         /// <summary>A building from above: a thatched or tiled roof, a deck, a field, or the glowing outline of a building site.</summary>
         void House(Painter2D p, Site s)
         {
-            var plan = s.plan; var turn = Quaternion.Euler(0, plan.yaw, 0); float hx = Mathf.Max(plan.half.x, 0.6f), hz = Mathf.Max(plan.half.y, 0.6f);
+            if (s.plan.on != null) return; var plan = s.plan; var turn = Quaternion.Euler(0, plan.yaw, 0); float hx = Mathf.Max(plan.half.x, 0.6f), hz = Mathf.Max(plan.half.y, 0.6f);
             Vector2 Q(float x, float z) => At(plan.pos + turn * new Vector3(x * hx, 0, z * hz));
             void Four(Color c, Vector2 a, Vector2 b, Vector2 d, Vector2 e) => Look.Poly(p, c, a.x, a.y, b.x, b.y, d.x, d.y, e.x, e.y);
             if (!s.Complete)

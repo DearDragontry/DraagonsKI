@@ -16,7 +16,7 @@ namespace Villages
     {
         public Site site;
         readonly Dictionary<int, GameObject> ghosts = new Dictionary<int, GameObject>();
-        int ghostPhase = -1; GameObject plans, wheel; bool furnished; GameObject[] solid; readonly List<Vector3> smokes = new List<Vector3>();
+        int ghostPhase = -1; GameObject plans, wheel; bool furnished, home; GameObject[] solid; readonly List<Vector3> smokes = new List<Vector3>();
         Light[] hearths; float glow;   // brightness of the lights at night
 
         public static SiteView Create(Transform parent, Site s)
@@ -67,7 +67,8 @@ namespace Villages
             }
             int covered = System.Array.FindIndex(site.plan.phases, x => x.StartsWith("Wattle")), coat = System.Array.FindIndex(site.plan.phases, x => x is "Clay daub" or "White plaster");
             if (site.Complete && covered >= 0 && coat > covered) for (int i = 0; i < solid.Length; i++) if (site.plan.slots[i].phase == covered) solid[i].GetComponent<Renderer>().enabled = false;   // nobody sees the rods in the clay again
-            if (site.Complete && hearths == null && site.plan.villagers > 0 && site.plan.id != "timber") MoveIn();
+            if (site.Complete && hearths == null && site.plan.villagers > 0 && site.plan.on == null && site.plan.id != "timber") MoveIn();
+            if (site.Complete && !home && site.plan.villagers > 0 && site.plan.on == null) { home = true; Loft.Create(gameObject, site); }
             if (site.Complete && !furnished && (site.plan.id is "oven" or "well" or "granary" or "pen" or "workshop" or "hall" or "timber" or "mill" or "torch" or "tower" or "bench" or "bridge" or "footbridge" or "field")) Furnish();
         }
 

@@ -8,6 +8,7 @@
   "kidsMost": 6, "kidsPer": 4, "kidRun": 4.2, "tagReach": 1.4,
   "villagerSpeed": 2.2, "villagerGatherSeconds": 5, "villagerCarry": 2,
   "xpPerGather": 6, "xpBase": 72, "xpStep": 36, "milestoneBase": 15, "milestoneStep": 8,
+  "loftShells": [40, 80],
   "fieldSeconds": 180, "fieldGrain": 8, "ovenGrain": 16, "bakeSeconds": 15, "loafGrain": 2, "millBread": 2, "farmerCarry": 4, "mealSeconds": 480, "fedPace": 0.25, "moodMeal": 0.04,
   "partCost": 2, "maxSites": 220, "maxFolk": 90, "maxHeaps": 100, "heapNear": 1.2,
   "wishSeconds": 420, "wishPause": 110, "wishShells": 8, "wishMost": 5, "moodGain": 0.25, "moodLoss": 0.12, "moodGreet": 0.03, "moodPace": 0.3,

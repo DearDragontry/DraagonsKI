@@ -194,6 +194,7 @@ namespace Villages
                     if (op.a < 0 || op.a >= Plans.Catalog.Count) return false;
                     var plan = Plans.Sized(Plans.Catalog[op.a].id, op.b).At(new Vector3(op.x, 0, op.z), op.yaw);
                     if (Refuses(plan) != null) return false;
+                    if (plan.on != null) Shells -= B.loftShells[plan.stage - 1];
                     Found(plan);
                     return true;
                 case Deed.Raze:
@@ -327,8 +328,9 @@ namespace Villages
         /// <summary>Why a building may not stand there, in English, or null when it may.</summary>
         public string Refuses(Plan p)
         {
-            if (p.group == null || p.epoch > Epoch) return "This comes in a later epoch";
+            if (p.group == null && p.on == null || p.epoch > Epoch) return "This comes in a later epoch";
             if (sites.Count >= B.maxSites) return "The village has as many buildings as it can take";
+            if (p.on != null) return !sites.Exists(s => NextLoft(s) is Plan next && next.id == p.id && Same(next, p)) ? "Only a finished house gets a loft room" : Shells < B.loftShells[p.stage - 1] ? "Not enough shells" : null;
             bool line = IsLine(p);
             if (p.deck > 0)
             {
@@ -442,6 +444,18 @@ namespace Villages
         public bool Found(string kind, Vector3 at, float yaw, int who = -1, int cut = 0) => Do(new Op { what = Deed.Found, who = who, a = Plans.Catalog.FindIndex(p => p.id == kind), b = cut, x = at.x, z = at.z, yaw = yaw });
 
         Site Found(Plan p) { var s = new Site(nextSite++, p); sites.Add(s); Ways(); Founded?.Invoke(s); return s; }
+        static bool Same(Plan a, Plan b) => (a.pos - b.pos).sqrMagnitude < 0.0001f && a.yaw == b.yaw;
+        /// <summary>The loft room that a finished house can get next, in its place, or null.</summary>
+        public Plan NextLoft(Site home)
+        {
+            if (!home.Complete || home.plan.villagers == 0 || folk.Count >= B.maxFolk) return null;
+            for (int stage = 1; Plans.Find(home.plan.id + "+" + stage) is Plan p; stage++)
+                if (sites.Find(s => s.plan.id == p.id && Same(s.plan, home.plan)) is Site there) { if (!there.Complete) return null; } else return p.epoch <= Epoch ? p.At(home.plan.pos, home.plan.yaw) : null;
+            return null;
+        }
+        /// <summary>Pays for the next loft room of a house and plans it. Then it is built like any other building.</summary>
+        public bool Extend(Site home) => NextLoft(home) is Plan p && Found(p.id, p.pos, p.yaw, me);
+
         /// <summary>Homes where people live stay.</summary>
         public bool CanRaze(Site s) => s.plan.group != null && !(s.Complete && s.plan.villagers > 0);
         public bool Raze(Site s) => Do(new Op { what = Deed.Raze, who = me, a = s.id });

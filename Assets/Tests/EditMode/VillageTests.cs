@@ -222,6 +222,34 @@ namespace Villages.Tests
             var old = v.Save(); foreach (var s in old.sites) { s.grown = 0; s.grain = -5; } var w = New(); w.Load(old); Assert.IsTrue(w.sites.TrueForAll(s => s.grain == 0));
         }
 
+        // ---------- loft rooms ----------
+        [Test] public void AHouseGetsTwoLoftRoomsForShellsAndGoods()
+        {
+            foreach (var kind in Plans.Catalog.FindAll(p => p.villagers > 0 && p.on == null))
+            {
+                var v = New(); for (int e = 0; e < Plans.EpochNames.Length; e++) Finish(v, e);
+                var home = v.sites.Find(s => s.plan.id == kind.id); int before = v.Population, houses = v.Count(kind.id), sum = v.B.loftShells[0] + v.B.loftShells[1];
+                for (int stage = 1; stage <= 2; stage++)
+                {
+                    int shells = v.Shells; Assert.GreaterOrEqual(shells, sum); Assert.IsTrue(v.Extend(home), kind.id); var loft = v.sites[v.sites.Count - 1]; Assert.AreEqual(shells - v.B.loftShells[stage - 1], v.Shells); Assert.AreEqual(home.plan.pos, loft.plan.pos);
+                    Assert.IsFalse(v.Extend(home), "one after the other"); Assert.IsFalse(v.CanRaze(loft)); Assert.AreEqual(before + stage - 1, v.Population);
+                    foreach (var part in loft.plan.slots) { var at = part.Center; Assert.IsTrue(Mathf.Abs(at.x) < home.plan.half.x && Mathf.Abs(at.z) < home.plan.half.y, "inside the footprint: " + part.model); }
+                    Assert.IsFalse(v.Place(loft, 0, 0), "costs goods"); Sample.Raise(v, loft); Assert.AreEqual(before + stage, v.Population);
+                }
+                Assert.IsFalse(v.Extend(home), "two are enough"); Assert.AreEqual(houses, v.Count(kind.id)); Assert.IsFalse(v.CanRaze(home));
+                string text = JsonUtility.ToJson(v.Save()); var w = New(); w.Load(JsonUtility.FromJson<SaveData>(text)); Assert.AreEqual(text, JsonUtility.ToJson(w.Save())); Assert.IsNull(w.NextLoft(w.Find(home.id)));
+            }
+        }
+
+        [Test] public void ALoftRoomNeedsAFinishedHouseAndShells()
+        {
+            var v = New(); var hut = Place(v, "hut", 10, 12); Sample.Raise(v, hut, 5); Assert.IsFalse(v.Extend(hut)); Sample.Raise(v, hut); Assert.IsFalse(v.Extend(hut), "not in the first epoch");
+            Finish(v, 0); while (v.Shells >= v.B.loftShells[0] && v.Buy(0)) { } if (v.Shells < v.B.loftShells[0]) Assert.IsFalse(v.Extend(hut), "too few shells");
+            Assert.IsFalse(v.Found("hut+1", new Vector3(30, 0, 30), 0), "not without a house"); Assert.IsFalse(v.Found("hut+2", hut.plan.pos, hut.plan.yaw), "not the second before the first");
+            Finish(v, 1); var house = v.sites.Find(s => s.plan.id == "house4"); var door = house.plan.Door(); Assert.IsTrue(v.Extend(house)); Sample.Raise(v, v.sites[v.sites.Count - 1]); var middle = house.plan.pos;
+            var way = v.paths.Find(door + Vector3.up * 0, middle); Assert.Less((way[way.Count - 1] - middle).magnitude, 1.5f, "still in by the door");
+        }
+
         // ---------- goods on the ground ----------
         [Test] public void LoadOnTheGroundCanBePickedUpAgain()
         {

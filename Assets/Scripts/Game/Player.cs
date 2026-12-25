@@ -195,7 +195,7 @@ namespace Villages
             placeWait -= dt;
             var ray = new Ray(cam.transform.position, cam.transform.forward); var target = Before(ray);
             var site = Aim(ray, out int slot); bool have = site != null && V.carry[(int)site.plan.slots[slot].item] >= V.B.partCost;
-            if (target?.Prompt is string words && !(have && target is HeapView))   // who builds beside a heap sets their parts before they take new ones
+            if (target?.Prompt is string words && !(have && target is HeapView or Loft))   // who builds beside a heap or a house sets their parts first
             {
                 prompt = words; Take(target.Needs);
                 if (use) target.Use(dt);

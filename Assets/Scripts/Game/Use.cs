@@ -356,6 +356,32 @@ namespace Villages
         }
     }
 
+    /// <summary>A finished house, as long as it can get another loft room.</summary>
+    public class Loft : MonoBehaviour, IUse
+    {
+        Site s; float held;
+        static Village V => Game.I.V;
+        public static void Create(GameObject go, Site s) => go.AddComponent<Loft>().s = s;
+        public string Prompt
+        {
+            get
+            {
+                if (!(V.NextLoft(s) is Plan next)) return null;
+                string what = T("{0} for one more villager: {1} shells", T(next.name), V.B.loftShells[next.stage - 1]);
+                return V.Refuses(next) == null ? Options.Hint(Act.Use, T("{0} (hold)", what)) : what;
+            }
+        }
+        /// <summary>Nobody spends shells by a stray click.</summary>
+        public void Use(float dt)
+        {
+            held = Time.time - last < 0.2f ? held + dt : 0; last = Time.time;
+            if (held < 0.7f || !V.Extend(s)) return;
+            held = 0; Sfx.Play("wood"); Game.I.hud.Banner(T("Loft room planned"), T("Bring what it needs, or let the villagers do it."));
+        }
+        float last;
+        public void Help(float dt) { }
+    }
+
     /// <summary>A finished field: the wheat grows, ripe it can be reaped.</summary>
     public class Crop : MonoBehaviour, IUse
     {

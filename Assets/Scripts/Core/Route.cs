@@ -30,12 +30,12 @@ namespace Villages
         public void Lay(List<Site> sites, int epoch)
         {
             (land ??= Bare()).CopyTo(cost, 0);
-            foreach (var s in sites) if (s.DoneCount > 0 && Roofed(s.plan)) Fill(s.plan, Eaves, 0.8f);   // first, so that no margin takes a wall away
+            foreach (var s in sites) if (s.plan.on == null && s.DoneCount > 0 && Roofed(s.plan)) Fill(s.plan, Eaves, 0.8f);   // first, so that no margin takes a wall away
             foreach (var f in Plans.FirePlace) Fill(f, Wall);
             foreach (var w in Plans.Workplaces) if (w.epoch <= epoch) Fill(w, Wall);
             foreach (var s in sites)
             {
-                if (s.DoneCount == 0) continue;
+                if (s.DoneCount == 0 || s.plan.on != null) continue;   // a loft room stands in no way of its own
                 if (s.plan.deck > 0) { if (s.Complete) Fill(s.plan, Meadow); }
                 else if (s.plan.id == "ring") Ring();
                 else if (s.plan.id != "gate" && s.plan.id != "field") Fill(s.plan, Wall);

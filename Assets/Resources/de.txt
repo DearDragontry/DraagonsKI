@@ -504,3 +504,11 @@ Reap wheat	Weizen ernten
 Bread is baking: {0} %	Brot wird gebacken: {0} %
 The oven needs grain from a field	Der Ofen braucht Getreide von einem Feld
 Bread in the store: {0}	Brot im Vorrat: {0}
+{0} for one more villager: {1} shells	{0} für einen Bewohner mehr: {1} Muscheln
+Loft room planned	Dachkammer geplant
+Bring what it needs, or let the villagers do it.	Bring, was sie braucht, oder überlass es den Bewohnern.
+Loft room	Dachkammer
+Second loft room	Zweite Dachkammer
+Floor and beams	Boden und Balken
+Only a finished house gets a loft room	Nur ein fertiges Haus bekommt eine Dachkammer
+Not enough shells	Zu wenig Muscheln

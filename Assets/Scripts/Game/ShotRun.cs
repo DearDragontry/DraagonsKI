@@ -357,7 +357,7 @@ namespace Villages
             Time.timeScale = 1; int carried = G.villagers.Count(v => v.Bears && v.Brings); Check(carried > 0, carried + " Bewohner tragen Holz zur Hütte"); foreach (var s in V.sites.ToArray()) Sample.Raise(V, s); yield return new WaitForSeconds(1);
             int late = G.villagers.Count(v => v.Bears && v.Brings); Check(late == 0, "eine Sekunde nach dem letzten Teil tragen noch " + late + " etwas hin"); if (busy != null) yield return Look("h9_fertig", busy.plan.pos + new Vector3(0, 0, -10), busy.plan.pos, 0.4f);
             yield return Farming();
-            G.hud.ToggleMap(); yield return Snap("h9_karte"); G.hud.Close(); for (int e = 3; e < Plans.EpochNames.Length; e++) Sample.Build(V, e); yield return new WaitForSeconds(5); G.hud.ToggleMap(); yield return Snap("h9_karte_gross"); G.hud.Close(); G.hud.Show(Page.Help); yield return Snap("h9_hilfe"); G.hud.Close();
+            G.hud.ToggleMap(); yield return Snap("h9_karte"); G.hud.Close(); for (int e = 3; e < Plans.EpochNames.Length; e++) Sample.Build(V, e); yield return new WaitForSeconds(5); yield return Lofts(); G.hud.ToggleMap(); yield return Snap("h9_karte_gross"); G.hud.Close(); G.hud.Show(Page.Help); yield return Snap("h9_hilfe"); G.hud.Close();
         }
 
         /// <summary>What nobody may walk through, the marks of taking down, and somebody with a task but no work.</summary>
@@ -411,6 +411,25 @@ namespace Villages
             }
             Time.timeScale = 1; G.player.enabled = true; Check(V.folk.Count(p => p.full > 0) >= 3, "ein Bauer macht " + V.folk.Count(p => p.full > 0) + " Bewohner satt, Brot " + V.Bread + ", Getreide im Ofen " + oven.grain); if (V.Bread == 0) V.Stoke(oven, 8); foreach (var p in V.folk) p.full = 999;
             Time.timeScale = 4; yield return new WaitForSeconds(V.B.bakeSeconds * 2.2f); Time.timeScale = 1; Check(V.Bread > 0, "Brot im Vorrat: " + V.Bread); yield return Snap("j5_anzeige"); G.hud.ToggleVillage(); yield return Snap("j5_aufgaben"); G.hud.Close();
+        }
+
+        /// <summary>Both loft rooms of every kind of house: asked for by the player, planned, half built and finished, by day and at night.</summary>
+        IEnumerator Lofts()
+        {
+            for (int i = 0; i < V.carry.Length; i++) V.carry[i] = 0;
+            foreach (string kind in new[] { "hut", "house4", "timber" })
+            {
+                var home = V.sites.Find(s => s.plan.id == kind && s.Complete); int people = V.Population, shells = V.Shells; var turn = Quaternion.Euler(0, home.plan.yaw, 0); float side = kind == "timber" ? -1 : 1, len = home.plan.half.y;
+                Vector3 Side(float s, float far, float z) => home.plan.pos + turn * new Vector3(s * (home.plan.half.x + far), 0, z);
+                yield return Look("k0_" + kind + "_vorher", Side(side, 0.9f, 0), home.plan.pos + Vector3.up, 0.42f); Check(G.player.prompt != null && G.player.prompt.Contains(V.B.loftShells[0].ToString()), kind + ", Dachkammer angeboten: " + G.player.prompt);
+                var loft = home; for (float t = 0; t < 3 && loft == home; t += Time.deltaTime) { FindObjectsByType<Loft>().First(l => l.GetComponent<SiteView>().site == home).Use(Time.deltaTime); if (V.sites.Last().plan.on == kind) loft = V.sites.Last(); yield return null; }
+                Check(loft != home && V.Shells == shells - V.B.loftShells[0], kind + ", bezahlt: " + (shells - V.Shells)); if (loft == home) continue;
+                float z = kind == "house4" ? len - 2.1f : side < 0 ? 1.6f : 0;
+                yield return Look("k1_" + kind + "_geplant", Side(side, 5, z + 2), home.plan.pos + turn * new Vector3(0, 0, z) + Vector3.up * 2.4f, 0.42f); Sample.Raise(V, loft); V.Extend(home); Sample.Raise(V, V.sites.Last()); yield return new WaitForSeconds(1);
+                Check(V.Population == people + 2, kind + ", " + (V.Population - people) + " neue Bewohner"); yield return Look("k2_" + kind + "_fertig", Side(side, 5, z + 2), home.plan.pos + turn * new Vector3(0, 0, z) + Vector3.up * 2.4f, 0.42f);
+                yield return Look("k3_" + kind + "_andere_seite", Side(kind == "timber" ? -1 : -side, 6, -z - 2), home.plan.pos + turn * new Vector3(0, 0, -z) + Vector3.up * 2.4f, 0.42f); yield return Look("k4_" + kind + "_nacht", Side(side, 6, z + 3), home.plan.pos + Vector3.up * 2, 0.9f);
+                if (kind == "house4") { yield return Look("k5_innen", home.plan.pos + turn * new Vector3(0.6f, 0, -1), home.plan.pos + turn * new Vector3(-0.4f, 1.9f, len), 0.42f); yield return Look("k5_innen_tuer", home.plan.pos + turn * new Vector3(0.6f, 0, 1), home.plan.pos + turn * new Vector3(-0.4f, 1.9f, -len), 0.42f); }
+            }
         }
 
         /// <summary>Every kind of wish once: seen from afar, in words close by, and granted.</summary>
