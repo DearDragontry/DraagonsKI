@@ -293,7 +293,7 @@ namespace Villages
             Options.I.uiScale = 1; G.hud.Scale();
             yield return Clicks();
             G.hud.Show(Page.Title); yield return new WaitForSeconds(1); yield return Snap("m8_titel_dorf");
-            Options.I.uiScale = 3; G.hud.Scale(); yield return Snap("m8_titel_3"); Options.I.uiScale = 1;
+            Options.I.uiScale = 3; G.hud.Scale(); G.hud.Show(Page.Title); yield return new WaitForSeconds(1); yield return Snap("m8_titel_3"); Options.I.uiScale = 1;
         }
 
         static void Bare(bool on) { Game.I.hud.ShowPlay(!on); Game.I.player.ShowHands(!on); }

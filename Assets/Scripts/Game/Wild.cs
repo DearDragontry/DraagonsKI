@@ -43,7 +43,7 @@ namespace Villages
         Beast kind; Build build; List<Wild> pack = none; bool fawn;
         Transform body, head, tail; Transform[] legs, shins, wings;
         Pose pose; Vector3 home, target, from; float wait, speed, yaw, phase, own, look, lift, alarm, trust, still, fly, think, told, high, fond, petted; Someone seen, friend; float far;
-        Vector3 toPlace; bool placed; float rest;
+        Vector3 toPlace; bool placed; float rest, asked, left; Vector3 corner;
 
         /// <summary>True while it runs or flies from somebody.</summary>
         public bool Fleeing => alarm > 0 || pose == Pose.Fly;
@@ -110,7 +110,7 @@ namespace Villages
         static Wild Create(Transform parent, Beast kind, Vector3 home, int number, System.Random luck)
         {
             var w = new GameObject(kind.id).AddComponent<Wild>(); w.transform.SetParent(parent, false);
-            w.kind = kind; var b = w.build = Builds[kind.id]; w.home = home; w.trust = w.Tame ? 1 : 0; w.own = (float)luck.NextDouble() * 100; w.yaw = w.own * 3.6f;
+            w.kind = kind; w.corner = home; var b = w.build = Builds[kind.id]; w.home = home; w.trust = w.Tame ? 1 : 0; w.own = (float)luck.NextDouble() * 100; w.yaw = w.own * 3.6f;
             w.body = new GameObject("body").transform; w.body.SetParent(w.transform, false);
             w.fawn = kind.id == "deer" && number >= 3; float size = w.fawn ? 0.62f : 0.92f + 0.16f * (float)luck.NextDouble(); w.transform.localScale = Vector3.one * size;
             var touch = w.gameObject.AddComponent<SphereCollider>(); touch.isTrigger = true; touch.radius = Mathf.Max(0.35f, b.hip * 0.7f); touch.center = Vector3.up * Mathf.Max(0.2f, b.hip);
@@ -139,7 +139,7 @@ namespace Villages
             float water = Land.FromWater(p.x, p.z);
             if ((p - Land.Middle).magnitude > Land.Border + 8) return false;
             if (build.way == Way.Swim) return water < build.dry && p.z > Land.ShoreZ - 24;
-            if (water < build.dry || !V.paths.Open(p) || new Vector2(p.x, p.z).magnitude < 5) return false;
+            if (water < build.dry || !V.paths.Open(p) || new Vector2(p.x, p.z).magnitude < (Tame ? 1.6f : 5)) return false;
             var c = Cell(p.x, p.z);
             for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) if (trunks.TryGetValue(c + new Vector2Int(i, k), out var near)) foreach (var t in near) if ((t - new Vector2(p.x, p.z)).sqrMagnitude < 0.8f) return false;
             return true;
@@ -227,12 +227,14 @@ namespace Villages
         void Go(float dt)
         {
             if (pose == Pose.Fly) { Soar(dt); return; }
-            var to = Flat(target - transform.position); bool run = alarm > 0 || Tame && fond > 0 && to.magnitude > 5, moves = pose == Pose.Move && to.magnitude > 0.2f;
+            // the dog knows the ways around the houses
+            if (Tame && pose == Pose.Move && Time.time > asked) { asked = Time.time + 0.4f; var road = V.paths.Find(transform.position, target); corner = road.Count > 1 && Flat(road[0] - transform.position).magnitude < 0.6f ? road[1] : road[0]; left = Flat(target - transform.position).magnitude; }
+            var to = Flat((Tame ? corner : target) - transform.position); bool run = alarm > 0 || Tame && fond > 0 && left > 5, moves = pose == Pose.Move && to.magnitude > 0.2f;
             if (run && build.way == Way.Hop) to = Quaternion.Euler(0, 55 * Mathf.Sin(Time.time * 3.2f + own), 0) * to;   // a hare doubles back and forth
             float want = !moves ? 0 : run ? kind.run : kind.walk * (pack[0] != this && to.magnitude > 9 ? 1.8f : 1);
             if (moves)
             {
-                var way = Steer(to.normalized, Mathf.Max(1.2f, speed * 0.5f));
+                var way = Steer(to.normalized, Mathf.Min(Mathf.Max(1.2f, speed * 0.5f), to.magnitude));
                 float turn = Quaternion.LookRotation(way).eulerAngles.y; yaw = Mathf.MoveTowardsAngle(yaw, turn, dt * (run ? 260 : 110));
                 want *= Mathf.Lerp(1, 0.25f, Mathf.Abs(Mathf.DeltaAngle(yaw, turn)) / 120);
             }
