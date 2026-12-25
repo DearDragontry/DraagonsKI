@@ -643,8 +643,9 @@ namespace Villages
             sun.intensity *= 1 - 0.72f * dull; horizon = RenderSettings.fogColor = Color.Lerp(horizon, grey, 0.85f * dull);
             RenderSettings.fogStartDistance = Mathf.Lerp(60, 25, dull); RenderSettings.fogEndDistance = Mathf.Lerp(420, 190, dull);   // the hills are 200 to 260 m away and stay visible by day
             Sky(day, h, light, glow * (1 - dull), horizon, seam);
-            RenderSettings.ambientSkyColor = Color.Lerp(Art.Col("night") * 1.7f, Art.Col("day") * 0.75f, light);
-            RenderSettings.ambientEquatorColor = Color.Lerp(Art.Col("night"), Art.Col("linen") * 0.55f, light);
+            float warm = 0.85f * glow * (1 - dull);   // the evening sky lights the shade too: half from above, half from its burning rim
+            RenderSettings.ambientSkyColor = Color.Lerp(Color.Lerp(Art.Col("night") * 1.7f, Art.Col("day") * 0.75f, light), Color.Lerp(Art.Col("duskTop"), horizon, 0.5f) * 0.65f, warm);
+            RenderSettings.ambientEquatorColor = Color.Lerp(Color.Lerp(Art.Col("night"), Art.Col("linen") * 0.55f, light), horizon * 0.5f, warm);
             RenderSettings.ambientGroundColor = Color.Lerp(Art.Col("night") * 0.6f, Art.Col("oak") * 0.5f, light);
             Shader.SetGlobalFloat("_SunSize", Mathf.Lerp(0.018f, 0.03f, Night));
             fireLight.shadows = Night > 0.1f && Options.I.quality > 0 ? LightShadows.Soft : LightShadows.None;
