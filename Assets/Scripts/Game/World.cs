@@ -372,7 +372,7 @@ namespace Villages
             foreach (var r in rocks)
             {
                 var p = r.position; p.y = Mathf.Min(0, Seen(p.x, p.z)); r.position = p;
-                if (p.y >= Lake.Level) continue;
+                if (p.y >= Lake.Level) { Stand(r); continue; }
                 float radius = 0.55f * r.localScale.x; things.Add(new Flow.Thing { at = new Vector2(p.x, p.z), radius = radius, hold = 1 });
                 if (Land.Shore(p.x) < p.z && p.y + radius > Lake.Level) stones.Add(new Vector3(p.x, radius, p.z));
             }
@@ -407,10 +407,39 @@ namespace Villages
                 for (int i = 0; i < 16; i++) open[(z + i / 4) * MapSize + x + i % 4] = with;
             }
             foreach (var t in trees) { var at = t.transform.position; Pixels(at, 6, (i, x, z) => open[i] *= 1 - 0.75f * Mathf.SmoothStep(1, 0, (new Vector2(x - at.x, z - at.z).magnitude - 1) / 5)); }
-            var shade = new Texture2D(MapSize, MapSize, TextureFormat.R8, false, true) { name = "Schatten unter Kronen", wrapMode = TextureWrapMode.Clamp };
-            shade.SetPixelData(System.Array.ConvertAll(open, o => (byte)((1 - o) * 255)), 0); shade.Apply(false, true);
+            shades = new byte[2 * open.Length]; for (int i = 0; i < open.Length; i++) shades[2 * i] = (byte)((1 - open[i]) * 255);
+            shade = new Texture2D(MapSize, MapSize, TextureFormat.RG16, false, true) { name = "Schatten unter Kronen", wrapMode = TextureWrapMode.Clamp };
+            shade.SetPixelData(shades, 0); shade.Apply(false);
             Shader.SetGlobalTexture("_Shade", shade); Shader.SetGlobalColor("_Litter", Color.Lerp(Art.Col("oakDark"), Art.Col("moss"), 0.35f).linear);
         }
+
+        byte[] shades; Texture2D shade; readonly List<Transform> feet = new List<Transform>(); bool stood; int razed = -1;
+        /// <summary>Darkens the ground within 60 cm of an upright part or a stone, in green beside the shade of the crowns.</summary>
+        public void Stand(Transform part) { feet.Add(part); Foot(part); }
+        void Foot(Transform part)
+        {
+            if (part.GetComponent<Renderer>().bounds.min.y > 0.25f || Mathf.Abs(part.up.y) < 0.95f) return;
+            const float wide = 0.6f; var box = part.GetComponent<MeshFilter>().sharedMesh.bounds; var half = Vector3.Scale(box.extents, part.lossyScale); half.y = 0;
+            var mid = part.TransformPoint(box.center); var turn = Quaternion.Inverse(part.rotation); stood = true;
+            Pixels(mid, half.magnitude + wide, (i, x, z) =>
+            {
+                var l = turn * new Vector3(x - mid.x, 0, z - mid.z); float away = new Vector2(Mathf.Max(Mathf.Abs(l.x) - half.x, 0), Mathf.Max(Mathf.Abs(l.z) - half.z, 0)).magnitude;
+                shades[2 * i + 1] = Max(shades[2 * i + 1], Mathf.SmoothStep(1, 0, away / wide));
+            });
+        }
+        /// <summary>A building is torn down: its parts are gone in the next frame, then the ground is drawn anew.</summary>
+        public void Razed() => razed = Time.frameCount;
+        void Feet()
+        {
+            if (razed >= 0 && Time.frameCount > razed)
+            {
+                razed = -1; stood = true; feet.RemoveAll(f => f == null);
+                for (int i = 1; i < shades.Length; i += 2) shades[i] = 0;
+                foreach (var f in feet) Foot(f);
+            }
+            if (stood) { stood = false; shade.SetPixelData(shades, 0); shade.Apply(false); }
+        }
+
         static byte Max(byte old, float with) => (byte)Mathf.Max(old, Mathf.Clamp01(with) * 255);
 
         /// <summary>A trodden way along the corners of a path, strongest at its end.</summary>
@@ -669,7 +698,7 @@ namespace Villages
             Shader.SetGlobalVector("_HazeFire", halo);
             var bounce = (Vector4)(Firelight.linear * (0.022f * fireLight.intensity * Night)); bounce.w = 1 / 40f;
             Shader.SetGlobalVector("_FireBounce", bounce);
-            Hearths();
+            Hearths(); Feet();
             Art.Mat("glass").color = Color.Lerp(Art.Col("glass"), Art.Col("ember") * 1.8f, Night);   // light behind the windows
             Art.Mat("lantern").SetFloat("_Glow", Mathf.Lerp(0.45f, 2.4f, Night));   // nobody lights a lantern by day
             for (int i = 0; i < flames.Length; i++)

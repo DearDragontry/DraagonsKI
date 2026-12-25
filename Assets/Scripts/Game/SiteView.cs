@@ -35,6 +35,7 @@ namespace Villages
             var p = site.plan.slots[i];
             var go = Art.Make(p.model, transform, p.pos, p.rot, p.scale);
             go.AddComponent<BoxCollider>();   // passt sich der Form des Teils an
+            if (site.plan.deck <= 0 && site.plan.id != "field") Game.I.world.Stand(go.transform);
             return solid[i] = go;
         }
 
