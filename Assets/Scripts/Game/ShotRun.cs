@@ -10,7 +10,7 @@ namespace Villages
 {
     /// <summary>
     /// Unattended check: start the game with -shots [folder]. It builds the sample village by the real rules, lets the villagers work and wish, takes
-    /// pictures, measures the frame rate, writes bericht.txt and quits. "-menues" takes only the menus and clicks through them, "-tiere" only the animals, "-regen" only the rain, "-film" the trailer, "-gastgeber" and "-gast" two games that play together, "-schnell" leaves out the
+    /// pictures, measures the frame rate, writes bericht.txt and quits. "-menues" takes only the menus and clicks through them, "-tiere" only the animals, "-regen" only the rain, "-film" the trailer, "-gastgeber" and "-gast" two games that play together, "-tempo" only the frame rate, "-einzeln" every part drawn on its own to compare, "-schnell" leaves out the
     /// menus and the working villagers, -nur "name,x,y,z,yaw,pitch,time;..." takes only these pictures of the finished village. It never touches a save.
     /// </summary>
     public class ShotRun : MonoBehaviour
@@ -42,6 +42,7 @@ namespace Villages
 
         IEnumerator Run()
         {
+            if (Has("-einzeln")) ((UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline).gpuResidentDrawerMode = UnityEngine.Rendering.GPUResidentDrawerMode.Disabled;
             yield return new WaitForSeconds(2);
             yield return Snap("00_titel");
             if (Has("-gast") || Has("-gastgeber")) { yield return Together(Has("-gast")); if (V.Guest || Has("-gastgeber")) Done(); yield break; }
@@ -61,10 +62,10 @@ namespace Villages
                 Done(); yield break;
             }
 
-            if (Has("-regen"))
+            if (Has("-regen") || Has("-tempo"))
             {
                 for (int e = 0; e < Plans.EpochNames.Length; e++) Sample.Build(V, e);
-                yield return new WaitForSeconds(6); yield return Showers(); Done(); yield break;
+                yield return new WaitForSeconds(6); yield return Has("-tempo") ? Tempo() : Showers(); Done(); yield break;
             }
             if (Has("-tiere")) { yield return Animals(); Done(); yield break; }
             // the camp: the way into the game as the player sees it
@@ -96,6 +97,13 @@ namespace Villages
             yield return Evening();
             G.hud.Show(Page.Title); yield return new WaitForSeconds(1); yield return Snap("50_titel_dorf"); G.hud.Close();
 
+            yield return Tempo();
+            Done();
+        }
+
+        /// <summary>The frame rate at five places in every quality.</summary>
+        IEnumerator Tempo()
+        {
             int asked = Options.I.quality;
             for (int q = 2; q >= 0; q--)
             {
@@ -107,7 +115,6 @@ namespace Villages
                 }
             }
             Options.I.quality = asked; Options.Apply();
-            Done();
         }
 
         /// <summary>Building freely: catalogue, a place that fits, one that does not, and the first parts.</summary>

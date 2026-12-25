@@ -47,6 +47,7 @@ Shader "Villages/Village"
             #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #define VILLAGE_FORWARD
             #include "Village.hlsl"
             ENDHLSL
@@ -59,12 +60,13 @@ Shader "Villages/Village"
             ColorMask 0
 
             HLSLPROGRAM
-            #pragma target 3.5
+            #pragma target 4.5
             #pragma shader_feature_local _ALPHATEST_ON
             #pragma vertex ShadowVertex
             #pragma fragment DepthFragment
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #define VILLAGE_SHADOW
             #include "Village.hlsl"
             ENDHLSL
@@ -77,11 +79,12 @@ Shader "Villages/Village"
             ColorMask R
 
             HLSLPROGRAM
-            #pragma target 3.5
+            #pragma target 4.5
             #pragma shader_feature_local _ALPHATEST_ON
             #pragma vertex DepthVertex
             #pragma fragment DepthFragment
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #include "Village.hlsl"
             ENDHLSL
         }
@@ -92,12 +95,13 @@ Shader "Villages/Village"
             Tags { "LightMode" = "DepthNormals" }
 
             HLSLPROGRAM
-            #pragma target 3.5
+            #pragma target 4.5
             #pragma shader_feature_local _ALPHATEST_ON
             #pragma vertex DepthVertex
             #pragma fragment DepthNormalsFragment
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #include "Village.hlsl"
             ENDHLSL
         }

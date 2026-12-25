@@ -65,7 +65,8 @@ namespace Villages
             var shadows = new SerializedObject(urp);
             foreach (var name in new[] { "m_AdditionalLightShadowsSupported", "m_SoftShadowsSupported" }) shadows.FindProperty(name).boolValue = true;   // for the campfire
             shadows.ApplyModifiedPropertiesWithoutUndo();
-             urp.msaaSampleCount = 4; urp.supportsHDR = true;
+             urp.gpuResidentDrawerMode = GPUResidentDrawerMode.InstancedDrawing;   // thousands of parts and trees; needs "m_BrgStripping: 2" in GraphicsSettings
+            urp.msaaSampleCount = 4; urp.supportsHDR = true;
             EditorUtility.SetDirty(urp);
             GraphicsSettings.defaultRenderPipeline = urp;
             for (int i = 0; i < QualitySettings.names.Length; i++) { QualitySettings.SetQualityLevel(i, false); QualitySettings.renderPipeline = urp; }

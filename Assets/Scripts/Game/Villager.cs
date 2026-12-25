@@ -230,8 +230,9 @@ namespace Villages
 
         bool TakeSeat()
         {
-            var free = new List<int>(); 
+            var free = new List<int>();
             for (int n = 0; n < 6; n++) if (Vacant(n)) free.Add(n);
+            if (free.Count <= Game.I.players.FindAll(p => !p.sits).Count && person.wish != Wish.Fire) free.Clear();   // the last ones are for the players
             // by day a bench will do, in the evening everybody wants to the fire
             if (person.wish != Wish.Fire && Game.I.world.Night < 0.3f) { free.Clear(); foreach (var s in V.sites) if (s.plan.id == "bench" && s.Complete) for (int k = 0; k < 2; k++) if (Vacant(10 + s.id * 2 + k)) free.Add(10 + s.id * 2 + k); }
             if (free.Count == 0) return false;
