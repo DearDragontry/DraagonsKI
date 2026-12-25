@@ -3,12 +3,20 @@ using UnityEngine;
 
 namespace Villages
 {
+    /// <summary>The way up a lookout tower. Down again it is one step over the rail.</summary>
+    public class Climb : MonoBehaviour, IUse
+    {
+        public string Prompt => Lang.T("Climb up");
+        public void Use(float dt) { Sfx.Play("wood"); Game.I.player.Teleport(transform.TransformPoint(0, 6.4f, 0), transform.eulerAngles.y + 180); }
+        public void Help(float dt) { }
+    }
+
     /// <summary>Shows one building: placed parts solid, open parts of the current phase as a glowing plan.</summary>
     public class SiteView : MonoBehaviour
     {
         public Site site;
         readonly Dictionary<int, GameObject> ghosts = new Dictionary<int, GameObject>();
-        int ghostPhase = -1; GameObject plans; bool furnished;
+        int ghostPhase = -1; GameObject plans, wheel; bool furnished; GameObject[] solid; readonly List<Vector3> smokes = new List<Vector3>();
         Light[] hearths; float glow;   // brightness of the lights at night
 
         public static SiteView Create(Transform parent, Site s)
@@ -16,7 +24,7 @@ namespace Villages
             var v = new GameObject(s.plan.name).AddComponent<SiteView>();
             v.transform.SetParent(parent, false);
             v.transform.SetPositionAndRotation(s.plan.pos, Quaternion.Euler(0, s.plan.yaw, 0));
-            v.site = s;
+            v.site = s; v.solid = new GameObject[s.done.Length];
             for (int i = 0; i < s.done.Length; i++) if (s.done[i]) v.Solid(i);
             v.Refresh();
             return v;
@@ -27,7 +35,7 @@ namespace Villages
             var p = site.plan.slots[i];
             var go = Art.Make(p.model, transform, p.pos, p.rot, p.scale);
             go.AddComponent<BoxCollider>();   // passt sich der Form des Teils an
-            return go;
+            return solid[i] = go;
         }
 
         public void Placed(int i)
@@ -39,7 +47,7 @@ namespace Villages
 
         public void Refresh()
         {
-            bool active = Game.I.V.Active(site);
+            const bool active = true;
             if (plans == null) { plans = new GameObject("Geplant"); plans.transform.SetParent(transform, false); }
             int phase = active ? site.Phase : -1;
             if (phase != ghostPhase)
@@ -56,15 +64,17 @@ namespace Villages
                 foreach (int i in ghosts.Keys) if (site.done[i]) gone.Add(i);
                 foreach (int i in gone) { Destroy(ghosts[i]); ghosts.Remove(i); }
             }
+            int covered = System.Array.FindIndex(site.plan.phases, x => x.StartsWith("Wattle")), coat = System.Array.FindIndex(site.plan.phases, x => x is "Clay daub" or "White plaster");
+            if (site.Complete && covered >= 0 && coat > covered) for (int i = 0; i < solid.Length; i++) if (site.plan.slots[i].phase == covered) solid[i].GetComponent<Renderer>().enabled = false;   // nobody sees the rods in the clay again
             if (site.Complete && hearths == null && site.plan.villagers > 0 && site.plan.id != "timber") MoveIn();
-            if (site.Complete && !furnished && (site.plan.id is "oven" or "well" or "granary" or "pen" or "workshop" or "hall" or "timber")) Furnish();
+            if (site.Complete && !furnished && (site.plan.id is "oven" or "well" or "granary" or "pen" or "workshop" or "hall" or "timber" or "mill" or "torch" or "tower" or "bench")) Furnish();
         }
 
         /// <summary>What stands in and around a finished building that is no plain home.</summary>
         void Furnish()
         {
-            furnished = true; Art.Make("d_" + site.plan.id, transform, Vector3.zero);
-            void Smoke(float x, float y, float z) => Fx.I.chimneys.Add(transform.TransformPoint(x, y, z));
+            furnished = true; if (site.plan.id is not ("torch" or "tower" or "bench")) Art.Make("d_" + site.plan.id, transform, Vector3.zero);
+            void Smoke(float x, float y, float z) { smokes.Add(transform.TransformPoint(x, y, z)); Fx.I.chimneys.Add(smokes[^1]); }
             void Lights(float power, float range, params Vector3[] at) { glow = power; hearths = System.Array.ConvertAll(at, p => World.PointLight(transform, p, range)); }
             switch (site.plan.id)
             {
@@ -72,6 +82,13 @@ namespace Villages
                 case "workshop": Smoke(1.25f, 2.1f, 2.2f); Lights(1.5f, 4, new Vector3(1.25f, 0.6f, 3.7f)); break;
                 case "hall": Smoke(0, 5.4f, 0); Lights(9, 8, new Vector3(0, 1.5f, 0.05f)); hearths[0].shadows = LightShadows.Soft; break;   // the walls hold it back
                 case "timber": Smoke(3.48f, 6.9f, 1.46f); Lights(4, 6, new Vector3(-4.17f, 2.3f, 3.75f), new Vector3(-0.02f, 2.3f, 3.75f), new Vector3(5.4f, 2.6f, -0.9f)); break;
+                case "bench": gameObject.AddComponent<Seat>().first = 10 + site.id * 2; break;
+                case "torch": Lights(5, 7, new Vector3(0, 2.1f, 0)); break;
+                case "tower": var ladder = gameObject.AddComponent<BoxCollider>(); ladder.isTrigger = true; ladder.size = new Vector3(3.4f, 3, 3.4f); ladder.center = new Vector3(0, 1.5f, 0); gameObject.AddComponent<Climb>(); break;
+                case "mill":
+                    wheel = new GameObject("Mühlrad"); wheel.transform.SetParent(transform, false); wheel.transform.localPosition = Plans.MillAxle;
+                    for (int i = 0; i < solid.Length; i++) if (site.plan.slots[i].phase == 4) solid[i].transform.SetParent(wheel.transform, true);
+                    break;
                 case "pen": Game.I.world.Fold(transform.TransformPoint(-0.8f, 0, 1.2f)); break;
             }
         }
@@ -90,13 +107,19 @@ namespace Villages
                 for (float z = back + 1.5f; z < -back; z += 3) Art.Make("d_bay", transform, new Vector3(0, 0, z));
                 for (int i = 0; i < 2; i++) Art.Make("d_basket", transform, new Vector3(-0.95f + i * 0.5f, 0, back - 0.5f - i * 0.45f), i * 100, 1 - i * 0.25f);
             }
-            Fx.I.chimneys.Add(transform.position + Vector3.up * (site.plan.epoch == 0 ? 3.4f : 4.8f));
+            smokes.Add(transform.position + Vector3.up * (hut ? 3.4f : 4.8f)); Fx.I.chimneys.Add(smokes[^1]);
         }
 
         void Update()
         {
             if (plans != null) plans.SetActive(!Game.I.hud.Title || Game.I.V.Epoch == 0);   // the title shows what stands, only an empty meadow shows the plan
-            if (hearths != null) foreach (var l in hearths) l.intensity = Game.I.world.Night * glow;
+            if (wheel != null) wheel.transform.localRotation = Quaternion.Euler(Time.time * -24 % 360, 0, 0);
+            if (hearths == null) return;
+            // far away nobody sees the light on the walls, and every light costs
+            bool near = (Game.I.player.cam.transform.position - transform.position).sqrMagnitude < 70 * 70; float flicker = site.plan.id == "torch" ? 0.85f + 0.3f * Mathf.PerlinNoise(Time.time * 6, site.id * 3.7f) : 1;
+            foreach (var l in hearths) { l.enabled = near && Game.I.world.Night > 0.01f; l.intensity = Game.I.world.Night * glow * flicker; }
         }
+
+        void OnDestroy() { if (Fx.I != null) foreach (var s in smokes) Fx.I.chimneys.Remove(s); }
     }
 }

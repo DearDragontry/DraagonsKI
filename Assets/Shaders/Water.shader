@@ -9,8 +9,9 @@ Shader "Villages/Water"
         _FoamColor("Foam", Color) = (1, 1, 1, 1)
         [NoScaleOffset] _FlowMap("Current: metres per second in x and z, metres to the bank, foam", 2D) = "black" {}
         _FlowArea("Current: corner x, corner z, 1 / size", Vector) = (0, 0, 1, 1)
+        [NoScaleOffset] _StreamMap("The same for river, brook and pond", 2D) = "black" {}
+        _StreamArea("Their corner and size", Vector) = (0, 0, 1, 1)
         _Waves("Waves: calm up to z, fade length, height", Vector) = (0, 1, 0, 0)
-        _Bed("Lake bed: z of the bend, height there, rise per metre in the lake, rise at the shore", Vector) = (0, -1, 0, 0)
     }
 
     SubShader
@@ -42,10 +43,11 @@ Shader "Villages/Water"
             half4 _FoamColor;
             float4 _FlowArea;
             float4 _Waves;
-            float4 _Bed;
+            float4 _StreamArea;
             CBUFFER_END
 
             TEXTURE2D(_FlowMap);
+            TEXTURE2D(_StreamMap);
             // set by Lake.cs
             TEXTURE2D(_MirrorTexture);
             float4x4 _MirrorView;   // world to the picture of the mirrored camera
@@ -145,6 +147,15 @@ Shader "Villages/Water"
                 return seen * flash * flash * smoothstep(0.988, 0.997, dot(reflect(-view, tilted), sun));
             }
 
+            // 1 on the rings that drops of rain leave
+            float Rings(float2 p, float pixel)
+            {
+                float2 q = p * 1.7; int2 cell = (int2)floor(q); float life = _Time.y * 1.2 + Hash(int3(cell, 0), 31), old = frac(life); uint turn = (uint)(int)floor(life) & 1023;
+                float2 at = cell + 0.35 + 0.3 * float2(Hash(int3(cell, 1), turn), Hash(int3(cell, 2), turn));
+                float edge = max(0.05, pixel * 3);
+                return (1 - smoothstep(0, edge, abs(length(q - at) - 0.33 * old))) * (1 - old) * step(Hash(int3(cell, 3), turn), _Weather.x) * saturate(2 - pixel * 8);
+            }
+
             half4 WaterFragment(Varyings i) : SV_Target
             {
                 float3 p = i.positionWS, n = normalize(i.normalWS), view = GetWorldSpaceNormalizeViewDir(p);
@@ -153,14 +164,15 @@ Shader "Villages/Water"
                 shadowFacet = float3(0, 1, 0);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(p), p, half4(1, 1, 1, 1));
                 float4 flow = SAMPLE_TEXTURE2D_LOD(_FlowMap, sampler_LinearClamp, (p.xz - _FlowArea.xy) * _FlowArea.zw, 0);
+                flow = lerp(flow, SAMPLE_TEXTURE2D_LOD(_StreamMap, sampler_LinearClamp, (p.xz - _StreamArea.xy) * _StreamArea.zw, 0), saturate((p.z - _Waves.x) * 0.25 + 0.5));
                 bool rich = _PatternDetail > 0.5;   // not at Niedrig
                 Drift drift = (Drift)0;
                 drift.foam = 0.5;
                 if (rich) drift = Carried(p.xz, flow.xy, pixel);
 
                 // the water itself
-                float bed = _Bed.y + (p.z - _Bed.x) * (p.z < _Bed.x ? _Bed.z : _Bed.w);
-                half3 color = lerp(_BaseColor.rgb, _ShoreColor.rgb, exp(-max(p.y - bed, 0) * 2.5));
+                float deep = 1.5 * smoothstep(0, 3.4, flow.z);   // like Land.Bed
+                half3 color = lerp(_BaseColor.rgb, _ShoreColor.rgb, exp(-deep * 2.5));
                 color = lerp(color, _ShoreColor.rgb, 0.22 * drift.streak);
                 half3 light = sun.color * saturate(dot(n, sun.direction)) * lerp(0.6, 1, sun.shadowAttenuation) + SampleSH(n);
                 color *= light * (1 - 0.6 * _Stars);   // deep water swallows moonlight, or the lake would outshine the sky
@@ -172,6 +184,8 @@ Shader "Villages/Water"
                 float3 calm = normalize(lerp(float3(0, 1, 0), n, 0.5 * rough) + ripple * 0.1);
                 half fresnel = 0.04 + 0.86 * pow(1 - saturate(dot(view, normalize(lerp(float3(0, 1, 0), n, rough) + ripple * 0.16))), 4);
                 color = lerp(color, Mirrored(reflect(-view, calm)), fresnel);
+
+                if (_Weather.x > 0) color += 0.55 * light * Rings(p.xz, pixel);
 
                 // foam: a broken line that laps at the bank, rings and wakes from the map
                 float lap = 0.06 + 0.04 * sin(_Time.y * 0.8 + 6 * Noise(p.xz * 0.5, 3));

@@ -5,6 +5,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using static Villages.Lang;
 
 namespace Villages
 {
@@ -15,21 +16,33 @@ namespace Villages
         public static readonly Vector3 Spawn = new Vector3(0, 0.1f, 3.2f);
 
         public Village V { get; private set; }
-        public World world; public Player player; public Hud hud;
+        public World world; public Player player; public Hud hud; public Builder builder; public Chatter chatter; public Kids kids; Friends friends;
         /// <summary>Test runs never write a save.</summary>
         public bool saveBlocked;
         public readonly List<Villager> villagers = new List<Villager>();
+        /// <summary>Everybody who plays here. The first is the player at this computer.</summary>
+        public readonly List<Someone> players = new List<Someone> { new Someone() };
         readonly Dictionary<Site, SiteView> views = new Dictionary<Site, SiteView>();
         float time = 0.36f, saveWait; bool fainting, started;
-        static bool screenSet, skipTitle;   // beim Neuladen der Szene bleibt das Fenster, wie es ist
+        static bool screenSet, skipTitle; static Page first;   // beim Neuladen der Szene bleibt das Fenster, wie es ist
         GameObject marker; Site markSite; int markSlot = -1, markFrame;
 
         /// <summary>Folder of save and options. "-save [folder]" uses another one, so tests leave the player's village alone.</summary>
-        public static string Folder { get; } = FindFolder();
+        public static string Folder => folder ??= FindFolder();
+        static string folder;
         static string FindFolder()
         {
             var args = Environment.GetCommandLineArgs(); int i = Array.IndexOf(args, "-save") + 1;
-            return i > 0 && i < args.Length ? Directory.CreateDirectory(args[i]).FullName : Application.persistentDataPath;
+            return i > 0 && i < args.Length ? Directory.CreateDirectory(args[i]).FullName : Inherit(Application.persistentDataPath, "How they build the Villages");
+        }
+        /// <summary>Copies villages and options from the folder of the game's former name, once, and leaves the old folder as it is.</summary>
+        public static string Inherit(string now, string former)
+        {
+            var old = new DirectoryInfo(Path.Combine(Path.GetDirectoryName(now), former));
+            if (!old.Exists || Directory.Exists(now) && Directory.GetFiles(now, "*.json").Length > 0) return now;
+            Directory.CreateDirectory(now);
+            foreach (var f in old.GetFiles("*.json*")) f.CopyTo(Path.Combine(now, f.Name), true);
+            return now;
         }
         public const int Slots = 5;
         // der erste Platz heißt wie in der ersten Fassung
@@ -48,7 +61,9 @@ namespace Villages
             saveBlocked = ShotRun.Requested;
             var balance = JsonUtility.FromJson<Balance>(Resources.Load<TextAsset>("balance").text);
             V = new Village(balance);
-            var saved = saveBlocked ? null : ReadSave(Options.I.slot, V);
+            // a guest builds the world from the village of the host
+            var saved = Friends.Arrive(out int seat);
+            if (saved != null) { V.Load(saved); V.me = seat; V.Ask = _ => { }; } else if (!saveBlocked) saved = ReadSave(Options.I.slot, V);
             bool loaded = saved != null;
 
             gameObject.AddComponent<Sfx>();
@@ -56,30 +71,56 @@ namespace Villages
             world.Build(V);
             player = new GameObject("Spieler").AddComponent<Player>();
             player.Teleport(Spawn, 180);
-            if (loaded) { time = saved.time; player.cold = saved.cold; player.Teleport(saved.player + Vector3.up * 0.1f, 180); }
-            Fx.Create();
+            if (loaded) { time = saved.time; player.cold = V.Me.cold; player.Teleport(V.Me.at == Vector3.zero ? Spawn : V.Me.at + Vector3.up * 0.1f, 180); }
+            Fx.Create(); builder = gameObject.AddComponent<Builder>(); chatter = gameObject.AddComponent<Chatter>(); kids = new GameObject("Children").AddComponent<Kids>(); friends = gameObject.AddComponent<Friends>(); Steam.Begin();
             hud = new GameObject("Anzeige").AddComponent<Hud>();
+            world.Settle(V.sites);
             foreach (var s in V.sites) views[s] = SiteView.Create(world.transform, s);
             world.SetEpoch(V.Epoch);
             SyncVillagers();
 
             V.PartPlaced += (s, i) => views[s].Placed(i);
             V.SiteDone += OnSiteDone;
+            V.Founded += s => { world.Settle(V.sites); views[s] = SiteView.Create(world.transform, s); };
+            V.Razed += s => { if (views.Remove(s, out var view)) Destroy(view.gameObject); world.Settle(V.sites); };
+            V.Wished += p => { if (Body(p) is Villager v) v.Wishes(); };
+            V.Granted += (p, who) =>
+            {
+                if (who == V.me) { hud.Toast(T("{0} is happy. +{1} shells", p.Name, V.B.wishShells)); Sfx.Play("done", 0.4f); }
+                if (Body(p) is Villager v) { v.Wave(2.4f); Fx.Joy(v.transform.position + Vector3.up * 1.9f); chatter.Say(v, Talk.Thanks, who); }
+            };
+            V.Greeted += (p, who, follow) => { if (Body(p) is Villager v) { v.Wave(); if (follow) v.follow = who; } };
+            V.Said += (p, text, who) => { if (Body(p) is Villager v) { v.Talks(1.2f + text.Length * 0.04f); string words = T(text, "", NameOf(who)); hud.Say(v, char.ToUpper(words[0]) + words.Substring(1)); } };
+            V.Felled += world.OnFelled; var rain = gameObject.AddComponent<Rain>(); V.Rained += rain.Begin;
+            V.Waved += who =>
+            {
+                if (players.Find(p => p.hero == who) is not Someone one) return;
+                if (one == players[0]) player.Wave(); else friends.Wave(one);
+                foreach (var v in villagers) if (v.person != null && (v.transform.position - one.at).magnitude < 14) { v.Greeted(one); if (Feast && one.at.magnitude < 10) v.Merry(); }
+                foreach (var a in world.wild) a.Called(one);
+                chatter.Waved(one);
+            };
+            V.Thrown += (who, to) => { if (players.Find(p => p.hero == who) is Someone one) Stick.Throw(one, to); }; V.Tagged += kids.Tagged;
+            V.Stroked += (n, who) => { if (n >= 0 && n < world.wild.Count && players.Find(p => p.hero == who) is Someone one) { world.wild[n].Stroked(one); if (who == V.me) player.Stroke(world.wild[n].transform, world.wild[n].Back); } };
             V.EpochDone += OnEpochDone;
-            V.Milestone += n => { hud.Banner(n + " Teile gesetzt", "+" + Balance.MilestoneReward(n) + " Muscheln"); Sfx.Play("done", 0.6f); };
-            V.StrengthUp += l => hud.Toast("Du wirst stärker: Kraft " + l + ", du trägst " + V.Capacity + " Teile");
+            V.Milestone += (n, reward) => { hud.Banner(T("{0} parts set", n), T("+{0} shells", reward)); Sfx.Play("done", 0.6f); };
+            V.StrengthUp += (who, l) => { if (who == V.me) hud.Toast(T("You grow stronger: strength {0}, you carry {1} parts", l, V.Capacity)); };
             Options.Apply();
             if (!screenSet) { screenSet = true; Options.ApplyScreen(); }
-            if (loaded) SaveNote = WrittenAt(Options.I.slot);
+            if (loaded && !V.Guest) SaveNote = WrittenAt(Options.I.slot);
             hud.Init(this, loaded);
-            if (skipTitle) { skipTitle = false; hud.Close(); }
+            if (V.Guest) Friends.Now?.Enter(V);
+            if (skipTitle) { skipTitle = false; hud.Close(); } else if (first != Page.Title) { hud.Show(first); first = Page.Title; }
             if (saveBlocked) gameObject.AddComponent<ShotRun>(); else Probe.Begin();
         }
 
         void OnSiteDone(Site s)
         {
             Sfx.Play("done"); Fx.Finished(s.plan);
-            hud.Banner(s.plan.name + " ist fertig", s.plan.villagers > 0 ? s.plan.villagers + " Bewohner ziehen ein. Gib ihnen mit [" + Options.KeyName(Act.Village) + "] eine Aufgabe." : "");
+            hud.Banner(T("Finished: {0}", T(s.plan.name)), s.plan.villagers > 0 ? T("{0} villagers move in. Give them a task with [{1}].", s.plan.villagers, Options.KeyName(Act.Village)) : "");
+            var door = s.plan.pos + Quaternion.Euler(0, s.plan.yaw, 0) * Vector3.forward * (s.plan.half.y + 1);
+            if (s.plan.half.x > 1.2f && s.plan.deck <= 0) world.Trail(door, V.paths.Find(door, Vector3.zero));
+            chatter.Near(s.plan.pos, 25, Talk.Built);
             SyncVillagers();
             Save();
         }
@@ -89,19 +130,27 @@ namespace Villages
             Sfx.Play("horn", 0.7f);
             world.SetEpoch(V.Epoch);
             foreach (var v in views.Values) v.Refresh();
-            if (V.Won) hud.Banner("Dein Dorf steht!", V.Placed + " Teile, " + V.Population + " Bewohner. Du kannst dich weiter umsehen.", 12);
-            else hud.Banner(Plans.EpochNames[V.Epoch] + " · " + Plans.EpochYears[V.Epoch], Plans.EpochFacts[V.Epoch], 12);
+            if (V.Won) hud.Banner(T("Your village stands!"), T("{0} parts, {1} villagers. Keep building as long as you like.", V.Placed, V.Population), 12);
+            else hud.Banner(T(Plans.EpochNames[V.Epoch]) + " · " + T(Plans.EpochYears[V.Epoch]), T(Plans.EpochFacts[V.Epoch]), 12);
         }
 
-        /// <summary>Creates missing villagers and hands out the tasks chosen in the village window.</summary>
+        /// <summary>Gives everybody who has moved in a body.</summary>
         public void SyncVillagers()
         {
-            while (villagers.Count < V.Population) villagers.Add(Villager.Create(world.transform, Villager.FreeSpot(), villagers.Count));
-            if (hud.Title) return;   // im Titelbild spazieren alle nur
-            var left = (int[])V.jobs.Clone();
-            foreach (var v in villagers) if (v.job >= 0) { if (left[v.job] > 0) left[v.job]--; else v.job = -1; }
-            foreach (var v in villagers)
-                if (v.job < 0) { int j = Array.FindIndex(left, n => n > 0); if (j < 0) break; v.job = j; left[j]--; }
+            foreach (var p in V.folk) if (Body(p) == null) villagers.Add(Villager.Create(world.transform, Villager.FreeSpot(), p.n).Be(p));
+        }
+
+        /// <summary>The body of a villager, or null while they are moving in.</summary>
+        public Villager Body(Person p) => villagers.Find(v => v.person == p);
+        /// <summary>What villagers call a player.</summary>
+        public string NameOf(int hero) => NameOf(players.Find(p => p.hero == hero));
+        public string NameOf(Someone one) => one != null && one.name != "" ? one.name : T("my friend");
+        /// <summary>The player closest to a place.</summary>
+        public Someone Nearest(Vector3 to, out float far)
+        {
+            Someone best = null; far = float.MaxValue;
+            foreach (var p in players) { float d = (p.at - to).magnitude; if (d < far) { far = d; best = p; } }
+            return best;
         }
 
         /// <summary>Marks the part the player is aiming at for this frame.</summary>
@@ -122,9 +171,11 @@ namespace Villages
             {
                 if (keys != null && keys.escapeKey.wasPressedThisFrame) hud.Escape();
                 else if (Options.Pressed(Act.Village)) hud.ToggleVillage();
+                else if (Options.Pressed(Act.Build)) hud.ToggleBuild();
             }
             if (marker != null && Time.frameCount > markFrame + 1) { Destroy(marker); markSlot = -1; }
-            if (!hud.Paused)
+            var me = players[0]; me.hero = V.me; me.at = player.transform.position; me.speed = player.Speed; me.cold = player.cold; me.name = Options.I.name; me.look = Options.I.look; me.yaw = player.transform.eulerAngles.y; me.works = player.Swinging; me.sits = player.Sitting; me.count = V.Carried; me.item = (Item)Mathf.Max(0, Array.FindIndex(V.carry, c => c > 0));
+            if (!hud.Paused || Friends.Live && !hud.Title)
             {
                 foreach (var s in V.stations) s.Tick(Time.deltaTime);
                 time = (time + Time.deltaTime / V.B.daySeconds) % 1;
@@ -149,14 +200,22 @@ namespace Villages
         {
             bool fresh = V.Placed == 0;
             started = true; player.ShowHands(true); SyncVillagers();
-            if (fresh) hud.Banner(Plans.EpochNames[0] + " · " + Plans.EpochYears[0], Plans.EpochFacts[0], 10);
+            if (fresh) hud.Banner(T(Plans.EpochNames[0]) + " · " + T(Plans.EpochYears[0]), T(Plans.EpochFacts[0]), 10);
         }
 
         /// <summary>Saves and goes back to the title screen.</summary>
-        public void ToTitle() { Save(); Reload(); }
+        public void ToTitle() { if (Friends.Live) Friends.Leave(); ToTitle(Page.Title); }
+        public void ToTitle(Page page) { Save(); first = page; Reload(); }
+        /// <summary>Saves and goes to the village of a friend.</summary>
+        public void Travel() { Save(); skipTitle = true; Reload(); }
 
+        /// <summary>True in the evening: there is music by the fire, and people dance.</summary>
+        public bool Feast => world.Night > 0.1f && time > 0.5f && time < 0.92f && Rain.Now < 0.3f;
         /// <summary>Sets the time of day, used by the picture run.</summary>
         public void SetTime(float t) => time = t;
+        public float Clock => time;
+        /// <summary>The whole village as it is now.</summary>
+        public SaveData Snapshot() { var d = V.Save(); d.time = time; return d; }
 
         public void Faint() { if (!fainting) StartCoroutine(FaintRoutine()); }
 
@@ -170,7 +229,7 @@ namespace Villages
             for (float t = 1; t > 0; t -= Time.deltaTime) { hud.Fade(t); yield return null; }
             hud.Fade(0);
             fainting = false;
-            hud.Toast("Dir war zu kalt. Du bist am Feuer aufgewacht, deine Last ist weg.");
+            hud.Toast(T("You got too cold. You woke up by the fire, your load is gone."));
         }
 
         // ---------- Speichern ----------
@@ -184,7 +243,7 @@ namespace Villages
                 catch (Exception e)
                 {
                     // unlesbar: aufheben statt überschreiben
-                    Debug.LogWarning("Spielstand nicht lesbar: " + e.Message);
+                    Debug.LogWarning("Save not readable: " + e.Message);
                     File.Copy(path, path + ".kaputt", true);
                 }
             }
@@ -193,7 +252,7 @@ namespace Villages
 
         /// <summary>The village of a slot for the menu, or null if the slot is empty.</summary>
         public Village Peek(int slot) { var v = new Village(V.B); return ReadSave(slot, v) == null ? null : v; }
-        public static string WrittenAt(int slot) => "Zuletzt gespeichert: " + File.GetLastWriteTime(File.Exists(PathOf(slot)) ? PathOf(slot) : PathOf(slot) + ".bak").ToString("dd.MM.yyyy, HH:mm") + " Uhr";
+        public static string WrittenAt(int slot) => T("Last saved: {0}", File.GetLastWriteTime(File.Exists(PathOf(slot)) ? PathOf(slot) : PathOf(slot) + ".bak").ToString(Lang.German ? "dd.MM.yyyy, HH:mm" : "d MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture));
 
         /// <summary>First slot without a save, or -1.</summary>
         public static int FreeSlot() { for (int i = 0; i < Slots; i++) if (!File.Exists(PathOf(i)) && !File.Exists(PathOf(i) + ".bak")) return i; return -1; }
@@ -218,16 +277,14 @@ namespace Villages
 
         public void Save()
         {
-            if (saveBlocked || !started) return;
+            if (saveBlocked || !started || V.Guest) return;
             try
             {
-                var d = V.Save();
-                d.time = time; d.cold = player.cold; d.player = player.transform.position;
-                File.WriteAllText(SavePath + ".neu", JsonUtility.ToJson(d));
+                File.WriteAllText(SavePath + ".neu", JsonUtility.ToJson(Snapshot()));
                 if (File.Exists(SavePath)) File.Replace(SavePath + ".neu", SavePath, SavePath + ".bak"); else File.Move(SavePath + ".neu", SavePath);
-                SaveNote = "Gespeichert um " + DateTime.Now.ToString("HH:mm") + " Uhr";
+                SaveNote = T("Saved at {0}", DateTime.Now.ToString("HH:mm"));
             }
-            catch (Exception e) { Debug.LogWarning(e); hud.Toast(SaveNote = "Speichern fehlgeschlagen: " + e.Message); }
+            catch (Exception e) { Debug.LogWarning(e); hud.Toast(SaveNote = T("Saving failed: {0}", e.Message)); }
         }
 
         void OnApplicationQuit() { Save(); Options.Save(); }

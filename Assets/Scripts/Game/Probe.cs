@@ -37,7 +37,7 @@ namespace Villages
             yield return Snap("laden_titel");
             Game.I.hud.Close(); yield return new WaitForSecondsRealtime(2); yield return Snap("laden_spiel");
 
-            for (int i = 0; i < 25; i++) { var v = Game.I.V; var s = v.sites.First(x => v.Active(x) && !x.Complete); v.Place(s, Enumerable.Range(0, s.done.Length).First(s.IsOpen)); }
+            for (int i = 0; i < 25; i++) { var v = Game.I.V; if (v.sites.All(x => x.Complete)) Sample.Build(v, Mathf.Min(v.Epoch, 6), 0); var s = v.sites.First(x => !x.Complete); v.Place(s, Enumerable.Range(0, s.done.Length).First(s.IsOpen)); }
             Game.I.Save(); int placed = Game.I.V.Placed;
             string folk = Folk(); yield return LineUp("bewohner_vorher");
             Check(placed == InFile(file), "gespeichert nach 25 weiteren Teilen: " + placed);
@@ -91,7 +91,7 @@ namespace Villages
             yield return Snap(name); Time.timeScale = 1;
         }
 
-        static int InFile(string file) => JsonUtility.FromJson<SaveData>(File.ReadAllText(file)).buildings.Sum(b => b.Count(c => c == '1'));
+        static int InFile(string file) => JsonUtility.FromJson<SaveData>(File.ReadAllText(file)).sites.Sum(b => b.done.Count(c => c == '1'));
 
         /// <summary>Waits until the scene is new.</summary>
         static IEnumerator Leave(Action how) { var old = Game.I; how(); while (Game.I == old) yield return null; yield return new WaitForSecondsRealtime(1); }

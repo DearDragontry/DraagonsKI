@@ -75,6 +75,38 @@ namespace Villages
             return map;
         }
 
+        public const int StreamWidth = 528, StreamDepth = 460;
+        public const float StreamTexel = 0.5f;
+        public static readonly Vector2 StreamCorner = new Vector2(-118, -36);
+
+        /// <summary>The same picture for the river, the brook and the pond. Their banks are curves, so the current simply follows them: fastest in the middle, all the way down to the lake.</summary>
+        public static Color[] Stream(List<Thing> stones)
+        {
+            var map = new Color[StreamWidth * StreamDepth];
+            for (int k = 0; k < StreamDepth; k++)
+                for (int i = 0; i < StreamWidth; i++)
+                {
+                    float x = StreamCorner.x + (i + 0.5f) * StreamTexel, z = StreamCorner.y + (k + 0.5f) * StreamTexel, river = -Land.FromRiver(x, z), brook = -Land.FromBrook(x, z);
+                    bool large = river > brook; float bank = Mathf.Max(river, brook), lean = large ? Land.RiverX(z + 0.5f) - Land.RiverX(z - 0.5f) : Land.BrookX(z + 0.5f) - Land.BrookX(z - 0.5f);
+                    float speed = bank <= 0 ? 0 : large ? 0.95f * Mathf.SmoothStep(0.1f, 1, bank / 3) : z > Land.Pond.z - Land.Pond.y ? 0.05f : 0.6f * Mathf.SmoothStep(0.3f, 1, bank);
+                    var way = new Vector2(-lean, -1) * (speed / Mathf.Sqrt(1 + lean * lean));
+                    map[k * StreamWidth + i] = new Color(way.x, way.y, Mathf.Max(bank, Land.Shore(x) - z), 0);   // the lake too, so that its own map takes over without a seam
+                }
+            foreach (var t in stones)
+            {
+                if (t.at.y < StreamCorner.y) continue;
+                int reach = Mathf.CeilToInt((t.radius + 1.2f) / StreamTexel), ci = (int)((t.at.x - StreamCorner.x) / StreamTexel), ck = (int)((t.at.y - StreamCorner.y) / StreamTexel);
+                for (int k = Mathf.Max(0, ck - reach); k <= Mathf.Min(StreamDepth - 1, ck + reach); k++)
+                    for (int i = Mathf.Max(0, ci - reach); i <= Mathf.Min(StreamWidth - 1, ci + reach); i++)
+                    {
+                        // foam where the water meets the stone, and a tail downstream
+                        float dx = StreamCorner.x + (i + 0.5f) * StreamTexel - t.at.x, dz = StreamCorner.y + (k + 0.5f) * StreamTexel - t.at.y, r = Mathf.Sqrt(dx * dx + (dz > 0 ? dz * dz : dz * dz * 0.3f));
+                        int at = k * StreamWidth + i; map[at].a = Mathf.Max(map[at].a, Mathf.Max(t.hold, t.foam) * 0.9f * (1 - Mathf.Clamp01((r - t.radius) / 0.7f)));
+                    }
+            }
+            return map;
+        }
+
         /// <summary>Where the surface of a rock goes through the water: pieces of a line, the rock always on the same side.</summary>
         public static List<(Vector2 a, Vector2 b)> Rim(GameObject rock)
         {

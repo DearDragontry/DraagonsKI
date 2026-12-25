@@ -9,8 +9,8 @@ namespace Villages
     {
         static Sfx self;
         Dictionary<string, AudioClip[]> clips;
-        readonly AudioSource[] near = new AudioSource[10], voices = new AudioSource[14];
-        AudioSource flat, fire, wind, water, fall, crickets;
+        readonly AudioSource[] near = new AudioSource[10], voices = new AudioSource[14], band = new AudioSource[14];
+        AudioSource flat, fire, wind, water, fall, crickets, rain;
         List<Note> piece = new List<Note>(); int next, nearNext, voiceNext;
         float clock, pause = 3, animal = 4;
 
@@ -24,8 +24,10 @@ namespace Villages
             flat = gameObject.AddComponent<AudioSource>();
             for (int i = 0; i < voices.Length; i++) voices[i] = gameObject.AddComponent<AudioSource>();
             for (int i = 0; i < near.Length; i++) near[i] = Spatial(32);
+            for (int i = 0; i < band.Length; i++) band[i] = Spatial(38);
             wind = Endless("wind", gameObject.AddComponent<AudioSource>());
             crickets = Endless("cricket", gameObject.AddComponent<AudioSource>());
+            rain = Endless("rain", gameObject.AddComponent<AudioSource>());
             fire = Endless("fire", Spatial(18));
             water = Endless("water", Spatial(26));
             fall = Endless("water", Spatial(55)); fall.transform.position = World.FallFoot(); fall.minDistance = 5; fall.pitch = 0.7f;   // deeper than the lake
@@ -60,36 +62,57 @@ namespace Villages
             a.Play();
         }
 
+        bool dark;
         void Update()
         {
-            var ear = Game.I.player.cam.transform.position; float night = Game.I.world.Night, dt = Time.unscaledDeltaTime;
+            var ear = Game.I.player.cam.transform.position; float night = Game.I.world.Night, dt = Time.captureDeltaTime > 0 ? Time.captureDeltaTime : Time.unscaledDeltaTime;   // a film runs at its own pace
             fire.volume = O.ambience; water.volume = O.ambience * 0.8f; fall.volume = O.ambience;
-            wind.volume = O.ambience * (0.1f + 0.08f * night); crickets.volume = O.ambience * 0.3f * night;
-            water.transform.position = new Vector3(ear.x, 0, World.ShoreZ - 2);
+            wind.volume = O.ambience * (0.1f + 0.08f * night); crickets.volume = O.ambience * 0.3f * night * (1 - Rain.Now); rain.volume = O.ambience * 0.75f * Rain.Now;
+            water.transform.position = Shore(ear);
 
             if ((animal -= dt) < 0)
             {
-                animal = Random.Range(5f, 14f) * (1 + night);
+                animal = Random.Range(5f, 14f) * (1 + night + 2 * Rain.Now);
                 var dir = Quaternion.Euler(0, Random.Range(0, 360f), 0) * Vector3.forward;
-                PlayAt(night > 0.6f ? "owl" : "bird", ear + dir * 14 + Vector3.up * 6, O.ambience * 0.6f);
+                var bank = Shore(ear); bool frogs = night > 0.35f && (bank - ear).magnitude < 26 && Random.value < 0.6f;
+                PlayAt(frogs ? "frog" : night > 0.6f ? "owl" : "bird", frogs ? bank : ear + dir * 14 + Vector3.up * 6, O.ambience * 0.6f);
             }
+            // the cock greets the sun
+            if (night < 0.45f && dark && Game.I.V.Epoch >= 5) PlayAt("rooster", new Vector3(24.5f, 1, -24.3f), O.ambience);
+            dark = night > 0.45f;
             Music(dt, night > 0.6f);
         }
 
+        /// <summary>The nearest water: lake, river, brook or pond.</summary>
+        static Vector3 Shore(Vector3 ear)
+        {
+            var best = new Vector3(ear.x, 0, World.ShoreZ - 2);
+            void Try(float x, float z) { var p = new Vector3(x, 0, z); if ((p - ear).sqrMagnitude < (best - ear).sqrMagnitude) best = p; }
+            Try(Land.RiverX(ear.z), ear.z); Try(Land.BrookX(Mathf.Min(ear.z, Land.Pond.z)), Mathf.Min(ear.z, Land.Pond.z)); Try(Land.Pond.x, Land.Pond.z);
+            return best;
+        }
+
+        /// <summary>Starts a new piece now.</summary>
+        public static void Tune() { self.next = self.piece.Count; self.pause = 0; }
+
         /// <summary>Plays one piece, then leaves a long pause so the music never gets in the way.</summary>
+        Villager live;
         void Music(float dt, bool night)
         {
+            // in the evening somebody plays by the fire, and the other music waits for them
+            var piper = Game.I.villagers.Find(v => v.Plays);
+            if (piper != live) { live = piper; next = piece.Count; pause = live != null ? 0.6f : 20; if (live == null) foreach (var a in band) a.Stop(); }
             if (next >= piece.Count)
             {
                 if ((pause -= dt) > 0) return;
-                piece = Tones.Compose(new System.Random(Random.Range(0, int.MaxValue)), Game.I.V.Epoch, night);
-                next = 0; clock = 0; pause = Random.Range(50f, 100f);
+                piece = live != null ? Tones.Compose(new System.Random(Game.I.V.Placed), Mathf.Max(1, Game.I.V.Epoch), false, true) : Tones.Compose(new System.Random(Random.Range(0, int.MaxValue)), Game.I.V.Epoch, night);
+                next = 0; clock = 0; pause = live != null ? 2 : Time.captureDeltaTime > 0 ? 1 : Random.Range(50f, 100f);
             }
             clock += Mathf.Min(dt, 0.1f);
             for (; next < piece.Count && piece[next].time <= clock; next++)
             {
-                var n = piece[next]; var a = voices[voiceNext++ % voices.Length];
-                a.clip = Take(n.voice); a.pitch = Mathf.Pow(2, n.pitch / 12f); a.volume = n.volume * O.music * 0.8f;
+                var n = piece[next]; var a = (live != null ? band : voices)[voiceNext++ % voices.Length]; if (live != null) a.transform.position = live.transform.position + Vector3.up;
+                a.clip = Take(n.voice); a.pitch = Mathf.Pow(2, n.pitch / 12f); a.volume = Mathf.Min(1, n.volume * O.music * (live != null ? 1.6f : 0.8f));
                 a.Play();
             }
         }

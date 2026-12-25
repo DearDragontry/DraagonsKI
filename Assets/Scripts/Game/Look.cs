@@ -113,6 +113,15 @@ namespace Villages
             Poly(p, Fade(Shade("cut", -0.1f), 0.75f), a[2] - cut, a[3] + 1, a[2], a[3], a[4], a[5], a[6], a[7], a[6] - cut, a[7]);
         }
 
+        /// <summary>A speech bubble of light linen with a tip in the middle below.</summary>
+        public static void Balloon(Painter2D p, float w, float h)
+        {
+            const float tip = 13; float b = h - tip;
+            Poly(p, new Color(0.06f, 0.03f, 0.01f, 0.4f), 6, 5, w - 4, 6, w + 1, b * 0.5f, w - 5, b + 4, w / 2 + 11, b + 4, w / 2 + 1, h + 3, w / 2 - 9, b + 4, 5, b + 4, 1, b * 0.5f);
+            Poly(p, Linen, 5, 1, w - 6, 0, w, b * 0.48f, w - 5, b, w / 2 + 10, b, w / 2, h, w / 2 - 10, b, 6, b - 1, 0, b * 0.52f);
+            Poly(p, new Color(1, 1, 1, 0.35f), 5, 1, w - 6, 0, w - 10, 5, 9, 5);
+        }
+
         /// <summary>A bar as a row of sharpened stakes, the first ones glowing.</summary>
         public static void Stakes(Painter2D p, float w, float h, int lit, Color c)
         {
@@ -155,7 +164,8 @@ namespace Villages
             { "fire", new[] { "flame 12,1 18,11 17,18 7,18 6,11", "ember 12,8 15,14 13,18 10,18 9,14", "stoneDark 2,18 7,16 9,21 4,22", "stone 15,21 17,16 22,18 20,22", "stone 9,18 15,18 15,22 9,22" } }
         };
 
-        static readonly string[] Goods = { "log", "post", "rods", "clay", "daub", "reed", "thatch", "stone", "tile" };
+        /// <summary>Icon names of the goods, in the order of <see cref="Item"/>.</summary>
+        public static readonly string[] Goods = { "log", "post", "rods", "clay", "daub", "reed", "thatch", "stone", "tile" };
         /// <summary>Adds the picture of a good.</summary>
         public static VisualElement Icon(VisualElement parent, Item item, float size) => Icon(parent, Goods[(int)item], size);
 
@@ -181,24 +191,34 @@ namespace Villages
         /// <summary>The village as a small model: every part that is placed, and a hint of every part still missing.</summary>
         public static void Model(Painter2D p, float w, float h, Village v)
         {
-            float s = Mathf.Min(w / 68, h / 46); var mid = Plans.PalisadeCenter;
+            // as large as the village: from the camp by the fire to a town on both sides of the river
+            Vector3 min = new Vector3(-26, 0, -36), max = new Vector3(26, 0, 18);   // a new village already has its lake
+            foreach (var s0 in v.sites) { float r = s0.plan.half.magnitude; min = Vector3.Min(min, s0.plan.pos - new Vector3(r, 0, r)); max = Vector3.Max(max, s0.plan.pos + new Vector3(r, 0, r)); }
+            var mid = (min + max) / 2; mid.y = 0; float reach = Mathf.Max(max.x - min.x, max.z - min.z) * 0.6f + 5, s = Mathf.Min(w / (reach * 2.06f), h / (reach * 1.4f));
             Vector2 At(Vector3 q) { q -= mid; return new Vector2(w / 2 + Vector3.Dot(Right, q) * s, h * 0.54f - Vector3.Dot(Up, q) * s); }
-            void Quad(Color c, Vector2 a, Vector2 b, Vector2 d, Vector2 e) => Poly(p, c, a.x, a.y, b.x, b.y, d.x, d.y, e.x, e.y);
 
-            // a house outside the palisade gets a tongue of land
-            float Reach(Vector3 d) { float r = 33; foreach (var s0 in v.sites) { var q = s0.plan.pos - mid; r = Mathf.Max(r, 33 + (q.magnitude - 26) * Mathf.Pow(Mathf.Max(0, Vector3.Dot(d, q.normalized)), 6)); } return r; }
             const int n = 18; var rim = new Vector2[n]; var low = new Vector2[n]; var heart = At(mid);
             for (int i = 0; i < n; i++)
             {
-                var d = Quaternion.Euler(0, i * 360f / n, 0) * Vector3.forward; d *= Reach(d) * (1 + (Rnd(i) - 0.5f) * 0.05f);
-                rim[i] = At(mid + d); low[i] = At(mid + d * 0.93f + Vector3.down * 3.2f);
+                var d = Quaternion.Euler(0, i * 360f / n, 0) * Vector3.forward * (reach * (1 + (Rnd(i) - 0.5f) * 0.05f));
+                rim[i] = At(mid + d); low[i] = At(mid + d * 0.93f + Vector3.down * reach * 0.1f);
             }
-            for (int i = 0; i < n; i++) { int k = (i + 1) % n; if (rim[i].y + rim[k].y > heart.y * 2 - s * 6) Quad(Shade("clay", -0.25f - 0.25f * Rnd(i)), rim[i], rim[k], low[k], low[i]); }
+            for (int i = 0; i < n; i++) { int k = (i + 1) % n; if (rim[i].y + rim[k].y > heart.y * 2 - s * 6) Quad(p, Shade("clay", -0.25f - 0.25f * Rnd(i)), rim[i], rim[k], low[k], low[i]); }
             var ground = new float[n * 2]; for (int i = 0; i < n; i++) { ground[i * 2] = rim[i].x; ground[i * 2 + 1] = rim[i].y; }
             Poly(p, Shade("grass", -0.18f), ground);
             for (int i = 0; i < n; i++) { int k = (i + 1) % n; Poly(p, Shade("grass", (Rnd(i + 40) - 0.7f) * 0.3f), rim[i].x, rim[i].y, rim[k].x, rim[k].y, heart.x, heart.y); }
 
             var parts = new List<(float depth, Action draw)>();
+            // water and forest as they really lie around the village
+            float cell = reach / 17;
+            for (int i = -17; i < 17; i++) for (int k = -17; k < 17; k++)
+            {
+                var c = mid + new Vector3((i + 0.5f) * cell, 0, (k + 0.5f) * cell); if ((c - mid).magnitude > reach * 0.95f) continue;
+                if (Land.FromWater(c.x, c.z) < 0) { Vector3 x = Vector3.right * cell * 0.52f, z = Vector3.forward * cell * 0.52f; Quad(p, Shade("water", (Rnd(i * 41 + k) - 0.6f) * 0.14f), At(c - x - z), At(c + x - z), At(c + x + z), At(c - x + z)); continue; }
+                float luck = Rnd(i * 57 + k * 3 + 900); if (luck > Land.Forest(c.x, c.z) * 0.75f || v.sites.Exists(q => (q.plan.pos - c).magnitude < q.plan.half.magnitude + 1)) continue;
+                var foot = At(c + new Vector3(luck - 0.3f, 0, Rnd(luck * 99) - 0.5f) * cell); float tall = (5 + 3 * luck) * s;
+                parts.Add((Vector3.Dot(Forward, c), () => { Poly(p, Shade("leaf", -0.25f), foot.x - tall * 0.34f, foot.y, foot.x, foot.y - tall, foot.x + tall * 0.34f, foot.y); Poly(p, Shade("leaf", 0.08f), foot.x - tall * 0.34f, foot.y, foot.x, foot.y - tall, foot.x + tall * 0.04f, foot.y); }));
+            }
             var fire = At(Vector3.zero);
             Poly(p, Fade(Art.Col("clay"), 0.6f), fire.x - 3 * s, fire.y, fire.x, fire.y - 1.6f * s, fire.x + 3 * s, fire.y, fire.x, fire.y + 1.6f * s);
             parts.Add((Vector3.Dot(Forward, Vector3.zero), () =>
@@ -206,39 +226,54 @@ namespace Villages
                 Poly(p, Art.Col("flame"), fire.x - 1.1f * s, fire.y, fire.x, fire.y - 3 * s, fire.x + 1.1f * s, fire.y);
                 Poly(p, Art.Col("ember"), fire.x - 0.6f * s, fire.y, fire.x, fire.y - 1.8f * s, fire.x + 0.6f * s, fire.y);
             }));
-            foreach (var site in v.sites)
-                for (int i = 0; i < site.done.Length; i++)
+            foreach (var site in v.sites) Collect(p, parts, At, s, site.plan, site.done, v.Placed > 1500);
+            Draw(parts);
+        }
+
+        static void Quad(Painter2D p, Color c, Vector2 a, Vector2 b, Vector2 d, Vector2 e) => Poly(p, c, a.x, a.y, b.x, b.y, d.x, d.y, e.x, e.y);
+
+        /// <summary>Gathers the parts of a building with their depth. "Hidden" leaves out what clay covers in a finished phase.</summary>
+        static void Collect(Painter2D p, List<(float depth, Action draw)> parts, Func<Vector3, Vector2> At, float s, Plan plan, bool[] have, bool hidden)
+        {
+            bool daubed = hidden && Array.TrueForAll(have, x => x) && plan.slots.Exists(x => x.item == Item.Daub);
+            Vector3 ToWorld(Vector3 local) => plan.pos + Quaternion.Euler(0, plan.yaw, 0) * local;
+            for (int i = 0; i < have.Length; i++)
+            {
+                var slot = plan.slots[i]; bool done = have[i]; int seed = i;
+                if (daubed && slot.item == Item.Rods) continue;
+                Vector3 World(float x, float y) => ToWorld(slot.pos + slot.rot * new Vector3(x * slot.scale.x, y * slot.scale.y, 0));
+                if (slot.across != Vector3.zero)   // a part of a baked house: its two longest directions make a plate
                 {
-                    var slot = site.plan.slots[i]; bool done = site.done[i]; int seed = i;
-                    Vector3 World(float x, float y) => site.ToWorld(slot.pos + slot.rot * new Vector3(x * slot.scale.x, y * slot.scale.y, 0));
-                    if (slot.across != Vector3.zero)   // a part of a baked house: its two longest directions make a plate
+                    Vector3 mid0 = ToWorld(slot.Center), a = ToWorld(slot.across) - plan.pos, b = ToWorld(slot.along) - plan.pos;
+                    var tone = Art.Col(slot.item switch { Item.Stone => "stone", Item.Tile => i % 3 == 0 ? "tileDark" : "tile", Item.Thatch => i % 3 == 0 ? "thatchDark" : "thatch", Item.Rods => "hide", Item.Daub => plan.epoch >= 5 ? "white" : "daub", _ => "oak" });
+                    parts.Add((Vector3.Dot(Forward, mid0), () =>
                     {
-                        Vector3 mid0 = site.ToWorld(slot.Center), a = site.ToWorld(slot.across) - site.plan.pos, b = site.ToWorld(slot.along) - site.plan.pos;
-                        var tone = Art.Col(slot.item switch { Item.Stone => "stone", Item.Tile => i % 3 == 0 ? "tileDark" : "tile", Item.Thatch => i % 3 == 0 ? "thatchDark" : "thatch", Item.Rods => "hide", Item.Daub => site.plan.id == "timber" ? "white" : "daub", _ => "oak" });
-                        parts.Add((Vector3.Dot(Forward, mid0), () =>
-                        {
-                            var flat = Vector3.Cross(a, b).normalized; if (Vector3.Dot(flat, Forward) > 0) flat = -flat;
-                            var wide = At(mid0 + a) - At(mid0); var tall = At(mid0 + b) - At(mid0); var at = At(mid0); if (wide.magnitude < 0.45f) wide = new Vector2(-tall.y, tall.x).normalized * 0.45f;
-                            Quad(done ? Shade(tone, (Rnd(seed) - 0.5f) * 0.12f + Vector3.Dot(flat, new Vector3(-0.75f, 0.6f, -0.28f)) * 0.42f - 0.22f) : Fade(Linen, 0.08f), at - wide - tall, at + wide - tall, at + wide + tall, at - wide + tall);
-                        }));
-                        continue;
-                    }
-                    bool beam = slot.model == "post" || slot.model == "plank";
-                    Color c = slot.model.StartsWith("thatch") ? Art.Col(i % 3 == 0 ? "thatchDark" : "thatch") : slot.model.StartsWith("wattle") ? Art.Col("hide") : slot.model.StartsWith("daub") ? Art.Col("daub") : slot.model == "palisade" ? Art.Col("oakDark") : Art.Col("oak");
-                    parts.Add((Vector3.Dot(Forward, World(0, 0.5f)), () =>
-                    {
-                        if (beam)
-                        {
-                            Vector2 a = At(World(0, 0)), b = At(World(0, 1)), d = (b - a).normalized;
-                            d = new Vector2(-d.y, d.x) * Mathf.Max(slot.scale.x * (slot.model == "plank" ? 0.26f : 1) * s, 0.9f) / 2;
-                            Quad(done ? Shade(c, (Rnd(seed) - 0.5f) * 0.12f) : Fade(Linen, 0.16f), a + d, b + d, b - d, a - d);
-                            return;
-                        }
-                        Vector3 p0 = World(-0.5f, 0), p1 = World(0.5f, 0), p2 = World(0.5f, 1), p3 = World(-0.5f, 1);
-                        var face = Vector3.Cross(p1 - p0, p3 - p0).normalized; if (Vector3.Dot(face, Forward) > 0) face = -face;
-                        Quad(done ? Shade(c, (Rnd(seed) - 0.5f) * 0.12f + Vector3.Dot(face, new Vector3(-0.75f, 0.6f, -0.28f)) * 0.42f - 0.22f) : Fade(Linen, 0.08f), At(p0), At(p1), At(p2), At(p3));
+                        var flat = Vector3.Cross(a, b).normalized; if (Vector3.Dot(flat, Forward) > 0) flat = -flat;
+                        var wide = At(mid0 + a) - At(mid0); var tall = At(mid0 + b) - At(mid0); var at = At(mid0); if (wide.magnitude < 0.45f) wide = new Vector2(-tall.y, tall.x).normalized * 0.45f;
+                        Quad(p, done ? Shade(tone, (Rnd(seed) - 0.5f) * 0.12f + Vector3.Dot(flat, new Vector3(-0.75f, 0.6f, -0.28f)) * 0.42f - 0.22f) : Fade(Linen, 0.08f), at - wide - tall, at + wide - tall, at + wide + tall, at - wide + tall);
                     }));
+                    continue;
                 }
+                bool beam = slot.model == "post" || slot.model == "plank" || slot.model == "seat";
+                Color c = slot.model.StartsWith("thatch") ? Art.Col(i % 3 == 0 ? "thatchDark" : "thatch") : slot.model.StartsWith("wattle") ? Art.Col("hide") : slot.model.StartsWith("daub") ? Art.Col("daub") : slot.model == "palisade" ? Art.Col("oakDark") : slot.model == "pot" ? Art.Col("tile") : slot.model == "banner" ? Art.Col("linen") : slot.item == Item.Stone ? Art.Col("stone") : slot.model.StartsWith("wheat") ? Art.Col("wheat") : Art.Col("oak");
+                parts.Add((Vector3.Dot(Forward, World(0, 0.5f)), () =>
+                {
+                    if (beam)
+                    {
+                        Vector2 a = At(World(0, 0)), b = At(World(0, 1)), d = (b - a).normalized;
+                        d = new Vector2(-d.y, d.x) * Mathf.Max(slot.scale.x * (slot.model == "plank" ? 0.26f : 1) * s, 0.9f) / 2;
+                        Quad(p, done ? Shade(c, (Rnd(seed) - 0.5f) * 0.12f) : Fade(Linen, 0.16f), a + d, b + d, b - d, a - d);
+                        return;
+                    }
+                    Vector3 p0 = World(-0.5f, 0), p1 = World(0.5f, 0), p2 = World(0.5f, 1), p3 = World(-0.5f, 1);
+                    var face = Vector3.Cross(p1 - p0, p3 - p0).normalized; if (Vector3.Dot(face, Forward) > 0) face = -face;
+                    Quad(p, done ? Shade(c, (Rnd(seed) - 0.5f) * 0.12f + Vector3.Dot(face, new Vector3(-0.75f, 0.6f, -0.28f)) * 0.42f - 0.22f) : Fade(Linen, 0.08f), At(p0), At(p1), At(p2), At(p3));
+                }));
+            }
+        }
+
+        static void Draw(List<(float depth, Action draw)> parts)
+        {
             // Reihenfolge der Teile bleibt bei gleicher Tiefe: Lehm liegt über dem Flechtwerk
             var order = new int[parts.Count]; for (int i = 0; i < order.Length; i++) order[i] = i;
             Array.Sort(order, (a, b) => { int d = parts[b].depth.CompareTo(parts[a].depth); return d != 0 ? d : a - b; });

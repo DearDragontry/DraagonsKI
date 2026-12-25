@@ -2,20 +2,20 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using static Villages.Lang;
 
 namespace Villages
 {
     /// <summary>Landscape, light, day and night, and the life that appears with every epoch.</summary>
     public class World : MonoBehaviour
     {
-        public const float ShoreZ = -33f, Border = 78f;
-        public static readonly Vector3[] StationPos = { new Vector3(-9, 0, -16), new Vector3(15, 0, -6.5f), new Vector3(2, 0, -18), new Vector3(21.5f, 0, 1.1f) };
-        static readonly Vector3 ClayPos = new Vector3(15, 0, -13);
+        public const float ShoreZ = Land.ShoreZ, Border = Land.Border;
+        public static Vector3[] StationPos => Land.Stations;
         static readonly string[] StationModels = { "s_split", "s_mix", "s_rack", "s_kiln" };
 
         public readonly List<Tree> trees = new List<Tree>();
         public readonly List<Gather> gathers = new List<Gather>();
-        readonly List<GameObject>[] byEpoch = System.Array.ConvertAll(Plans.EpochNames, _ => new List<GameObject>()); readonly List<Roamer> herd = new List<Roamer>(); readonly List<Light> torches = new List<Light>(); bool folded;
+        readonly List<GameObject>[] byEpoch = System.Array.ConvertAll(Plans.EpochNames, _ => new List<GameObject>()); public readonly List<Roamer> herd = new List<Roamer>(); public List<Wild> wild = new List<Wild>();
         ScreenSpaceAmbientOcclusionVolumeOverride ao;
         Bloom bloom; ColorAdjustments grading; DepthOfField distance; FilmGrain grain; ShadowsMidtonesHighlights mood;
         Light sun, fireLight; readonly Transform[] flames = new Transform[5]; Material[] grounds; Lake lake; Vector3[,] seen; Texture2D map, worn;
@@ -28,12 +28,7 @@ namespace Villages
 
         float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
 
-        public static float Height(float x, float z)
-        {
-            float d = Mathf.Sqrt(x * x + (z - 6) * (z - 6));
-            float k = Mathf.Clamp01((d - 48) / 40) * Mathf.Clamp01((z + 26) / 25);
-            return k * k * (1 + 5 * Mathf.PerlinNoise(x * 0.045f + 50, z * 0.045f + 50));
-        }
+        public static float Height(float x, float z) => Land.Height(x, z);
 
         public void Build(Village village)
         {
@@ -45,36 +40,39 @@ namespace Villages
             for (int i = 0; i < flames.Length; i++) flames[i] = Art.Make("flame", fire.transform, i == 0 ? new Vector3(0, 0.08f, 0) : Quaternion.Euler(0, i * 90 + 20, 0) * new Vector3(0, 0.08f, 0.2f), i * 77).transform;
             fireLight = PointLight(fire.transform, new Vector3(0, 2.4f, 0), 14);
             foreach (var t in flames) foreach (var r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
-            foreach (var p in Plans.FirePlace) if (p.id == "seat") Art.Make("seat", transform, p.pos, p.yaw);
-            string[] kinds = { "tree1", "tree1", "tree2", "pine" };
-            for (int i = 0; i < 190; i++)
+            for (int i = 1; i < Plans.FirePlace.Count; i++) { var log = Art.Make("seat", transform, Plans.FirePlace[i].pos, Plans.FirePlace[i].yaw); log.AddComponent<BoxCollider>(); log.AddComponent<Seat>().first = 2 * (i - 1); }
+            Woods();
+            for (int i = 0; i < 26; i++) { bool east = i < 16; float x = east ? R(34, 42) : R(-45, -36), z = east ? R(-13, 16) : R(22, 74); if (Land.FromWater(x, z) > 1.5f) AddGather(Art.Variant("hazel", i), Item.Rods, "Cut rods", new Vector3(x, 0, z), R(0.9f, 1.3f), 0.8f); }
+            for (int i = 0; i < 44; i++) { float x = -28 + i * 1.3f; AddGather("reeds", Item.Reed, "Cut reed", new Vector3(x, -0.3f, Land.Shore(x) + R(-1.6f, 1)), R(0.8f, 1.15f), 0.9f); }
+            for (int i = 0; i < 26; i++)
             {
-                float a = R(0, Mathf.PI * 2), r = R(36, 76), x = r * Mathf.Cos(a), z = 6 + r * Mathf.Sin(a);
-                if (z < -22 || (x > 22 && z < 18 && r < 46) || Mathf.Abs(z - 6) < 3 && r < 42) continue;
-                trees.Add(Tree.Create(transform, Art.Variant(kinds[rnd.Next(4)], i), new Vector3(x, Height(x, z), z), R(0, 360), R(0.9f, 1.45f)));
+                float a = R(0, 6.28f), z = R(-18, 100), side = rnd.Next(2) * 2 - 1;   // around the pond and here and there by the river
+                var p = i < 14 ? Land.Pond + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * R(9, 11.5f) : new Vector3(Land.RiverX(z) + side * (Land.RiverHalf + R(-0.6f, 0.4f)), 0, z); p.y = -0.3f;
+                AddGather("reeds", Item.Reed, "Cut reed", p, R(0.7f, 1.1f), 0.9f);
             }
-            for (int i = 0; i < 6; i++) { float a = (212 + i * 5) * Mathf.Deg2Rad, r = R(33, 37); trees.Add(Tree.Create(transform, Art.Variant("tree2", i), new Vector3(r * Mathf.Cos(a), 0, 6 + r * Mathf.Sin(a)), R(0, 360), R(0.9f, 1.2f))); }   // Birken für das erste Lager
-            for (int i = 0; i < 16; i++) AddGather(Art.Variant("hazel", i), Item.Rods, "Ruten schneiden", new Vector3(R(34, 42), 0, R(-13, 16)), R(0.9f, 1.3f), 0.8f);
-            for (int i = 0; i < 44; i++) AddGather("reeds", Item.Reed, "Schilf schneiden", new Vector3(-28 + i * 1.3f, -0.3f, R(-34.5f, -31.5f)), R(0.8f, 1.15f), 0.9f);
             var tufts = new List<Vector4>();
-            for (int i = 0; i < 700; i++) { float a = R(0, 6.28f), r = R(3, 62), x = r * Mathf.Cos(a), z = 6 + r * Mathf.Sin(a); if (z > -30) tufts.Add(new Vector4(x, z, R(0, 360), R(0.7f, 1.5f))); }
+            for (int i = 0; i < 1500; i++) { float a = R(0, 6.28f), r = R(3, 100), x = Land.Middle.x + r * Mathf.Cos(a), z = Land.Middle.z + r * Mathf.Sin(a); tufts.Add(new Vector4(x, z, R(0, 360), R(0.7f, 1.5f))); }
             var rocks = new List<Transform>();
-            for (int i = 0; i < 26; i++) { float x = R(-60, 60); rocks.Add(Art.Make("rock", transform, new Vector3(x, 0, R(-32, -27)), R(0, 360), R(0.3f, 1.1f)).transform); }
-            foreach (var h in new[] { new Vector3(-90, -3, 100), new Vector3(20, -3, 125), new Vector3(110, -3, 80), new Vector3(-130, -3, 30), new Vector3(140, -3, 0) }) Art.Make("hill", transform, h, R(-30, 30), 1.3f);
+            for (int i = 0; i < 96; i++)
+            {
+                float x = R(-60, 60), z = R(-32, -27);
+                if (i >= 60) { z = R(-26, 110); x = Land.RiverX(z) + (rnd.Next(2) * 2 - 1) * R(3.2f, 6.2f); } else if (i >= 26) { z = R(-28, 66); x = Land.BrookX(z) + R(-2.2f, 2.2f); }
+                rocks.Add(Art.Make("rock", transform, new Vector3(x, 0, z), R(0, 360), i < 26 || i >= 60 ? R(0.3f, 1.1f) : R(0.22f, 0.55f)).transform);
+            }
+            foreach (var h in new[] { new Vector3(-165, -3, 165), new Vector3(-45, -3, 232), new Vector3(135, -3, 205), new Vector3(-200, -3, 45), new Vector3(215, -3, 45), new Vector3(200, -3, 140), new Vector3(-170, -3, -165), new Vector3(-60, -3, -205), new Vector3(60, -3, -195), new Vector3(165, -3, -150) }) Art.Make("hill", transform, h, R(-30, 30), 1.6f);
 
             // ab den ersten Bauern: Lehmgrube, Werkplätze, Ziegen, dann Getreide und Töpfe
-            byEpoch[1].Add(AddGather("claypit", Item.Clay, "Lehm stechen", ClayPos, 1, 2.3f).gameObject);
+            byEpoch[1].Add(AddGather("claypit", Item.Clay, "Dig clay", Land.ClayPit, 1, 2.3f).gameObject);
             for (int i = 0; i < 3; i++) byEpoch[1].Add(StationView.Create(transform, StationModels[i], StationPos[i], village.stations[i]).gameObject);
             for (int i = 0; i < 5; i++) { herd.Add(Roamer.Create(transform, new Vector3(-15, 0, -13), 4.5f)); byEpoch[1].Add(herd[i].gameObject); }
-            for (int i = 0; i < 42; i++) byEpoch[2].Add(Art.Make("wheat", transform, new Vector3(18 + i % 7, 0, 16 + i / 7), R(0, 360)));
-            for (int i = 0; i < 7; i++) byEpoch[2].Add(Art.Make("pot", transform, new Vector3(7.4f + (i % 3) * 0.6f, 0, 2 + (i / 3) * 0.6f), R(0, 360), R(0.8f, 1.2f)));
             for (int i = 0; i < 4; i++) byEpoch[3].Add(Roamer.Create(transform, new Vector3(-6, 0, -19), 3f).gameObject);
             Later(village); Cliffs();
             SetEpoch(0);
             HeightMap();
             Grass(tufts);
             Current(rocks);
-            foreach (int e in new[] { 2, 4 }) foreach (var go in byEpoch[e]) if (go.GetComponent<Gather>() == null) OnGround(go.transform);
+            Undergrowth(village.B.beasts);
+            Settle(village.sites);
 
             sun = new GameObject("Sonne").AddComponent<Light>();
             sun.type = LightType.Directional; sun.shadows = LightShadows.Hard;   // weich macht sie SunShadow.hlsl
@@ -99,20 +97,36 @@ namespace Villages
             distance = profile.Add<DepthOfField>(true); distance.mode.value = DepthOfFieldMode.Gaussian; distance.gaussianMaxRadius.value = 0.6f;
         }
 
-        /// <summary>What the craft village and the timber house bring: stones by the lake, fire baskets, linen flags, hens and the bench of the tile maker.</summary>
+        /// <summary>What the craft village and the timber house bring: stones by the lake, hens and the bench of the tile maker.</summary>
         void Later(Village village)
         {
             foreach (var p in new[] { new Vector3(-27, 0, -25.5f), new Vector3(-13, 0, -27.5f), new Vector3(8, 0, -27), new Vector3(16, 0, -26), new Vector3(22, 0, -28), new Vector3(38, 0, -26.5f) })
-                byEpoch[4].Add(AddGather("quarry", Item.Stone, "Steine sammeln", p, 1, 1).gameObject);
-            foreach (var (x, z, light) in new[] { (-2.6f, -12.4f, false), (2.6f, -12.4f, false), (-2.8f, -25.4f, true), (2.8f, -25.4f, true), (-15.2f, 17.6f, false), (-17.8f, 15, false), (22.2f, -23.6f, true) })
-            {
-                var basket = Art.Make("basket_fire", transform, new Vector3(x, 0, z), x * 40); byEpoch[4].Add(basket);
-                if (light) torches.Add(PointLight(basket.transform, new Vector3(0, 2.1f, 0), 7));
-            }
-            foreach (var (x, z, yaw) in new[] { (-4.4f, -25.6f, 180f), (4.4f, -25.6f, 180f), (-14.4f, 18.3f, 135f), (-18.5f, 14.2f, 135f) })
-                byEpoch[4].Add(Art.Make("banner", transform, new Vector3(x, 0, z), yaw));
+                byEpoch[4].Add(AddGather("quarry", Item.Stone, "Gather stones", p, 1, 1).gameObject);
             byEpoch[5].Add(StationView.Create(transform, StationModels[3], StationPos[3], village.stations[3]).gameObject);
             for (int i = 0; i < 7; i++) byEpoch[5].Add(Roamer.Hen(transform, new Vector3(24.5f, 0, -24.3f), 2.6f).gameObject);
+        }
+
+        /// <summary>What lies and grows under the trees, and who lives there.</summary>
+        void Undergrowth(Beast[] beasts)
+        {
+            string[] logs = { "mosslog", "mosslogb", "mosslogc" }, small = { "shrooms", "shroomsb", "shroomsc", "shrooms" };
+            var fallen = new List<Vector3>();
+            for (int i = 0; i < 6000 && fallen.Count < 95; i++)
+            {
+                float a = R(0, 6.28f), r = 128 * Mathf.Sqrt(R(0, 1)), x = Land.Middle.x + r * Mathf.Cos(a), z = Land.Middle.z + r * Mathf.Sin(a), turn = R(0, 360), size = R(0.8f, 1.2f), luck = R(0, 1); int n = fallen.Count;
+                bool log = n < 34; float reach = log ? 3.4f * size : 0.9f, clear = log ? 1.15f : 0.7f; var p = new Vector3(x, 0, z); var along = Quaternion.Euler(0, turn, 0) * Vector3.forward;
+                if (luck > Land.Forest(x, z) || Land.FromWater(x, z) < reach + 0.6f || z < -20 || Free(p) < reach || fallen.Exists(f => (f - p).sqrMagnitude < (log ? 90 : 9))) continue;
+                bool Hits(Vector3 q) { var d = q - p; d.y = 0; float k = Mathf.Clamp(Vector3.Dot(d, along), -reach, reach); return (d - along * k).magnitude < clear; }
+                if (trees.Exists(t => Hits(t.transform.position))) continue;
+                fallen.Add(p);
+                // a log lies along the slope of the ground
+                float fore = Height(x + along.x * 2, z + along.z * 2), back = Height(x - along.x * 2, z - along.z * 2);
+                var rot = log ? Quaternion.LookRotation(new Vector3(along.x * 4, fore - back, along.z * 4)) : Quaternion.Euler(0, turn, 0); p.y = log ? (fore + back) / 2 : Height(x, z);
+                var go = Art.Make(log ? logs[n % 3] : n < 48 ? "mossstump" : small[n % 4], transform, p, rot, Vector3.one * size); loose.Add(go.transform);
+                if (log) { var c = go.AddComponent<CapsuleCollider>(); c.direction = 2; c.radius = 0.36f; c.height = 5; c.center = new Vector3(0, 0.24f, 0); }
+                else if (n < 48) { var c = go.AddComponent<CapsuleCollider>(); c.radius = 0.32f; c.height = 1; c.center = new Vector3(0, 0.25f, 0); }
+            }
+            wild = Villages.Wild.All(this, beasts, rnd); new GameObject("Fisch").AddComponent<Fish>().transform.SetParent(transform);
         }
 
         /// <summary>Rock faces at the end of the lake and behind the forest. The big one carries the waterfall.</summary>
@@ -123,7 +137,7 @@ namespace Villages
             var water = Art.Make("fall", transform, FallAt, fall, Vector3.one).GetComponent<MeshRenderer>(); water.shadowCastingMode = ShadowCastingMode.Off;
             water.sharedMaterial = new Material(Resources.Load<Material>("Fall")) { name = "Wasserfall" };
             water.sharedMaterial.SetColor("_BaseColor", Color.Lerp(Art.Col("water"), Art.Col("day"), 0.35f)); water.sharedMaterial.SetColor("_FoamColor", Color.Lerp(Color.white, Art.Col("day"), 0.3f));
-            foreach (var (model, x, z, yaw, size) in new[] { ("cliffb", -66f, -30f, 70f, 1.5f), ("cliffc", -40f, -38.5f, 25f, 0.8f), ("cliffc", 66f, -29f, -60f, 1.6f), ("cliffb", 72f, -38f, -40f, 1.9f), ("cliffb", 76f, 34f, -110f, 2f), ("cliffc", 34f, 82f, 200f, 2.2f), ("cliffb", -30f, 84f, 160f, 2.3f), ("cliffc", -80f, 26f, 100f, 2.1f) })
+            foreach (var (model, x, z, yaw, size) in new[] { ("cliffb", -66f, -30f, 70f, 1.5f), ("cliffc", 66f, -29f, -60f, 1.6f), ("cliffb", 72f, -38f, -40f, 1.9f), ("cliffb", 141f, 14f, -100f, 2f), ("cliffc", 112f, 134f, 215f, 2.2f), ("cliffb", 6f, 172f, 180f, 2.3f), ("cliffc", -58f, 154f, 150f, 2.2f), ("cliffc", -116f, 34f, 95f, 2.1f) })
                 Solid(Art.Make(model, transform, new Vector3(x, Height(x, z) - 0.6f, z), Quaternion.Euler(0, yaw, 0), Vector3.one * size), new Vector3(0, 1.2f, 0), new Vector3(7, 4, 4));
             void Solid(GameObject rock, Vector3 center, Vector3 size) { cliffs.Add(rock); var c = rock.AddComponent<BoxCollider>(); c.center = center; c.size = size; }
         }
@@ -133,8 +147,19 @@ namespace Villages
         public static Vector3 FallFoot(float x = 0) { var p = FallAt + Quaternion.Euler(0, 38, 0) * new Vector3(x, 0, 5); p.y = Lake.Level; return p; }
         readonly List<GameObject> cliffs = new List<GameObject>();
 
+        /// <summary>Somebody fells a tree. It falls for all players.</summary>
+        public void Fell(Tree tree, int who, Vector3 axis) => Game.I.V.Do(new Op { what = Deed.Fell, who = who, a = trees.IndexOf(tree), yaw = Mathf.Atan2(axis.x, axis.z) * Mathf.Rad2Deg });
+
+        /// <summary>A tree falls, for everybody who is here.</summary>
+        public void OnFelled(Op op)
+        {
+            if (op.a < 0 || op.a >= trees.Count) return;
+            trees[op.a].Fell(Quaternion.Euler(0, op.yaw, 0) * Vector3.forward);
+            if (op.who >= 0) Game.I.chatter.Near(trees[op.a].transform.position, 16, Talk.Tree, op.who);
+        }
+
         /// <summary>The pen is ready: the goats of the first farmers move in.</summary>
-        public void Fold(Vector3 middle) { folded = true; foreach (var g in herd) g.Move(middle, 1.9f, true); }
+        public void Fold(Vector3 middle) { foreach (var g in herd) g.Move(middle, 1.9f, true); }
 
         Gather AddGather(string model, Item item, string verb, Vector3 pos, float scale, float radius)
         {
@@ -157,37 +182,21 @@ namespace Villages
         }
 
         const float GroundCell = 4.4f;
-        /// <summary>The ground under the shore for the water shader: z where it bends, height there, rise per metre before and after.</summary>
-        public static readonly Vector4 LakeBed = new Vector4(ShoreZ, -0.35f, 1.25f / GroundCell, 0.35f / GroundCell);
-
         void Ground()
         {
             const int n = 90; const float cell = GroundCell;
             var color = new int[n, n, 2];
-            var verts = new List<Vector3>(); var tris = new List<int>();
-            Vector3 P(int i, int k)
-            {
-                float x = (i - n / 2) * cell, z = ShoreZ + (k - 2) * cell;
-                return new Vector3(x, k < 2 ? -1.6f : k == 2 ? -0.35f : Height(x, z), z);
-            }
-            for (int k = 0; k < n; k++)
-                for (int i = 0; i < n; i++)
-                    for (int half = 0; half < 2; half++)
-                    {
-                        color[i, k, half] = rnd.Next(3);
-                        foreach (var v in half == 0 ? new[] { P(i, k), P(i, k + 1), P(i + 1, k + 1) } : new[] { P(i, k), P(i + 1, k + 1), P(i + 1, k) }) { tris.Add(verts.Count); verts.Add(v); }
-                    }
-            // gegangen wird auf dem groben Netz, gezeigt wird ein feines, dessen Ecken der Shader hebt
-            var walk = new Mesh { name = "Boden", indexFormat = IndexFormat.UInt32 };
-            walk.SetVertices(verts); walk.SetTriangles(tris, 0);
-            float left = -n / 2 * cell, front = ShoreZ - 2 * cell;
-            float Base(float x, float z) => z < ShoreZ + cell ? Mathf.Lerp(Mathf.Lerp(-1.6f, -0.35f, (z - ShoreZ) / cell + 1), 0, (z - ShoreZ) / cell) : Height(x, z);
-            var mesh = Facets("Boden", new Vector2(left, front), cell, n, n, (i, k) => i >= 26 && i < 64 && k < 29, z => z > ShoreZ + cell + 0.1f, Base, color, out seen);
+            for (int k = 0; k < n; k++) for (int i = 0; i < n; i++) for (int half = 0; half < 2; half++) color[i, k, half] = rnd.Next(3);
+            // fine wherever people go, coarse behind the border
+            var mesh = Facets("Boden", new Vector2(-n / 2 * cell, ShoreZ - 2 * cell), cell, n, n, (i, k) => i >= 21 && i < 77 && k < 47, z => z > ShoreZ + cell, Height, color, out seen);
             var ground = Surface(mesh, System.Array.ConvertAll(new[] { "grass", "grass2", "grass3" }, m => new Material(Art.Mat(m))));
-            ground.gameObject.AddComponent<MeshCollider>().sharedMesh = walk;
+            ground.gameObject.AddComponent<MeshCollider>().sharedMesh = mesh;
             grounds = ground.sharedMaterials;
+            // the bed of the lake beyond the ground: nobody sees it, but haze and focus ask how far away things are, and the water leaves no depth
+            var bed = new Mesh { name = "Seegrund", vertices = new[] { new Vector3(-215, -1.9f, -245), new Vector3(-215, -1.9f, ShoreZ - 1), new Vector3(215, -1.9f, ShoreZ - 1), new Vector3(215, -1.9f, -245) }, triangles = new[] { 0, 1, 2, 0, 2, 3 } };
+            bed.RecalculateNormals(); Surface(bed, Art.Mat("stoneDark")).shadowCastingMode = ShadowCastingMode.Off;
 
-            lake = Lake.Create(Surface(Facets("See", new Vector2(-211.2f, ShoreZ + 4 - 24 * 8.8f), 8.8f, 48, 24, (i, k) => true, z => z < ShoreZ - 4, (x, z) => Lake.Level, new int[48, 24, 2], out _), new Material[1]));
+            lake = Lake.Create(Surface(Facets("See", new Vector2(-211.2f, ShoreZ + 4 - 24 * 8.8f), 8.8f, 48, 60, (i, k) => k < 25, z => z < ShoreZ - 4, (x, z) => Lake.Level, new int[48, 60, 2], out _), new Material[1]));
         }
 
         MeshRenderer Surface(Mesh mesh, params Material[] materials)
@@ -259,53 +268,95 @@ namespace Villages
         public static float Relief(float x, float z)
         {
             var p = new Vector3(x, 0, z);
-            float d = (p - Plans.PalisadeCenter).magnitude;
-            float amount = Mathf.Lerp(0.15f, 0.8f, Mathf.InverseLerp(42, 70, d) * Mathf.InverseLerp(-24, -14, z)) * Mathf.InverseLerp(98, 88, d);
+            float d = new Vector2(x - Land.Middle.x, z - Land.Middle.z).magnitude;
+            float amount = Mathf.Lerp(0.15f, 0.8f, Mathf.Max(Mathf.InverseLerp(80, 106, d), Mathf.InverseLerp(-52, -68, x)) * Mathf.InverseLerp(-24, -14, z)) * Mathf.InverseLerp(126, 116, d);
             float bumps = 0.55f * Mathf.PerlinNoise(x * 0.21f + 90, z * 0.21f + 90) + 0.45f * Mathf.PerlinNoise(x * 0.63f + 40, z * 0.63f + 40);
             return amount * Mathf.SmoothStep(0, 1, Free(p) / 1.6f) * Mathf.SmoothStep(0, 1, (bumps - 0.25f) / 0.45f);
         }
 
-        /// <summary>Distance to the nearest place that has to stay flat and bare: fire, palisade, workplaces, gate paths and buildings. Negative inside.</summary>
+        /// <summary>Distance to the nearest place that has to stay flat and bare from the start: fire, workplaces and water. Negative inside.</summary>
         public static float Free(Vector3 p)
         {
-            float d = (p - Plans.PalisadeCenter).magnitude;
-            float free = Mathf.Min(p.magnitude - 3.3f, Mathf.Abs(d - Plans.PalisadeRadius) - 1.2f);
+            float free = Mathf.Min(p.magnitude - 3.3f, Land.FromWater(p.x, p.z) - 0.2f);
             foreach (var s in StationPos) free = Mathf.Min(free, (p - s).magnitude - 3);
-            free = Mathf.Min(free, (p - ClayPos).magnitude - 3.2f);
-            for (int i = 0; i < Plans.GateAngles.Length; i++)
-            {
-                var way = Plans.GatePoint(i) * 1.2f;
-                free = Mathf.Min(free, (p - way * Mathf.Clamp01(Vector3.Dot(p, way) / way.sqrMagnitude)).magnitude - 0.8f);
-            }
-            foreach (var plan in Buildings)
-            {
-                var l = Quaternion.Euler(0, -plan.yaw, 0) * (p - plan.pos);
-                free = Mathf.Min(free, new Vector2(Mathf.Max(0, Mathf.Abs(l.x) - plan.half.x), Mathf.Max(0, Mathf.Abs(l.z) - plan.half.y)).magnitude - 0.8f);
-            }
-            return free;
+            return Mathf.Min(free, (p - Land.ClayPit).magnitude - 3.2f);
         }
-        static List<Plan> buildings;   // not a readonly field: Unity forbids loading the table of parts while it creates this component
-        static List<Plan> Buildings => buildings ??= Plans.All().FindAll(p => p.half.x > 0);
+
+        /// <summary>Metres from a point to the footprint of a building, 0 inside.</summary>
+        static float Beside(Plan plan, float x, float z)
+        {
+            if (plan.id == "ring") return Mathf.Max(0, Mathf.Abs(new Vector2(x - plan.pos.x, z - plan.pos.z).magnitude - Plans.PalisadeRadius) - 0.8f);
+            var l = Quaternion.Euler(0, -plan.yaw, 0) * new Vector3(x - plan.pos.x, 0, z - plan.pos.z);
+            return new Vector2(Mathf.Max(0, Mathf.Abs(l.x) - plan.half.x), Mathf.Max(0, Mathf.Abs(l.z) - plan.half.y)).magnitude;
+        }
+
+        /// <summary>Makes room for buildings: levels the ground under them and takes trees, bushes and grass away.</summary>
+        public void Settle(IEnumerable<Site> sites)
+        {
+            bool any = false;
+            foreach (var s in sites)
+            {
+                var p = s.plan; if (p.deck > 0) continue;
+                any = true; float reach = (p.id == "ring" ? Plans.PalisadeRadius : p.half.magnitude) + 3;
+                Pixels(p.pos, reach, (i, x, z) =>
+                {
+                    float d = Beside(p, x, z);
+                    lifts[i] *= Mathf.SmoothStep(0, 1, (d - 0.8f) / 1.6f);
+                    if (d < 0.05f) floors[i].a = 0;
+                });
+                int i0 = Mathf.FloorToInt((p.pos.x - reach - seen[0, 0].x) / 1.1f), i1 = i0 + Mathf.CeilToInt(2 * reach / 1.1f) + 1, k0 = Mathf.FloorToInt((p.pos.z - reach - seen[0, 0].z) / 1.1f), k1 = k0 + i1 - i0;
+                for (int i = Mathf.Max(0, i0); i <= Mathf.Min(seen.GetLength(0) - 1, i1); i++)
+                    for (int k = Mathf.Max(0, k0); k <= Mathf.Min(seen.GetLength(1) - 1, k1); k++) { var q = seen[i, k]; float d = Beside(p, q.x, q.z); if (d < 2.4f) seen[i, k].y = Height(q.x, q.z) + (d <= 0.8f ? 0 : (q.y - Height(q.x, q.z)) * Mathf.SmoothStep(0, 1, (d - 0.8f) / 1.6f)); }
+                foreach (var t in trees) if (Beside(p, t.transform.position.x, t.transform.position.z) < 1.3f) t.Clear();
+                foreach (var g in gathers) if (g.item != Item.Clay && Beside(p, g.transform.position.x, g.transform.position.z) < 0.8f) g.gameObject.SetActive(false);
+                foreach (var o in loose) if (o != null && Beside(p, o.position.x, o.position.z) < 0.5f) o.gameObject.SetActive(false);
+            }
+            if (!any) return;
+            map.SetPixelData(lifts, 0); map.Apply(false); worn.SetPixels32(floors); worn.Apply(false);
+        }
+        /// <summary>What lies about in the grass and makes room for a building.</summary>
+        readonly List<Transform> loose = new List<Transform>();
+
+        const int MapSize = 768; const float MapArea = 256; static readonly Vector2 MapCorner = new Vector2(Land.Middle.x - MapArea / 2, Land.Middle.z - MapArea / 2);
+        float[] lifts; Color32[] floors;
+        /// <summary>Visits the pixels of the ground maps around a place: index and position in the world.</summary>
+        static void Pixels(Vector3 at, float reach, System.Action<int, float, float> visit)
+        {
+            const float texel = MapArea / MapSize;
+            int Px(float v) => Mathf.Clamp(Mathf.FloorToInt(v / texel), 0, MapSize - 1);
+            for (int k = Px(at.z - reach - MapCorner.y); k <= Px(at.z + reach - MapCorner.y); k++)
+                for (int i = Px(at.x - reach - MapCorner.x); i <= Px(at.x + reach - MapCorner.x); i++) visit(k * MapSize + i, MapCorner.x + (i + 0.5f) * texel, MapCorner.y + (k + 0.5f) * texel);
+        }
+
+        /// <summary>The trees: thick forest in the west and north, a grove here and there on the meadow, birches for the first camp.</summary>
+        void Woods()
+        {
+            string[] kinds = { "tree1", "tree1", "tree2", "pine" };
+            for (int i = 0; i < 6; i++) { float a = (212 + i * 5) * Mathf.Deg2Rad, r = R(33, 37); trees.Add(Tree.Create(transform, Art.Variant("tree2", i), new Vector3(r * Mathf.Cos(a), 0, 6 + r * Mathf.Sin(a)), R(0, 360), R(0.9f, 1.2f))); }
+            for (int i = 0; i < 5200 && trees.Count < 620; i++)
+            {
+                float a = R(0, Mathf.PI * 2), r = 142 * Mathf.Sqrt(R(0, 1)), x = Land.Middle.x + r * Mathf.Cos(a), z = Land.Middle.z + r * Mathf.Sin(a), luck = R(0, 1), turn = R(0, 360), size = R(0.9f, 1.45f); int kind = rnd.Next(4);
+                float grove = new Vector2(x, z).magnitude > 24 ? 0.5f * Mathf.InverseLerp(0.63f, 0.74f, Mathf.PerlinNoise(x * 0.06f + 31, z * 0.06f + 17)) : 0;
+                if (luck > Mathf.Max(0.75f * Land.Forest(x, z), grove) || Land.FromWater(x, z) < 2.2f || z < -24 || Free(new Vector3(x, 0, z)) < 1 || Mathf.Abs(x - 38) < 7 && z > -16 && z < 19) continue;
+                var p = new Vector3(x, Height(x, z), z);
+                if (trees.Exists(t => (t.transform.position - p).sqrMagnitude < 7)) continue;
+                trees.Add(Tree.Create(transform, Art.Variant(kinds[kind], i), p, turn, size));
+            }
+        }
 
         /// <summary>Draws the height texture of the ground, flat around every trunk and bush, and lifts the known corners of the visible mesh the way the shader does.</summary>
         void HeightMap()
         {
-            const int n = 512; const float size = 200, texel = size / n; var corner = new Vector2(-size / 2, 6 - size / 2);
-            var h = new float[n * n];
+            const int n = MapSize; const float size = MapArea, texel = size / n; var corner = MapCorner;
+            var h = lifts = new float[n * n];
             for (int k = 0; k < n; k++) for (int i = 0; i < n; i++) h[k * n + i] = Relief(corner.x + (i + 0.5f) * texel, corner.y + (k + 0.5f) * texel);
-            void Flat(Vector3 at)
-            {
-                int ci = (int)((at.x - corner.x) / texel), ck = (int)((at.z - corner.y) / texel);
-                for (int k = Mathf.Max(0, ck - 11); k <= Mathf.Min(n - 1, ck + 11); k++)
-                    for (int i = Mathf.Max(0, ci - 11); i <= Mathf.Min(n - 1, ci + 11); i++)
-                        h[k * n + i] *= Mathf.SmoothStep(0, 1, (new Vector2(corner.x + (i + 0.5f) * texel - at.x, corner.y + (k + 0.5f) * texel - at.z).magnitude - 2.3f) / 1.6f);
-            }
+            void Flat(Vector3 at) => Pixels(at, 5.3f, (i, x, z) => h[i] *= Mathf.SmoothStep(0, 1, (new Vector2(x - at.x, z - at.z).magnitude - 1.7f) / 3.6f));
             foreach (var t in trees) Flat(t.transform.position);
             foreach (var g in gathers) if (g.item != Item.Reed) Flat(g.transform.position);
             map = new Texture2D(n, n, TextureFormat.RFloat, false, true) { name = "Höhenkarte", wrapMode = TextureWrapMode.Clamp };
             map.SetPixelData(h, 0); map.Apply(false);
             foreach (var m in grounds) { m.SetFloat("_Displace", 1); m.SetTexture("_HeightMap", map); m.SetVector("_HeightArea", new Vector4(corner.x, corner.y, 1 / size)); }
-            Worn(corner, size);
+            Worn(); Shade();
             for (int i = 0; i < seen.GetLength(0); i++) for (int k = 0; k < seen.GetLength(1); k++) seen[i, k].y += map.GetPixelBilinear((seen[i, k].x - corner.x) / size, (seen[i, k].z - corner.y) / size).r;
         }
 
@@ -320,55 +371,84 @@ namespace Villages
                 if (p.y < Lake.Level) things.Add(new Flow.Thing { at = new Vector2(p.x, p.z), radius = 0.55f * r.localScale.x, hold = 1 });
             }
             for (int i = -1; i <= 1; i++) { var foot = FallFoot(i * 1.2f); things.Add(new Flow.Thing { at = new Vector2(foot.x, foot.z), radius = 1.3f, foam = 0.95f }); }
-            lake.SetFlow(Flow.Map((x, z) => z < ShoreZ - GroundCell ? -1.6f : Seen(x, z), things, cliffs.ConvertAll(Flow.Rim)));
+            lake.SetFlow(Flow.Map((x, z) => z < ShoreZ - GroundCell ? -1.6f : Seen(x, z), things, cliffs.ConvertAll(Flow.Rim)), Flow.Stream(things));
         }
 
-        /// <summary>Where many feet leave bare earth: red around the fire, green around the workplaces and on the ways to the gates, from the second epoch on.</summary>
-        void Worn(Vector2 corner, float size)
+        /// <summary>Where many feet leave bare earth: red around the fire and on the ways to the houses, green around the workplaces from the second epoch on, blue floors. Alpha is 0 where no grass grows.</summary>
+        void Worn()
         {
-            const int n = 512; var c = new Color32[n * n];
-            for (int k = 0; k < n; k++)
-                for (int i = 0; i < n; i++)
-                {
-                    var p = new Vector3(corner.x + (i + 0.5f) * size / n, 0, corner.y + (k + 0.5f) * size / n);
-                    float fire = 1 - Mathf.InverseLerp(2, 5.5f, p.magnitude), work = 1 - Mathf.InverseLerp(1.5f, 4.5f, (p - ClayPos).magnitude);
-                    for (int g = 0; g < Plans.GateAngles.Length; g++)
-                    {
-                        var way = Plans.GatePoint(g) * 1.1f; float t = Mathf.Clamp01(Vector3.Dot(p, way) / way.sqrMagnitude);
-                        work = Mathf.Max(work, (0.85f - 0.3f * t) * (1 - Mathf.InverseLerp(0.3f, 1.7f, (p - way * t).magnitude)));
-                    }
-                    foreach (var s in StationPos) work = Mathf.Max(work, 1 - Mathf.InverseLerp(1.2f, 4, (p - s).magnitude));
-                    c[k * n + i] = new Color32((byte)(fire * 255), (byte)(work * 255), 0, 255);
-                }
-            worn = new Texture2D(n, n, TextureFormat.RGBA32, false, true) { name = "Trampelstellen", wrapMode = TextureWrapMode.Clamp };
-            worn.SetPixels32(c); worn.Apply(false);
+            floors = new Color32[MapSize * MapSize]; System.Array.Fill(floors, new Color32(0, 0, 0, 255));
+            Pixels(Vector3.zero, 6, (i, x, z) => floors[i].r = Max(floors[i].r, 1 - Mathf.InverseLerp(2, 5.5f, new Vector2(x, z).magnitude)));
+            Pixels(Land.ClayPit, 5, (i, x, z) => floors[i].g = Max(floors[i].g, 1 - Mathf.InverseLerp(1.5f, 4.5f, new Vector2(x - Land.ClayPit.x, z - Land.ClayPit.z).magnitude)));
+            foreach (var s in StationPos) Pixels(s, 5, (i, x, z) => floors[i].g = Max(floors[i].g, 1 - Mathf.InverseLerp(1.2f, 4, new Vector2(x - s.x, z - s.z).magnitude)));
+            worn = new Texture2D(MapSize, MapSize, TextureFormat.RGBA32, false, true) { name = "Trampelstellen", wrapMode = TextureWrapMode.Clamp };
+            worn.SetPixels32(floors); worn.Apply(false);
             foreach (var m in grounds) m.SetTexture("_WornMap", worn);
+            Shader.SetGlobalTexture("_Cleared", worn); Shader.SetGlobalVector("_ClearedArea", new Vector4(MapCorner.x, MapCorner.y, 1 / MapArea));
+        }
+        /// <summary>How deep every place lies under the crowns, for the forest floor: darker grass, needles and old leaves.</summary>
+        // shortcut: a felled tree leaves its floor behind, redraw it when whole clearings are cut
+        void Shade()
+        {
+            var open = new float[MapSize * MapSize];
+            // leaves lie all through the forest, not only around each trunk
+            for (int z = 0; z < MapSize; z += 4) for (int x = 0; x < MapSize; x += 4)
+            {
+                float with = 1 - 0.36f * Land.Forest(MapCorner.x + (x + 2) * MapArea / MapSize, MapCorner.y + (z + 2) * MapArea / MapSize);
+                for (int i = 0; i < 16; i++) open[(z + i / 4) * MapSize + x + i % 4] = with;
+            }
+            foreach (var t in trees) { var at = t.transform.position; Pixels(at, 6, (i, x, z) => open[i] *= 1 - 0.75f * Mathf.SmoothStep(1, 0, (new Vector2(x - at.x, z - at.z).magnitude - 1) / 5)); }
+            var shade = new Texture2D(MapSize, MapSize, TextureFormat.R8, false, true) { name = "Schatten unter Kronen", wrapMode = TextureWrapMode.Clamp };
+            shade.SetPixelData(System.Array.ConvertAll(open, o => (byte)((1 - o) * 255)), 0); shade.Apply(false, true);
+            Shader.SetGlobalTexture("_Shade", shade); Shader.SetGlobalColor("_Litter", Color.Lerp(Art.Col("oakDark"), Art.Col("moss"), 0.35f).linear);
+        }
+        static byte Max(byte old, float with) => (byte)Mathf.Max(old, Mathf.Clamp01(with) * 255);
+
+        /// <summary>A trodden way along the corners of a path, strongest at its end.</summary>
+        public void Trail(Vector3 from, List<Vector3> path)
+        {
+            foreach (var to in path)
+            {
+                Vector3 a = from, d = to - from; a.y = d.y = 0; float length = Mathf.Max(d.sqrMagnitude, 0.01f);
+                Pixels(a + d / 2, d.magnitude / 2 + 2, (i, x, z) =>
+                {
+                    var q = new Vector3(x, 0, z) - a; float t = Mathf.Clamp01(Vector3.Dot(q, d) / length);
+                    if (floors[i].a > 0) floors[i].r = Max(floors[i].r, 0.72f * (1 - Mathf.InverseLerp(0.35f, 1.6f, (q - d * t).magnitude)));
+                });
+                from = to;
+            }
+            worn.SetPixels32(floors); worn.Apply(false);
         }
 
-        readonly Vector4[] homes = new Vector4[8]; int homeCount;
-        /// <summary>Beaten earth inside a finished home, in the blue of the worn map: up to the walls. Feet have worn the grass in front of the door and in a ring around a hut.
-        /// Also tells the shader where the light of the hearth ends.</summary>
+        /// <summary>The outlines of finished homes for the shader, so that the light of their hearths stays inside.</summary>
+        readonly List<Plan> homes = new List<Plan>(); readonly Vector4[] outlines = new Vector4[16], turns = new Vector4[16]; float homesAsked = -9;
+        void Hearths()
+        {
+            if (homes.Count > outlines.Length) { if (Time.unscaledTime < homesAsked + 0.5f) return; var eye = Game.I.player.cam.transform.position; homes.Sort((a, b) => (a.pos - eye).sqrMagnitude.CompareTo((b.pos - eye).sqrMagnitude)); }
+            else if (homesAsked == homes.Count) return;
+            homesAsked = homes.Count > outlines.Length ? Time.unscaledTime : homes.Count;
+            int n = Mathf.Min(homes.Count, outlines.Length);
+            for (int i = 0; i < n; i++) { var p = homes[i]; outlines[i] = new Vector4(p.pos.x, p.pos.z, p.epoch == 0 ? 0 : p.half.y - 0.6f); turns[i] = new Vector4(Mathf.Cos(p.yaw * Mathf.Deg2Rad), Mathf.Sin(p.yaw * Mathf.Deg2Rad)); }
+            Shader.SetGlobalVectorArray("_Homes", outlines); Shader.SetGlobalVectorArray("_HomeTurns", turns); Shader.SetGlobalFloat("_HomeCount", n);
+        }
+
+        /// <summary>Beaten earth inside a finished home, in the blue of the worn map: up to the walls. Feet have worn the grass in front of the door and in a ring around a hut.</summary>
         public void Floor(Plan plan)
         {
-            homes[homeCount++] = new Vector4(plan.pos.x, plan.pos.z, plan.epoch == 0 ? 0 : plan.half.y - 0.6f, plan.yaw > 45 ? 1 : 0);
-            Shader.SetGlobalVectorArray("_Homes", homes); Shader.SetGlobalFloat("_HomeCount", homeCount);
-            int n = worn.width; var area = grounds[0].GetVector("_HeightArea"); var c = worn.GetPixels32(); bool hut = plan.epoch == 0;
-            float reach = plan.half.magnitude + 2, side = plan.half.x - 0.6f, end = plan.half.y - 0.6f;   // half has 0.6 m to walk around it
-            for (int k = 0; k < n; k++)
-                for (int i = 0; i < n; i++)
-                {
-                    var p = new Vector3(area.x + (i + 0.5f) / (area.z * n), 0, area.y + (k + 0.5f) / (area.z * n)) - plan.pos;
-                    if (Mathf.Abs(p.x) > reach || Mathf.Abs(p.z) > reach) continue;
-                    var l = Quaternion.Euler(0, -plan.yaw, 0) * p;
-                    float inside = hut ? 2.45f - l.magnitude : Mathf.Min(side - Mathf.Abs(l.x), end - Mathf.Abs(l.z));
-                    var door = hut ? new Vector2(0, 2.3f) : new Vector2(0.75f, -end);
-                    // red: trodden, with the same ragged edge as the paths. In front of a door, and all around a hut
-                    float trodden = 0.95f * (1 - Mathf.InverseLerp(0.5f, 2.3f, (new Vector2(l.x, l.z) - door).magnitude));
-                    if (hut) trodden = Mathf.Max(trodden, 0.85f * (1 - Mathf.InverseLerp(2.4f, 3.5f, l.magnitude)));
-                    c[k * n + i].r = (byte)(255 * Mathf.Max(c[k * n + i].r / 255f, trodden));
-                    c[k * n + i].b = (byte)(255 * Mathf.Max(c[k * n + i].b / 255f, Mathf.Clamp01(0.5f + inside)));
-                }
-            worn.SetPixels32(c); worn.Apply(false);
+            homes.Add(plan); homesAsked = -9; bool hut = plan.epoch == 0;
+            float side = plan.half.x - 0.6f, end = plan.half.y - 0.6f;   // half has 0.6 m to walk around it
+            var turn = Quaternion.Euler(0, -plan.yaw, 0);
+            Pixels(plan.pos, plan.half.magnitude + 2, (i, x, z) =>
+            {
+                var l = turn * (new Vector3(x, 0, z) - plan.pos);
+                float inside = hut ? 2.45f - l.magnitude : Mathf.Min(side - Mathf.Abs(l.x), end - Mathf.Abs(l.z));
+                var door = hut ? new Vector2(0, 2.3f) : new Vector2(0.75f, -end);
+                // red: trodden, with the same ragged edge as the paths. In front of a door, and all around a hut
+                float trodden = 0.95f * (1 - Mathf.InverseLerp(0.5f, 2.3f, (new Vector2(l.x, l.z) - door).magnitude));
+                if (hut) trodden = Mathf.Max(trodden, 0.85f * (1 - Mathf.InverseLerp(2.4f, 3.5f, l.magnitude)));
+                floors[i].r = Max(floors[i].r, trodden); floors[i].b = Max(floors[i].b, 0.5f + inside);
+            });
+            worn.SetPixels32(floors); worn.Apply(false);
         }
 
         /// <summary>0 on grass to 1 on trodden earth.</summary>
@@ -380,7 +460,7 @@ namespace Villages
 
         readonly GameObject[] grass = new GameObject[3];
         /// <summary>Tufts in the three layers of grass. Low quality shows the first, high quality all.</summary>
-        static readonly int[] GrassCount = { 5000, 11000, 26000 };
+        static readonly int[] GrassCount = { 14000, 26000, 52000 };
         public void ShowGrass(int quality) { for (int i = 0; i < grass.Length; i++) grass[i].SetActive(i <= quality); }
 
         /// <summary>Plants the meadow: every tuft is two crossed cut-out cards, merged into one mesh per 24 m square and layer.</summary>
@@ -392,14 +472,14 @@ namespace Villages
                 grass[layer] = new GameObject("Gras " + layer); grass[layer].transform.SetParent(transform, false);
                 for (int i = 0; i < GrassCount[layer]; i++)
                 {
-                    float a = N() * Mathf.PI * 2, r = 74 * Mathf.Sqrt(N()), x = r * Mathf.Cos(a), z = 6 + r * Mathf.Sin(a), yaw = N() * 360, size = 0.6f + 0.6f * N();
+                    float a = N() * Mathf.PI * 2, r = 118 * Mathf.Sqrt(N()), x = Land.Middle.x + r * Mathf.Cos(a), z = Land.Middle.z + r * Mathf.Sin(a), yaw = N() * 360, size = 0.6f + 0.6f * N();
                     // in Flecken, nicht gleichmäßig gestreut
                     if (N() < 1.7f * Mathf.PerlinNoise(x * 0.16f + 20, z * 0.16f + 70) - 0.25f) tufts.Add(new Vector4(x, z, yaw, size));
                 }
                 var chunks = new Dictionary<Vector2Int, GrassChunk>();
                 foreach (var t in tufts)
                 {
-                    if (t.y < -29.5f || Free(new Vector3(t.x, 0, t.y)) < 0.2f) continue;
+                    if (Free(new Vector3(t.x, 0, t.y)) < 0.2f || N() < 0.75f * Land.Forest(t.x, t.y)) continue;   // little light under the trees
                     var key = new Vector2Int(Mathf.FloorToInt(t.x / 24), Mathf.FloorToInt(t.y / 24));
                     if (!chunks.TryGetValue(key, out var c)) chunks[key] = c = new GrassChunk();
                     for (int card = 0; card < 2; card++) Card(c, own.Next(3) == 0 ? 1 : 0, t.x, t.y, t.z + card * 80, 0.32f * t.w, 0.36f * t.w);
@@ -425,20 +505,21 @@ namespace Villages
             var own = new System.Random(40 + layer); float N(float a, float b) => a + (float)own.NextDouble() * (b - a);
             void Grow(int kind, float x, float z, float half, float tall)
             {
-                if (z < -29.5f || Free(new Vector3(x, 0, z)) < 0.4f) return;
+                if (Free(new Vector3(x, 0, z)) < 0.4f) return;
                 var key = new Vector2Int(Mathf.FloorToInt(x / 24), Mathf.FloorToInt(z / 24));
                 if (!chunks.TryGetValue(key, out var c)) chunks[key] = c = new GrassChunk();
                 float yaw = N(0, 360); for (int card = 0; card < 2; card++) Card(c, kind, x, z, yaw + card * 80, half, tall);
             }
-            for (int i = 0; i < 150 * layer; i++)
+            for (int i = 0; i < 700 * layer; i++)
             {
                 var foot = trees[own.Next(trees.Count)].transform.position; float a = N(0, 6.28f), r = N(0.8f, 2.6f), size = N(0.7f, 1.25f);
                 Grow(2, foot.x + r * Mathf.Cos(a), foot.z + r * Mathf.Sin(a), 0.42f * size, 0.52f * size);
             }
-            for (int i = 0; i < 26 * layer; i++)
+            for (int i = 0; i < 70 * layer; i++)
             {
-                float a = N(0, 6.28f), far = N(33, 52); bool lake = i % 3 == 0; int kind = 3 + own.Next(3);
-                float x = lake ? N(-34, 34) : far * Mathf.Cos(a), z = lake ? N(-28, -23) : 6 + far * Mathf.Sin(a);
+                float a = N(0, 6.28f), far = N(20, 84); int water = i % 6, kind = 3 + own.Next(3);   // by the lake, by river and brook, on the meadow
+                float x = water == 0 ? N(-34, 34) : far * Mathf.Cos(a) + Land.Middle.x, z = water == 0 ? N(-28, -23) : Land.Middle.z + far * Mathf.Sin(a);
+                if (water == 1) x = Land.RiverX(z) + (own.Next(2) * 2 - 1) * N(7, 9); else if (water == 2 && z < 66) x = Land.BrookX(z) + (own.Next(2) * 2 - 1) * N(3, 5);
                 for (int k = own.Next(9, 20); k > 0; k--) { float b = N(0, 6.28f), r = N(0, 2.1f), size = N(0.75f, 1.2f); Grow(kind, x + r * Mathf.Cos(b), z + r * Mathf.Sin(b), 0.17f * size, 0.36f * size); }
             }
         }
@@ -480,14 +561,15 @@ namespace Villages
         }
 
         /// <summary>Sets something without a collider on the visible ground.</summary>
-        public void OnGround(Transform t) { var p = t.position; p.y = Seen(p.x, p.z); t.position = p; }
+        public void OnGround(Transform t) { var p = t.position; p.y = Floor(p); t.position = p; }
+        /// <summary>Height where feet stand: the visible ground or the planks of a bridge.</summary>
+        public float Floor(Vector3 p) { float deck = Game.I != null ? Game.I.V.Deck(p.x, p.z) : 0; return deck > 0 ? Mathf.Max(deck, Seen(p.x, p.z)) : Seen(p.x, p.z); }
 
         public void SetEpoch(int epoch)
         {
             var earth = Art.Col("oak"); earth.a = epoch > 0 ? 1 : 0;
             foreach (var m in grounds) m.SetColor("_WornColor", earth);
-            if (epoch >= 4 && !folded) foreach (var g in herd) g.Move(new Vector3(-6, 0, -20.5f), 3, false);   // out of the way of the new fence
-            for (int e = 1; e < byEpoch.Length; e++) foreach (var go in byEpoch[e]) if (go.activeSelf != (epoch >= e)) go.SetActive(epoch >= e);
+                        for (int e = 1; e < byEpoch.Length; e++) foreach (var go in byEpoch[e]) if (go.activeSelf != (epoch >= e)) go.SetActive(epoch >= e);
         }
 
         /// <summary>Colours of the sky, places of sun and moon, and the light in the air.</summary>
@@ -496,17 +578,17 @@ namespace Villages
             // SetGlobalColor hands colours on as they are, the shaders calculate in linear light
             void Set(string name, Color color, float strength, float alpha = 1) { var v = (Vector4)color.linear * strength; v.w = alpha; Shader.SetGlobalVector(name, v); }
             var top = Color.Lerp(Art.Col("night") * 0.7f, Color.Lerp(Art.Col("day"), Art.Col("water"), 0.42f), light);
-            Set("_SkyTop", Color.Lerp(top, Art.Col("duskTop"), glow * 0.7f), 1);
+            Set("_SkyTop", Color.Lerp(Color.Lerp(top, Art.Col("duskTop"), glow * 0.7f), horizon, 0.7f * Rain.Now), 1 - 0.2f * Rain.Now);
             Set("_SkyGlow", Color.Lerp(Art.Col("ember"), Art.Col("flame"), glow), 0.08f * light + 0.6f * glow);
             // in the sky the sun sinks to the horizon, its light stops a little higher so that shadows do not get endless
             float yaw = -35 + (day - 0.5f) * 140, high = h > 0 ? Mathf.Lerp(-4, Mathf.Lerp(12, 50, h), Mathf.Sqrt(Mathf.Clamp01(h / 0.12f))) : -4;
             Vector4 At(float pitch, float seen) { var v = Quaternion.Euler(pitch, yaw, 0) * Vector3.back; return new Vector4(v.x, v.y, v.z, seen); }
-            Shader.SetGlobalVector("_SunAt", At(high, h > 0 ? 1 : 0));
+            Shader.SetGlobalVector("_SunAt", At(high, h > 0 ? 1 - Rain.Now : 0));
             Shader.SetGlobalVector("_MoonAt", At(35, Mathf.SmoothStep(0, 1, -h / 0.3f)));
             Set("_SunDisc", Color.Lerp(Art.Col("sun"), Art.Col("ember"), Mathf.Sqrt(glow)), 5);
             Set("_MoonDisc", Color.Lerp(Art.Col("white"), Art.Col("day"), 0.4f), 2);
-            Set("_CloudLit", Color.Lerp(Art.Col("white"), Art.Col("dusk"), glow), 1.05f, 0.85f * Mathf.Max(light, 0.8f * glow));
-            Set("_CloudShade", Color.Lerp(Color.Lerp(Art.Col("day"), Art.Col("white"), 0.45f), Art.Col("duskTop"), glow * 0.75f), 0.95f);
+            Set("_CloudLit", Color.Lerp(Color.Lerp(Art.Col("white"), Art.Col("dusk"), glow), horizon, 0.7f * Rain.Now), 1.05f, 0.85f * Mathf.Max(light, 0.8f * glow));
+            Set("_CloudShade", Color.Lerp(Color.Lerp(Art.Col("day"), Art.Col("white"), 0.45f), Art.Col("duskTop"), glow * 0.75f), 0.95f - 0.45f * Rain.Now);
             Shader.SetGlobalFloat("_Stars", Mathf.Clamp01(Night * 2 - 1));
 
             float low = h > 0 ? 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.1f, 0.65f, h)) : 0;
@@ -514,7 +596,7 @@ namespace Villages
             bloom.intensity.value = Mathf.Lerp(1.2f, 5, Night);
             distance.gaussianStart.value = Mathf.Lerp(80, 1000, Night); distance.gaussianEnd.value = distance.gaussianStart.value + 170;   // the stars stay sharp
             float forenoon = (1 - low) * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.7f, 0.97f, h)));   // and afternoon: thin beams beside posts and trees
-            float thick = h > 0 ? 0.028f * low + 0.014f * forenoon : 0.007f;   // haze per metre: none at noon
+            float thick = h > 0 ? 0.028f * low + 0.014f * forenoon : 0.007f; thick *= 1 - 0.8f * Rain.Now;   // haze per metre: none at noon
             Set("_HazeSun", Color.Lerp(sun.color, Color.Lerp(Art.Col("dusk"), Art.Col("ember"), 0.5f), 0.75f * low), 1.3f * sun.intensity, thick);
             float mist = day < 0.5f ? 0.07f * Mathf.SmoothStep(0, 1, 1 - Mathf.Abs(day - 0.265f) / 0.07f) : 0;
             Set("_HazeMist", Color.Lerp(horizon, Art.Col("white"), 0.25f), Mathf.Lerp(0.4f, 0.9f, light), mist);
@@ -556,7 +638,11 @@ namespace Villages
             float glow = Mathf.Clamp01(1 - Mathf.Abs(h) * 3.5f);
             LowSun = h > 0 ? glow : 0;
             var horizon = RenderSettings.fogColor = Color.Lerp(Color.Lerp(Art.Col("night"), Art.Col("day"), light), Color.Lerp(Art.Col("dusk"), Art.Col("flame"), 0.3f), glow * 0.85f);
-            Sky(day, h, light, glow, horizon, seam);
+            // under rain clouds: a dim sun, grey air, and the hills fade away
+            float dull = Rain.Now; var grey = Color.Lerp(Art.Col("night"), Color.Lerp(Art.Col("stoneDark"), Art.Col("day"), 0.5f), light);
+            sun.intensity *= 1 - 0.72f * dull; horizon = RenderSettings.fogColor = Color.Lerp(horizon, grey, 0.85f * dull);
+            RenderSettings.fogStartDistance = Mathf.Lerp(55, 22, dull); RenderSettings.fogEndDistance = Mathf.Lerp(210, 135, dull);
+            Sky(day, h, light, glow * (1 - dull), horizon, seam);
             RenderSettings.ambientSkyColor = Color.Lerp(Art.Col("night") * 1.7f, Art.Col("day") * 0.75f, light);
             RenderSettings.ambientEquatorColor = Color.Lerp(Art.Col("night"), Art.Col("linen") * 0.55f, light);
             RenderSettings.ambientGroundColor = Color.Lerp(Art.Col("night") * 0.6f, Art.Col("oak") * 0.5f, light);
@@ -568,7 +654,7 @@ namespace Villages
             Shader.SetGlobalVector("_HazeFire", halo);
             var bounce = (Vector4)(Firelight.linear * (0.022f * fireLight.intensity * Night)); bounce.w = 1 / 40f;
             Shader.SetGlobalVector("_FireBounce", bounce);
-            foreach (var t in torches) t.intensity = 5 * Night * (0.85f + 0.3f * flicker);
+            Hearths();
             Art.Mat("glass").color = Color.Lerp(Art.Col("glass"), Art.Col("ember") * 1.5f, Night);   // light behind the windows
             for (int i = 0; i < flames.Length; i++)
             {

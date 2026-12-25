@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using static Villages.Lang;
 
 namespace Villages
 {
@@ -11,25 +12,46 @@ namespace Villages
         void Help(float dt);
     }
 
+    /// <summary>A log with two seats, by the fire or as a bench. Numbers as in Villager.SeatAt.</summary>
+    public class Seat : MonoBehaviour, IUse
+    {
+        public int first;
+        /// <summary>The free half that is closer to the player, or -1.</summary>
+        int Spot()
+        {
+            int best = -1; float least = float.MaxValue;
+            for (int n = first; n < first + 2; n++) if (Villager.Vacant(n) && Villager.SeatAt(n, out var at, out _)) { float d = (at - Game.I.player.transform.position).sqrMagnitude; if (d < least) { least = d; best = n; } }
+            return best;
+        }
+        public string Prompt => Game.I.player.Sitting || Spot() < 0 ? null : T("Sit down");
+        public void Use(float dt) { int n = Spot(); if (n >= 0) Game.I.player.Sit(n); }
+        public void Help(float dt) { }
+    }
+
     /// <summary>A tree: several blows fell it, later it grows back.</summary>
     public class Tree : MonoBehaviour, IUse
     {
         GameObject crown, stump; CapsuleCollider body;
-        int hits; bool landed; float swing, regrow, falling = -1; Vector3 fallAxis; Quaternion upright;
+        int hits; bool landed, gone; float swing, regrow, falling = -1; Vector3 fallAxis; Quaternion upright;
 
         public static Tree Create(Transform parent, string model, Vector3 pos, float yaw, float scale)
         {
             var t = new GameObject("Baum").AddComponent<Tree>();
             t.transform.SetParent(parent, false); t.transform.localPosition = pos;
             t.crown = Art.Make(model, t.transform, Vector3.zero, yaw, scale); t.upright = t.crown.transform.localRotation;
+            var near = t.crown.GetComponent<MeshRenderer>(); var far = Art.Make(model + "_far", t.crown.transform, Vector3.zero).GetComponent<MeshRenderer>();
+            foreach (var r in new[] { near, far }) r.SetShaderUserValue((uint)(pos.x * 97 + pos.z * 31 + 60000));   // every tree has its own tint, near and far the same
+            var lod = t.crown.AddComponent<LODGroup>(); lod.SetLODs(new[] { new LOD(0.16f, new Renderer[] { near }), new LOD(0, new Renderer[] { far }) }); lod.RecalculateBounds();   // a third of the faces from about 40 m on
             t.stump = Art.Make("stump", t.transform, Vector3.zero, yaw); t.stump.SetActive(false);
             t.body = t.gameObject.AddComponent<CapsuleCollider>(); t.body.radius = 0.45f; t.body.height = 5; t.body.center = new Vector3(0, 2.4f, 0);
             t.enabled = false;
             return t;
         }
 
-        public bool Standing => falling < 0 && regrow <= 0;
-        public string Prompt => !Standing ? null : Game.I.V.Room > 0 ? "Baum fällen (halten)" : Player.Full;
+        public bool Standing => !gone && falling < 0 && regrow <= 0;
+        /// <summary>Takes it away for good, because something is built here.</summary>
+        public void Clear() { gone = true; gameObject.SetActive(false); }
+        public string Prompt => !Standing ? null : Game.I.V.Room > 0 ? T("Fell the tree (hold)") : Player.Full;
 
         public void Use(float dt)
         {
@@ -43,7 +65,7 @@ namespace Villages
             var me = Game.I.player.transform.position; Fx.Work(Item.Log, transform.position + (me - transform.position).normalized * 0.35f + Vector3.up * 1.1f, me); Fx.Leaves(transform.position + Vector3.up * 3.5f, 1.2f, 4);
             if (hits < v.B.chopHits) return;
             v.Gather(Item.Log, v.B.logsPerTree);
-            Fell(Game.I.player.transform.right);
+            Game.I.world.Fell(this, v.me, Game.I.player.transform.right);
         }
         public void Help(float dt) { }
 
@@ -78,7 +100,7 @@ namespace Villages
     {
         public Item item; public string verb;
         float t;
-        public string Prompt => Game.I.V.Room > 0 ? verb + " (halten)" : Player.Full;
+        public string Prompt => Game.I.V.Room > 0 ? T("{0} (hold)", T(verb)) : Player.Full;
         public void Use(float dt)
         {
             var v = Game.I.V;
@@ -98,10 +120,10 @@ namespace Villages
     /// <summary>A workplace in the world. Shows every piece that lies on it.</summary>
     public class StationView : MonoBehaviour, IUse
     {
-        Station s; float t, sound;
+        Station s; float t, sound, helped;
         readonly List<GameObject> shown = new List<GameObject>();
         int shownWork = -1, shownReady = -1;
-        static readonly string[] Verbs = { "Stämme spalten", "Lehm mit Stroh stampfen", "Schilf wenden", "Ziegel formen und brennen" };
+        static readonly string[] Verbs = { "Split logs", "Tread clay with straw", "Turn the reed", "Shape and fire tiles" };
         string verb;
 
         public static StationView Create(Transform parent, string model, Vector3 pos, Station s)
@@ -118,10 +140,10 @@ namespace Villages
             get
             {
                 var v = Game.I.V;
-                string state = s.data.working.Count > 0 ? "\n[" + Options.KeyName(Act.Help) + "] " + verb + " · " + Mathf.RoundToInt(Best() * 100) + " %" : "";
-                if (v.carry[(int)s.raw] > 0 && s.Free > 0) return Names.Of(s.raw) + " ablegen" + state;
-                if (s.data.ready > 0) return (v.Room > 0 ? Names.Of(s.product) + " nehmen (" + s.data.ready + ")" : Player.Full) + state;
-                return (s.data.working.Count > 0 ? Names.Of(s.product) + " in Arbeit" : "Hier wird " + Names.Of(s.raw) + " zu " + Names.Of(s.product)) + state;
+                string state = s.data.working.Count > 0 ? "\n[" + Options.KeyName(Act.Help) + "] " + T(verb) + " · " + Mathf.RoundToInt(Best() * 100) + " %" : "";
+                if (v.carry[(int)s.raw] > 0 && s.Free > 0) return T("Put down: {0}", Names.Of(s.raw)) + state;
+                if (s.data.ready > 0) return (v.Room > 0 ? T("Take: {0} ({1})", Names.Of(s.product), s.data.ready) : Player.Full) + state;
+                return (s.data.working.Count > 0 ? T("{0}: in the making", Names.Of(s.product)) : T("{0} becomes {1} here", Names.Of(s.raw), Names.Of(s.product))) + state;
             }
         }
 
@@ -132,8 +154,8 @@ namespace Villages
             t -= dt;
             if (t > 0) return;
             var v = Game.I.V;
-            if (v.carry[(int)s.raw] > 0 && s.Put()) v.carry[(int)s.raw]--;
-            else if (v.Room > 0 && s.Take()) v.carry[(int)s.product]++;
+            if (v.carry[(int)s.raw] > 0 && s.Free > 0) s.Put(v.me);
+            else if (v.Room > 0 && s.data.ready > 0) s.Take(v.me);
             else return;
             t = 0.15f;
             Sfx.Play("soft");
@@ -142,8 +164,8 @@ namespace Villages
         public void Help(float dt)
         {
             if (s.data.working.Count == 0) return;
-            s.Tick(dt * (Game.I.V.B.helpFactor - 1));
-            sound -= dt;
+            helped += dt; sound -= dt;
+            if (helped > 0.2f) { Game.I.V.Do(new Op { what = Deed.Help, who = Game.I.V.me, a = System.Array.IndexOf(Game.I.V.stations, s), x = helped * (Game.I.V.B.helpFactor - 1) }); helped = 0; }
             if (sound > 0) return;
             sound = 0.45f;
             Sfx.Play(s.raw == Item.Log ? "chop" : "soft", 0.7f); Pop.Play(gameObject);
@@ -188,9 +210,14 @@ namespace Villages
         /// <summary>Gives it another home. It walks there, or stands there at once.</summary>
         public void Move(Vector3 to, float within, bool now)
         {
-            home = to; radius = within; var c = Random.insideUnitCircle * within; target = to + new Vector3(c.x, 0, c.y); wait = 0;
+            penned = true;
+            home = to; radius = within; target = Somewhere(); wait = 0;
             if (now) { transform.localPosition = target; Game.I.world.OnGround(transform); }
         }
+
+        /// <summary>A place near home where nothing is built, or home itself.</summary>
+        Vector3 Somewhere() { for (int i = 0; i < 8; i++) { var c = Random.insideUnitCircle * radius; var p = home + new Vector3(c.x, 0, c.y); if (penned || Game.I.V.paths.Open(p)) return p; } return home; }
+        bool penned;
 
         Roamer Begin(Vector3 to, float within) { own = Random.Range(0, 100f); home = to; radius = within; target = transform.localPosition; wait = Random.Range(0, 6f); return this; }
 
@@ -214,19 +241,19 @@ namespace Villages
             head.localRotation = Quaternion.Euler(Mathf.SmoothStep(0, 78, bow) + bow * 4 * Mathf.Sin(Time.time * 5 + own), 30 * (1 - bow) * (1 - swing) * (Mathf.PerlinNoise(own, Time.time * 0.3f) - 0.5f), 0);
             if (wait > 0) return;
             var d = target - transform.localPosition; d.y = 0;
-            if (d.magnitude < 0.1f) { var c = Random.insideUnitCircle * radius; target = home + new Vector3(c.x, 0, c.y); wait = Random.Range(2, 9f); if (!hen && Random.value < 0.2f) Sfx.At("goat", transform.position, 0.5f); return; }
+            if (d.magnitude < 0.1f) { target = Somewhere(); wait = Random.Range(2, 9f); if (!hen && Random.value < 0.2f) Sfx.At("goat", transform.position, 0.5f); return; }
             transform.localPosition += d.normalized * Mathf.Min((hen ? 0.45f : 0.7f) * Time.deltaTime, d.magnitude);
             Game.I.world.OnGround(transform);
             transform.localRotation = Quaternion.Slerp(transform.localRotation, Quaternion.LookRotation(d), Time.deltaTime * 4);
         }
     }
 
-    /// <summary>German names and hand models of the goods.</summary>
+    /// <summary>Names and hand models of the goods.</summary>
     public static class Names
     {
-        static readonly string[] names = { "Stamm", "Pfosten", "Ruten", "Lehm", "Strohlehm", "Schilf", "Reetbündel", "Stein", "Dachziegel" };
+        static readonly string[] names = { "Log", "Post", "Rods", "Clay", "Daub", "Reed", "Thatch", "Stone", "Roof tile" };
         static readonly string[] models = { "i_log", "i_post", "i_rods", "i_clay", "i_daub", "i_reed", "i_thatch", "i_stone", "i_tile" };
-        public static string Of(Item i) => names[(int)i];
+        public static string Of(Item i) => T(names[(int)i]);
         public static string Model(Item i) => models[(int)i];
         /// <summary>The noise it makes when it is set into a building.</summary>
         public static string Sound(Item i) => i is Item.Log or Item.Post or Item.Rods ? "wood" : i is Item.Stone or Item.Tile ? "stone" : "soft";

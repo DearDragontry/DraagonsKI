@@ -74,7 +74,7 @@ Shader "Hidden/Villages/Haze"
             float mist = 0;
             if (_HazeMist.w > 0)
             {
-                float lake = smoothstep(14, -2, p.z - _HazePlace.y), wood = smoothstep(30, 44, length(p.xz - float2(0, 6)));
+                float lake = smoothstep(14, -2, p.z - _HazePlace.y), wood = smoothstep(62, 90, length(p.xz - float2(14, 46)));
                 float bank = Noise(p.xz * 0.11 + _Time.y * float2(0.05, 0.02), 12);
                 mist = _HazeMist.w * max(lake, 0.55 * wood) * exp(-max(p.y, 0) / 1.1) * smoothstep(0.2, 0.8, bank);
             }

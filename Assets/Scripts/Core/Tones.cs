@@ -46,12 +46,12 @@ namespace Villages
 
         /// <summary>
         /// Writes one quiet piece of about a minute: a melody in the form A A B A over a plucked pattern.
-        /// Every epoch adds an instrument; at night it is lower and sparser.
+        /// Every epoch adds an instrument; at night it is lower and sparser, and for a dance twice as fast.
         /// </summary>
-        public static List<Note> Compose(System.Random rnd, int epoch, bool night)
+        public static List<Note> Compose(System.Random rnd, int epoch, bool night, bool dance = false)
         {
             var notes = new List<Note>();
-            float beat = night ? 1.05f : 0.82f;
+            float beat = dance ? 0.52f : night ? 1.05f : 0.82f;
             const int bars = 16;
             void Add(string voice, float at, int step, float volume) => notes.Add(new Note { voice = voice, time = at * beat, pitch = Pitch(step), volume = volume });
 

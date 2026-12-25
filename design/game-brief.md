@@ -1,4 +1,6 @@
-# Game Brief: How they build the Villages
+# Game Brief: Thatchfolk
+
+> Bis 25.12.2026 hieß das Spiel „How they build the Villages“. Der neue Name steht für die Leute unter dem Reetdach (thatch, folk); im Steam-Shop gab es am 25.12.2026 keinen Treffer dafür. Das ist keine Markenrecherche.
 
 ## In your words
 Das Spiel soll How they build the Villages heißen. Recherchiere bitte genau darüber wie die menschen früher primitiv dörfer gbaut haben und setzte es spielerisch in loe poly grafik um. baue spielmechaniken von how they build the pyramids ein. das man den fortschritt merkt.
@@ -18,7 +20,7 @@ Das Spiel soll How they build the Villages heißen. Recherchiere bitte genau dar
 ## Look and references
 - Look: warmes, flach schattiertes Low-Poly. Palette: Wiese `#7FA650`, Laub `#4F7F3A`, Eiche `#8A5F3C`, Reet `#D8B45A`, Lehm `#C08A5A`, Wasser `#4FA3B5`, Akzent `#F2B134`. Muster auf Holz, Reet, Lehm und Stein sind gerechnet, keine Fototexturen. Morgens und abends fällt warmes Licht in Strahlen, nachts leuchten Feuer, fertige Häuser, Mond und Sterne. *(guessed)*
 - Bauten: Reet liegt in ausgefransten Lagen, Giebel schließen bis auf ein Rauchloch, der Ofen ist eine runde Kuppel. Ist ein Haus fertig, ziehen Dinge ein: First, Türfell, Schädel über der Tür, Brennholz, Bank, Mahlstein, Betten, Herd.
-- Menüs: jedes Fenster ist eine Hausfront aus Reetdach, Pfosten und Lehmwand, Knöpfe sind Bohlen, Balken sind Palisaden. Das eigene Dorf steht als kleines Modell aus den echten Bauteilen in Pause, Spielständen und Dorffenster. Alles ist gezeichnet (Look.cs). Schriften: Skranji und Alegreya Sans, beide OFL.
+- Menüs: jedes Fenster ist eine Hausfront aus Reetdach, Pfosten und Lehmwand, Knöpfe sind Bohlen, Balken sind Palisaden. Das eigene Dorf steht als kleines Modell aus den echten Bauteilen in Pause, Spielständen und Dorffenster. Alles ist gezeichnet (Look.cs). Schriften: Skranji und Alegreya Sans, beide OFL. Sprache: Englisch, Deutsch wählbar (Resources/de.txt).
 - References: How they build the pyramids (Kreislauf, Freischaltungen, Helfer, Meilensteine).
 - View: 3D · Camera: First Person
 
@@ -29,13 +31,15 @@ Du stehst am Lagerfeuer zwischen zwei gelb leuchtenden Hütten-Umrissen. Du fäl
 Kälte ist der Druck, wie die Hitze im Original: nach etwa zehn Minuten ohne Feuer oder fertiges Haus wirst du ohnmächtig, wachst am Feuer auf und verlierst nur, was du trägst. Nachts geht es schneller.
 
 ## Core loop
+- Bauplatz und Gebäude frei wählen (Baufenster, Vorschau, Drehen, Abreißen)
 - Rohstoff ernten, am Werkplatz verarbeiten (20 s, Mithelfen beschleunigt), tragen, setzen
 - Jedes Teil bringt Muscheln, Meilensteine bringen mehr
 - Muscheln kaufen Verbesserungen; fertige Häuser bringen Bewohner, die ganze Arbeitsketten übernehmen
+- Bewohner äußern Wünsche; wer sie erfüllt, bekommt Muscheln, Freundschaft und schnellere Arbeit
 - Eine fertige Epoche schaltet die nächste mit größeren Häusern und neuen Techniken frei
 
 ## Goal & fail state
-- Ziel: alle sechs Epochen fertig bauen. Danach bleibt das Dorf frei begehbar.
+- Ziel: die Vorgaben aller sieben Epochen erreichen, vom Lager bis zur Marktstadt. Danach frei weiterbauen, bis 220 Bauten und 90 Bewohner.
 - Kein endgültiges Verlieren; Ohnmacht kostet nur die getragene Last.
 
 ## Epochen und Quellen
@@ -47,6 +51,7 @@ Kälte ist der Druck, wie die Hitze im Original: nach etwa zehn Minuten ohne Feu
 | Geschütztes Dorf, um 5000 | Großes Langhaus, Palisade | Häuser bis 45 m; einzelne Dörfer zeitweise mit Palisade und Graben [5] |
 | Handwerkerdorf, um 4900 | Getreidespeicher, Tiergehege, Werkstatt mit Brennofen, Versammlungshaus | Goseck: Kreis aus Palisaden, etwa 4900 bis 4600 v. Chr., mit Rinderschädeln und Hornzapfen [7]; Speicher mit erhöhtem Boden auf gekerbten Steinen in Dhra', Jordanien [8] |
 | Fachwerkhaus, um 1300 n. Chr. | Fachwerkhaus nach Adrians Vorlage | Heugasse 3 in Esslingen, 1261/62 datiert [9]; Dachziegel im 13. Jh. zuerst in Städten, spätestens ab dem 15. Jh. gegen Brände vorgeschrieben [10] |
+| Marktstadt, um 1400 n. Chr. | 5 Fachwerkhäuser, Markthalle, Wassermühle am Fluss, Aussichtsturm | Domesday Book 1086: rund 6000 Mühlen in England [11]; Turm frei erfunden |
 
 Weitere Fakten im Spiel: Eiche mit Steinbeil in etwa 20 Minuten gefällt [6]; Lehm mit Sand und Häcksel [3]; Lehmgruben direkt neben dem Haus [5]; Spondylus-Muscheln vom Mittelmeer wurden weit getauscht [5].
 
@@ -62,10 +67,39 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 8. https://pmc.ncbi.nlm.nih.gov/articles/PMC5999217
 9. https://www.stuttgarter-zeitung.de/lokales/esslingen/rekordverdaechtiges-fachwerk-in-esslingen-warum-eine-historische-sensation-beinahe-unerkannt-geblieben-waere-79002472.html
 10. https://www.spessartprojekt.de/forschung/ausgrabungen/der-graefenberg-bei-rottenberg/der-graefenberg-bei-rottenberg-funde/der-graefenberg-funde-dachziegel
+11. https://en.wikipedia.org/wiki/Watermill
+
+## Regeln der Steam-Fassung
+
+**Bauen.** Ein Gebäude darf stehen, wo der Boden eben und trocken ist und nichts anderes steht (`Village.Refuses`). Brücken müssen Wasser queren, die Mühle muss den Fluss erreichen, Palisaden rasten aneinander ein (`Village.Snap`). Häuser, in denen jemand wohnt, bleiben stehen; wer sonst abreißt, gibt die Muscheln zurück. Welche Bauten eine Epoche verlangt, steht in `Plans.Goals`.
+
+**Formeln** (Werte in `balance.json`, beide wachsen in gleichen Schritten, damit man das nächste Ziel im Kopf ausrechnen kann):
+- Erfahrung bis zur nächsten Kraftstufe = `xpBase + xpStep × Stufe` (72 + 36 × Stufe)
+- Muscheln für Meilenstein n (ab 0) = `milestoneBase + milestoneStep × n` (30 + 15 × n)
+
+**Wünsche** (`Folk.Think`): bauen, etwas bringen, eine Aufgabe, eine Pause, Gesellschaft am Feuer, ein Ausflug. Ein Wunsch folgt immer aus der Lage: was dem Dorf fehlt, was die Person den ganzen Tag tut, die Tageszeit. Höchstens 5 zugleich, nach 7 Minuten verfällt er. Erfüllt: Stimmung +0,25, 15 Muscheln, Freundschaft mit genau diesem Spieler. Verfallen: Stimmung −0,12. Tempo = 0,85 + 0,3 × Stimmung.
+
+**Wildtiere** (`Wild.cs`, Werte unter `beasts` in `balance.json`). 116 Tiere in 28 Gruppen: Hirsche, Hasen, Füchse, Wildschweine, Enten, Krähen, Finken. Fluchtabstand = `flee` × (0,45 bei stillem bis 1,25 bei rennendem Spieler) × (1 − 0,65 × Vertrauen). Vertrauen wächst, solange jemand ruhig zwischen `flee` und `alert` bleibt, voll nach `shy` Sekunden. Flieht eines, flieht die Gruppe. Nachts ziehen sie näher zum Dorf, Enten und Füchse kommen neugierig zu dem, der lange stillsteht. Ein zutrauliches Tier (Vertrauen ab 0,85) lässt sich streicheln und bleibt danach 45 Sekunden bei diesem Spieler. Der Dorfhund (`flee` 0) wohnt im Dorf, kommt auf Winken aus bis zu 45 m angelaufen, begleitet Spieler eine Weile und setzt sich, wo er stehen bleibt. In See, Teich und Fluss springt ab und zu ein Fisch (`Fish.cs`).
+
+**Plausch.** Alle 14 bis 34 Sekunden bleiben zwei Bewohner ohne Aufgabe in der Nähe eines Spielers stehen und wechseln zwei Sätze (`Talk.Gossip`): über Regen, Eule, Ziegen oder über das, was der Spieler gebaut hat.
+
+**Stock werfen** (`Stick.cs`, `throwFar`). Taste T wirft einen Stock in Blickrichtung, bis 14 m, nur auf offenen Boden. Der Dorfhund holt ihn aus bis zu 45 m Entfernung und legt ihn vor die Füße dessen, der geworfen hat.
+
+**Kinder** (`Kids.cs`, `kidsPer`, `kidsMost`, `kidRun`, `tagReach`). Auf vier Bewohner kommt ein Kind, höchstens sechs. Sie spielen tagsüber Fangen und ruhen dazwischen aus, nachts und bei Regen sind sie im Haus. Jeder Spieler kann mitspielen: ein Kind ansprechen, dann muss man selbst fangen und wird danach auch gefangen. Wer sich über 30 m von allen Kindern entfernt, ist wieder draußen. Es gibt dafür keine Muscheln, es ist nur Spiel.
+
+**Abend am Feuer** (`Villager.Dance`, `Game.Feast`). Von der Dämmerung bis tief in den Abend spielt einer der Sitzenden Flöte, bis zu acht ohne Aufgabe tanzen im Kreis um die Bänke. Die Musik kommt vom Feuer und wird mit der Entfernung leiser. Winkt ein Spieler am Feuer, stehen auch die anderen auf und tanzen mit.
+
+**Regen** (`Rain.cs`, `rainPause` und `rainSeconds` in `balance.json`). Etwa alle zehn Minuten ein Schauer von rund 100 Sekunden, für alle Spieler zugleich. Himmel, Licht und Sicht werden trüb, der Boden dunkel, auf blanker Erde stehen Pfützen. Unter Dächern bleibt es trocken; Bewohner ohne Aufgabe laufen in das nächste Haus. Danach steht bei tiefer Sonne ein Regenbogen am Himmel. Der Regen ändert keine Regel und keinen Wert.
+
+**Mehrere Spieler.** Jede Änderung am Dorf ist ein `Op`. Der Gastgeber prüft und wendet sie an und schickt sie weiter, dieselben Ops ergeben überall dasselbe Dorf. Kraft und Last gehören jedem Spieler selbst, Muscheln und Verbesserungen allen. Bis zu vier spielen zusammen (`Core/Party.cs`), über Steam (Freunde-Lobby und Valves Relay, `Game/Steam.cs`) oder per Adresse im Heimnetz (`Core/Link.cs`, Port 27418). Das Dorf liegt beim Gastgeber, ein Gast bekommt den Spielstand und danach jede Änderung. Orte von Spielern, Bewohnern und Tieren gehen zehnmal je Sekunde herum. Weicht die Prüfzahl `Village.Sum` ab, holt sich der Gast das Dorf neu. Solange Freunde da sind, hält kein Menü die Zeit an. Jeder Spieler trägt eine eigene Farbe. Mit F winkt man, Bewohner in 14 m Nähe winken zurück. Auf den Stämmen am Feuer und auf Bänken kann man sitzen, wo gerade niemand sitzt; andere sehen das.
 
 ## Features
+- [x] Freies Bauen mit 24 Bauten in fünf Gruppen, Fluss, Bach, See, Teich und Wald
+- [x] Bewohner mit Namen, Stimmung und Wünschen, die jeden Spieler einzeln kennen
+- [x] Wald mit bemoosten Stämmen, Pilzen und Wildtieren, die jeden Spieler einzeln bemerken
+- [x] Zusammen spielen: 1 bis 4 Spieler, über Steam oder per Adresse
 - [x] Ernten, Verarbeiten, Tragen, Setzen mit sichtbarem Bauplan
-- [x] Sechs Epochen mit 13 Bauten und Palisade; Stein und Dachziegel als neue Waren. Ältere Spielstände laden weiter
+- [x] Sieben Epochen; Stein und Dachziegel als neue Waren. Ältere Spielstände laden weiter
 - [x] Muscheln, Meilensteine, sieben Verbesserungen, Kraft steigt durch Arbeit
 - [x] Bewohner mit Aufgaben
 - [x] Kälte, Tag und Nacht
@@ -97,7 +131,7 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
   9. Kinobild
 
 ## Out of scope
-- Förderbänder, Antriebsnetz, Fernbau, Händler, Minispiele, Koop, Gamepad, weitere Sprachen: erst nach dem ersten Spielen
+- Förderbänder, Antriebsnetz, Fernbau, Händler, Minispiele, Gamepad: erst nach dem ersten Spielen
 
 ## Build order
 1. Rundhütte von der Ernte bis zum letzten Teil

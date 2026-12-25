@@ -18,7 +18,7 @@ namespace Villages
         public static void Create()
         {
             Directory.CreateDirectory("Assets/Scenes"); Directory.CreateDirectory("Assets/Settings");
-            PlayerSettings.companyName = "DearDragontry"; PlayerSettings.productName = "How they build the Villages";
+            PlayerSettings.companyName = "DearDragontry"; PlayerSettings.productName = "Thatchfolk";
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
@@ -65,7 +65,8 @@ namespace Villages
             var shadows = new SerializedObject(urp);
             foreach (var name in new[] { "m_AdditionalLightShadowsSupported", "m_SoftShadowsSupported" }) shadows.FindProperty(name).boolValue = true;   // for the campfire
             shadows.ApplyModifiedPropertiesWithoutUndo();
-             urp.msaaSampleCount = 4; urp.supportsHDR = true;
+             urp.gpuResidentDrawerMode = GPUResidentDrawerMode.InstancedDrawing;   // thousands of parts and trees; needs "m_BrgStripping: 2" in GraphicsSettings
+            urp.msaaSampleCount = 4; urp.supportsHDR = true;
             EditorUtility.SetDirty(urp);
             GraphicsSettings.defaultRenderPipeline = urp;
             for (int i = 0; i < QualitySettings.names.Length; i++) { QualitySettings.SetQualityLevel(i, false); QualitySettings.renderPipeline = urp; }
@@ -112,9 +113,20 @@ namespace Villages
             // "-to [folder]" baut woanders hin, damit eine laufende Fassung nicht gestört wird
             var args = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(args, "-to") + 1;
             string folder = i > 0 && i < args.Length ? args[i] : "Builds/Windows";
-            var report = BuildPipeline.BuildPlayer(new[] { ScenePath }, folder + "/HowTheyBuildTheVillages.exe", BuildTarget.StandaloneWindows64, BuildOptions.None);
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Icon.png");
+            PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Standalone, System.Array.ConvertAll(PlayerSettings.GetIconSizes(UnityEditor.Build.NamedBuildTarget.Standalone, IconKind.Application), _ => icon), IconKind.Application);
+            var report = BuildPipeline.BuildPlayer(new[] { ScenePath }, folder + "/Thatchfolk.exe", BuildTarget.StandaloneWindows64, BuildOptions.None);
             Debug.Log("Build: " + report.summary.result + ", " + report.summary.totalSize / 1048576 + " MB");
             if (Application.isBatchMode && report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
+        /// <summary>Where every part of every building stands, for the pictures in the build window, see Tools/blender/make_previews.py.</summary>
+        [MenuItem("Villages/3 Write slots for previews")]
+        public static void Slots()
+        {
+            Directory.CreateDirectory("Temp/slots");
+            foreach (var p in Plans.Catalog)
+                File.WriteAllLines("Temp/slots/" + p.id + ".txt", p.slots.ConvertAll(s => System.FormattableString.Invariant($"{s.phase} {s.model} {s.pos.x} {s.pos.y} {s.pos.z} {s.rot.x} {s.rot.y} {s.rot.z} {s.rot.w} {s.scale.x} {s.scale.y} {s.scale.z}")));
         }
     }
 }

@@ -4,18 +4,32 @@
   "chopHits": 4, "chopSeconds": 0.6, "logsPerTree": 2, "treeRegrowSeconds": 60, "gatherSeconds": 0.7,
   "processSeconds": 20, "helpFactor": 2.5, "stationSlots": 4, "slotsPerUpgrade": 4,
   "coldSeconds": 600, "nightColdFactor": 1.5, "warmSeconds": 10, "warmRadius": 6,
-  "daySeconds": 480, "autosaveSeconds": 60,
+  "daySeconds": 480, "autosaveSeconds": 60, "rainPause": 600, "rainSeconds": 100, "throwFar": 14,
+  "kidsMost": 6, "kidsPer": 4, "kidRun": 4.2, "tagReach": 1.4,
   "villagerSpeed": 2.2, "villagerGatherSeconds": 5, "villagerCarry": 2,
-  "xpPerGather": 6, "epochRewardShare": 1.0, "priceGrowth": 2.5,
-  "milestones": [10, 25, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200],
+  "xpPerGather": 6, "xpBase": 72, "xpStep": 36, "milestoneBase": 30, "milestoneStep": 15,
+  "maxSites": 220, "maxFolk": 90,
+  "wishSeconds": 420, "wishPause": 110, "wishShells": 15, "wishMost": 5, "moodGain": 0.25, "moodLoss": 0.12, "moodGreet": 0.03, "moodPace": 0.3,
+  "epochRewardShare": 1.0, "priceGrowth": 2.5,
+  "milestones": [10, 25, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400, 3600, 3800, 4000, 4200, 4400, 4600, 4800, 5000, 5200, 5400, 5600, 5800, 6000],
   "values": [1, 2, 1, 1, 2, 1, 2, 1, 3],
   "upgrades": [
-    { "id": "axe", "name": "Geschliffenes Beil", "text": "Ernten 35 % schneller", "max": 4, "price": 25, "unlock": 0, "step": 0.35 },
-    { "id": "basket", "name": "Tragekorb", "text": "3 Teile mehr tragen", "max": 5, "price": 20, "unlock": 0, "step": 3 },
-    { "id": "shoes", "name": "Fellschuhe", "text": "10 % schneller laufen", "max": 3, "price": 40, "unlock": 10, "step": 0.1 },
-    { "id": "slots", "name": "Größere Werkplätze", "text": "4 Plätze mehr je Werkplatz", "max": 3, "price": 60, "unlock": 48, "step": 4 },
-    { "id": "lore", "name": "Wissen der Alten", "text": "Werkplätze 25 % schneller", "max": 4, "price": 80, "unlock": 48, "step": 0.25 },
-    { "id": "hands", "name": "Geübte Hände", "text": "1 Teil mehr pro Klick setzen", "max": 3, "price": 100, "unlock": 100, "step": 1 },
-    { "id": "songs", "name": "Arbeitslieder", "text": "Bewohner 25 % schneller", "max": 4, "price": 120, "unlock": 100, "step": 0.25 }
+    { "id": "axe", "name": "Polished axe", "text": "Harvest 35 % faster", "max": 4, "price": 25, "unlock": 0, "step": 0.35 },
+    { "id": "basket", "name": "Carrying basket", "text": "Carry 3 more parts", "max": 5, "price": 20, "unlock": 0, "step": 3 },
+    { "id": "shoes", "name": "Hide shoes", "text": "Walk 10 % faster", "max": 3, "price": 40, "unlock": 10, "step": 0.1 },
+    { "id": "slots", "name": "Larger workplaces", "text": "4 more places per workplace", "max": 3, "price": 60, "unlock": 48, "step": 4 },
+    { "id": "lore", "name": "Lore of the elders", "text": "Workplaces 25 % faster", "max": 4, "price": 80, "unlock": 48, "step": 0.25 },
+    { "id": "hands", "name": "Practised hands", "text": "Set 1 more part per click", "max": 3, "price": 100, "unlock": 100, "step": 1 },
+    { "id": "songs", "name": "Work songs", "text": "Villagers 25 % faster", "max": 4, "price": 120, "unlock": 100, "step": 0.25 }
+  ],
+  "beasts": [
+    { "id": "deer", "name": "Deer", "packs": 4, "count": 4, "words": 0, "walk": 1.1, "run": 9.5, "alert": 26, "flee": 13, "range": 20, "space": 1.6, "shy": 90 },
+    { "id": "hare", "name": "Hare", "packs": 7, "count": 2, "words": 2, "walk": 1.2, "run": 8.5, "alert": 13, "flee": 7, "range": 14, "space": 1.2, "shy": 70 },
+    { "id": "fox", "name": "Fox", "packs": 3, "count": 1, "words": 1, "walk": 1.3, "run": 7.5, "alert": 18, "flee": 8, "range": 30, "space": 1, "shy": 60 },
+    { "id": "boar", "name": "Boar", "packs": 2, "count": 5, "words": -1, "walk": 0.8, "run": 6, "alert": 17, "flee": 8, "range": 18, "space": 1, "shy": 110 },
+    { "id": "duck", "name": "Duck", "packs": 4, "count": 5, "words": -1, "walk": 0.45, "run": 2.2, "alert": 12, "flee": 3.5, "range": 9, "space": 0.7, "shy": 30 },
+    { "id": "crow", "name": "Crow", "packs": 3, "count": 6, "words": -1, "walk": 0.5, "run": 9, "alert": 10, "flee": 6.5, "range": 16, "space": 1, "shy": 80 },
+    { "id": "finch", "name": "Finch", "packs": 5, "count": 7, "words": -1, "walk": 0.4, "run": 10, "alert": 8, "flee": 5, "range": 14, "space": 0.6, "shy": 60 },
+    { "id": "dog", "name": "Dog", "packs": 1, "count": 1, "words": 3, "walk": 1.3, "run": 6.5, "alert": 14, "flee": 0, "range": 22, "space": 1, "shy": 1 }
   ]
 }

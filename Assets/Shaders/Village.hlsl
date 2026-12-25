@@ -30,6 +30,10 @@ CBUFFER_END
 TEXTURE2D(_HeightMap);
 TEXTURE2D(_WornMap);
 TEXTURE2D(_MaskMap);
+TEXTURE2D(_Cleared);   // the worn map for the grass, alpha 0 where none grows. Set by World.Worn
+float4 _ClearedArea;
+TEXTURE2D(_Shade);     // 1 under the crowns, 0 on the open meadow, same area. Set by World.Shade
+half4 _Litter;         // what lies there: needles and old leaves
 SAMPLER(sampler_MaskMap);
 
 struct Attributes
@@ -113,6 +117,8 @@ Varyings Common(Attributes v)
 #ifdef _ALPHATEST_ON
     o.uv = v.uv;
     o.positionWS = Swayed(o.positionWS, v.uv.y);
+    // tufts of grass sink into the ground where something is built
+    if (_Displace > 0.1 && SAMPLE_TEXTURE2D_LOD(_Cleared, sampler_LinearClamp, (o.positionWS.xz - _ClearedArea.xy) * _ClearedArea.z, 0).a < 0.5) o.positionWS.y -= 1.5;
 #endif
     return o;
 }
@@ -186,6 +192,9 @@ Varyings LitVertex(Attributes v)
     return o;
 }
 
+float4 _Weather;   // how hard it rains, how wet everything is, how much of a rainbow there is. Set by Rain.cs
+static half puddle = 0;   // 1 where rain stands on bare earth
+
 half3 Albedo(Varyings i)
 {
     half3 color = _BaseColor.rgb;
@@ -199,6 +208,10 @@ half3 Albedo(Varyings i)
     float3 dx = ddx(i.place), dy = ddy(i.place);
     if (kind == 0 || _PatternDetail < 0) return color;
 
+#ifdef _ALPHATEST_ON
+    if (_Displace > 0.1) color *= lerp(1, half3(0.5, 0.6, 0.55), SAMPLE_TEXTURE2D_LOD(_Shade, sampler_LinearClamp, (i.positionWS.xz - _ClearedArea.xy) * _ClearedArea.z, 0).r);   // tufts and ferns
+#endif
+
     Spot s = (Spot)0;
     s.size = max(length(dx), length(dy));
     if (kind == PATTERN_GRASS)
@@ -207,6 +220,13 @@ half3 Albedo(Varyings i)
         float2 p = i.positionWS.xz;
         float large = Steps(0.65 * Noise(p * 0.16, 1) + 0.35 * Noise(p * 0.5, 2), 4, s.size), small = Fade(s, 2) * Steps(Noise(p * 1.9, 3), 3, s.size * 2);
         color *= 1 + strength * (large + 0.45 * small + 0.35 * Layer(s, float3(p.x, 0, p.y) * 14, 14, 2, 4)) * half3(1.25, 1, 0.7);
+        half shade = SAMPLE_TEXTURE2D_LOD(_Shade, sampler_LinearClamp, (p - _ClearedArea.xy) * _ClearedArea.z, 0).r;
+        if (shade > 0 && _HeightArea.z > 0)   // the ground, not the moss on a log
+        {
+            float under = shade + 0.5 * (Noise(p * 0.7, 8) - 0.5) + 0.3 * Fade(s, 4) * (Noise(p * 3.7, 9) - 0.5);
+            half3 litter = _Litter.rgb * (1 + strength * (0.7 * small + 1.4 * Layer(s, float3(p.x, 0, p.y) * 11, 11, 4, 10)));
+            color = lerp(color * lerp(1, half3(0.55, 0.68, 0.6), smoothstep(0, 0.6, shade)), litter, 0.6 * Above(under, 0.32, s.size) + 0.3 * Above(under, 0.62, s.size));
+        }
         half3 worn = SAMPLE_TEXTURE2D_LOD(_WornMap, sampler_LinearClamp, (p - _HeightArea.xy) * _HeightArea.z, 0).rgb;
         float bare = max(worn.r, worn.g * _WornColor.a);
         if (bare + worn.b > 0)
@@ -215,6 +235,7 @@ half3 Albedo(Varyings i)
             half3 earth = _WornColor.rgb * (1 + strength * (0.6 * small + Layer(s, float3(p.x, 0, p.y) * 9, 9, 3, 7)));
             earth *= lerp(1, half3(1.05, 1.2, 1.3), worn.b);   // swept floors are paler
             color = lerp(color, earth, max(0.35 * Above(edge, 0.34, s.size) + 0.4 * Above(edge, 0.62, s.size), Above(worn.b, 0.5, s.size)));
+            if (_Weather.y > 0) puddle = Above(_Weather.y * bare * (1 - worn.b), 0.6, s.size) * Above(Noise(p * 0.9, 12) + 0.12 * Noise(p * 3.1, 13), 0.76, s.size * 0.5);
         }
         return color;
     }
@@ -241,6 +262,9 @@ half4 LitFragment(Varyings i) : SV_Target
     SurfaceData surface = (SurfaceData)0;
     surface.albedo = Albedo(i);
     surface.smoothness = _Smoothness;
+    half wet = _Weather.y * saturate(1.6 * normalize(i.normalWS).y);   // shortcut: floors under a roof get as dark, a mask of the houses would keep them dry
+    surface.albedo *= lerp(1, 0.66, wet) * (1 - 0.5 * puddle);
+    surface.smoothness = lerp(_Smoothness, 0.5, 0.6 * wet);
     surface.normalTS = half3(0, 0, 1);
     surface.occlusion = 1;
     surface.alpha = 1;
@@ -249,6 +273,7 @@ half4 LitFragment(Varyings i) : SV_Target
     input.positionWS = i.positionWS;
     input.normalWS = normalize(i.normalWS);
     input.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.positionWS);
+    surface.emission = unity_FogColor.rgb * (puddle * lerp(0.03, 0.55, pow(1 - saturate(input.viewDirectionWS.y), 4)));   // the sky in a puddle
     shadowPixel = i.positionCS.xy;
     shadowFacet = input.normalWS;
 #ifdef _ALPHATEST_ON

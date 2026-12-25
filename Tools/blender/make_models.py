@@ -21,7 +21,7 @@ PALETTE = {
     "thatch": "D8B45A", "thatchDark": "B08C40", "straw": "C8A24C", "reed": "8FA653", "clay": "9A6540", "daub": "C08A5A", "stone": "8C8F8A",
     "stoneDark": "63676A", "water": "4FA3B5", "skin": "D9A277", "hair": "4A3020", "hide": "A9794C", "linen": "D9CBA8",
     "ember": "F2B134", "flame": "F27A2B", "white": "EFE9DC", "wheat": "E3C35F", "black": "2A2420",
-    "tile": "C2663F", "tileDark": "A24E31", "tileLight": "D07F55", "brick": "A08C96", "brickDark": "7F7480", "brickRed": "B0796C", "iron": "3B3D42", "glass": "B9CBD2", "marble": "C9C3B6", "ochre": "A8472E", "red": "C2352B", "lamp": "F7B24A", "beak": "E0A03A",
+    "tile": "C2663F", "tileDark": "A24E31", "tileLight": "D07F55", "brick": "A08C96", "brickDark": "7F7480", "brickRed": "B0796C", "iron": "3B3D42", "glass": "B9CBD2", "marble": "C9C3B6", "ochre": "A8472E", "red": "C2352B", "lamp": "F7B24A", "beak": "E0A03A", "moss": "6C8A36",
 }
 
 rnd = random.Random(7)
@@ -237,6 +237,25 @@ def plank():
     return m.done()
 
 
+def wheel():
+    """An eighth of the mill wheel around the x axis: two rims, the sole between them and two paddles. It stands on top, y is outwards."""
+    m = Model("wheel")
+    at = lambda a, r, x: Vector((x, math.cos(a) * r, math.sin(a) * r))
+    step = math.tau / 16
+    for k in (-1, 0):
+        a, b = k * step, (k + 1) * step
+        for x in (-0.45, 0.45):
+            for lo, hi, half, color in ((1.36, 1.64, 0.04, "oak"),):
+                c = [at(t, r, x + d) for d in (-half, half) for t, r in ((a, lo), (b, lo), (b, hi), (a, hi))]
+                for q in ((0, 1, 2, 3), (7, 6, 5, 4), (3, 2, 6, 7), (4, 5, 1, 0)):
+                    m.face(color, [c[i] for i in q])
+        m.face("oakDark", [at(a, 1.4, -0.42), at(a, 1.4, 0.42), at(b, 1.4, 0.42), at(b, 1.4, -0.42)])
+        m.face("oakDark", [at(b, 1.39, -0.42), at(b, 1.39, 0.42), at(a, 1.39, 0.42), at(a, 1.39, -0.42)])
+        mid = (a + b) / 2
+        m.box("cut" if k else "oak", at(mid, 1.58, 0), (0.86, 0.42, 0.05), (math.degrees(mid), 0, 0))
+    m.done()
+
+
 def palisade():
     # six trunks in the bark, pointed with the axe, no two alike, tied with withies; scaled to 2.36 x 2.7 m in the game
     m = Model("palisade")
@@ -407,6 +426,23 @@ class Fractal(Model):
     def __init__(self, name, seed):
         super().__init__(name)
         self.rnd, self.tips = random.Random(seed), []
+        self.far, self.balls = Model(name + "_far"), 0   # the same tree for far away: thick wood, and a third of the foliage in bigger pieces
+
+    def tube(self, material, points, radii, sides, flat=1.0):
+        if sides > 4:
+            self.far.tube(material, points, radii, max(sides - 2, 4), flat)
+        return super().tube(material, points, radii, sides, flat)
+
+    def card(self, material, root, up, side, normal):
+        super().card(material, root, up, side, normal)
+        if self.cards % 3 == 0:
+            self.far.card(material, root - up * 0.15, up * 1.35, side * 1.4, normal)
+
+    def ball(self, material, pos, size, *rest):
+        self.balls += 1
+        if self.balls % 3 == 0:
+            self.far.ball(material, pos, [x * 1.5 for x in size], *rest)
+        return super().ball(material, pos, size, *rest)
 
     def branch(self, s, pos, d, length, radius, level=0, turn=0.0):
         r, n = self.rnd, s["bends"][level]
@@ -470,12 +506,14 @@ class Fractal(Model):
     def fit(self, height, clear):
         """Scales the tree to its height and checks that no branch hangs at eye height beside the trunk."""
         k = height / max(v.co.y for v in self.bm.verts)
-        for v in self.bm.verts:
+        for v in (*self.bm.verts, *self.far.bm.verts):
             v.co *= k
         low = min((v.co.y for v in self.bm.verts if v.co.xz.length > 0.5), default=height)
         faces = sum(len(f.verts) - 2 for f in self.bm.faces)
         assert low >= clear and faces <= 3000, (self.name, low, faces)
-        print(self.name, "triangles", faces, "tips", len(self.tips), "lowest branch", round(low, 2))
+        print(self.name, "triangles", faces, "tips", len(self.tips), "lowest branch", round(low, 2), "far", sum(len(f.verts) - 2 for f in self.far.bm.faces))
+        if clear:   # bushes are small enough
+            self.far.done()
         return self.done()
 
 
@@ -510,10 +548,6 @@ def trees():
                 d = UP if stems == 1 else turned(UP, m.rnd.uniform(10, 32), k * 360 / stems + m.rnd.uniform(-15, 15))
                 m.branch(s, d * Vector((1, 0, 1)) * 0.2, d, s["length"], s["radius"], 0, m.rnd.uniform(0, 360))
             m.foliage(s)
-            if name == "tree2":   # dark marks on the white bark
-                for k in range(5):
-                    a = m.rnd.uniform(0, 6.28)
-                    m.box("black", (0.12 * math.cos(a), 0.4 + k * 0.38, 0.12 * math.sin(a)), (0.1, 0.045, 0.1), (0, -math.degrees(a), 0))
             m.fit(s["height"], s["clear"])
         pine("pine" + v, 40 + i)
 
@@ -768,6 +802,24 @@ def creatures():
     m.done()
 
 
+def hand():
+    """The open hand of the player, seen from close by: like v_fore, but with fingers."""
+    m = Model("palm")
+    m.cone("linen", (0, -0.075, 0), 0.05, 0.053, 0.075, 8).cone("skin", (0, -0.24, 0), 0.027, 0.043, 0.2, 7)
+    m.box("skin", (0, -0.262, 0), (0.03, 0.062, 0.08)).box("skin", (0, -0.268, 0.05), (0.02, 0.066, 0.021), (-32, 0, 0))
+    for k, long in enumerate((0.044, 0.054, 0.058, 0.05)):   # from the little finger to the forefinger
+        m.box("skin", (0, -0.29 - long / 2, -0.03 + 0.02 * k), (0.021, long, 0.0165), ((k - 1.5) * -5, 0, 0))
+    m.done()
+    m = Model("reedpipe")   # a pipe of elder wood, the mouthpiece at the origin
+    m.cone("thatch", (0, 0, -0.01), 0.013, 0.015, 0.34, 7, (90, 0, 0)).cone("oak", (0, 0, 0.29), 0.018, 0.019, 0.02, 7, (90, 0, 0))
+    for z in (0.12, 0.155, 0.19, 0.225):
+        m.box("black", (0, 0.014, z), (0.008, 0.004, 0.012))
+    m.done()
+    m = Model("stick")   # what the dog brings back, along z
+    m.cone("oak", (0, 0, -0.24), 0.02, 0.016, 0.28, 6, (90, 0, 0)).cone("oak", (0, 0, 0.03), 0.017, 0.011, 0.24, 6, (84, 0, 0)).cone("oak", (0.01, 0.005, 0.06), 0.009, 0.004, 0.09, 5, (62, 40, 0))
+    m.done()
+
+
 def tools():
     m = Model("axe")   # grip at the origin, head at the top, blade towards +z
     m.cone("oak", (0, -0.13, -0.012), 0.036, 0.029, 0.33, 7, (3, 0, 0)).cone("oak", (0, 0.195, 0.004), 0.029, 0.035, 0.37, 7, (-1, 0, 0))
@@ -804,7 +856,7 @@ def write(ob):
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for f in (post, plank, palisade, thatch, wattle, daub, goods, nature, trees, places, homes, creatures, tools):
+    for f in (post, plank, wheel, palisade, thatch, wattle, daub, goods, nature, trees, places, homes, creatures, hand, tools):
         rnd.seed(f.__name__)   # so a change in one group leaves the others as they are
         f()
     os.makedirs(OUT, exist_ok=True)

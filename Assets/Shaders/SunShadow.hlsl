@@ -111,13 +111,13 @@ half SunShadow(float4 shadowCoord, float3 p, half4 shadowMask, half4 probes, boo
 // ---------- Hearths ----------
 // The light of a hearth stays in its house and leaves only by the door. No shadow maps: the way from the light to the point is
 // cut with the outline of the house. URP asks for AdditionalLightShadow in RealtimeLights.hlsl.
-float4 _Homes[8];   // middle x and z, half length (0: a round hut), 1 if turned by 90 degrees. Set by World.Floor
+float4 _Homes[16], _HomeTurns[16];   // middle x and z, half length (0: a round hut); cosine and sine of the turn. The nearest homes, set by World.Hearths
 float _HomeCount;
 
-float3 AtHome(float3 p, float4 home)
+float3 AtHome(float3 p, float4 home, float2 turn)
 {
     p.xz -= home.xy;
-    return home.w > 0.5 ? float3(-p.z, p.y, p.x) : p;
+    return float3(p.x * turn.x - p.z * turn.y, p.y, p.x * turn.y + p.z * turn.x);
 }
 
 half HomeLight(float3 light, float3 p)
@@ -125,7 +125,7 @@ half HomeLight(float3 light, float3 p)
     for (int i = 0; i < (int)_HomeCount; i++)
     {
         float4 home = _Homes[i];
-        float3 l = AtHome(light, home), q = AtHome(p, home);
+        float3 l = AtHome(light, home, _HomeTurns[i].xy), q = AtHome(p, home, _HomeTurns[i].xy);
         bool hut = home.z == 0;
         if (hut ? dot(l.xz, l.xz) > 4 : max(abs(l.x) - 3, abs(l.z) - home.z) > 0) continue;
         if (hut)

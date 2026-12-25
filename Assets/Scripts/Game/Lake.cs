@@ -23,16 +23,18 @@ namespace Villages
             surface.gameObject.layer = Water; surface.shadowCastingMode = ShadowCastingMode.Off;
             var m = surface.sharedMaterial = new Material(Resources.Load<Material>("Water")) { name = "See" };
             m.SetColor("_BaseColor", Art.Col("water") * 0.8f); m.SetColor("_ShoreColor", Color.Lerp(Art.Col("water"), Art.Col("linen"), 0.45f));
-            m.SetVector("_Waves", new Vector4(World.ShoreZ + 1, 12, 0.16f)); m.SetVector("_Bed", World.LakeBed);
+            m.SetVector("_Waves", new Vector4(World.ShoreZ + 1, 12, 0.16f));
             var lake = surface.gameObject.AddComponent<Lake>(); lake.surface = surface;
             return lake;
         }
 
-        public void SetFlow(Color[] map)
+        /// <summary>Takes the currents of the lake and of river, brook and pond.</summary>
+        public void SetFlow(Color[] map, Color[] stream)
         {
-            var flow = new Texture2D(Flow.Width, Flow.Depth, TextureFormat.RGBAHalf, false, true) { name = "Strömung", wrapMode = TextureWrapMode.Clamp };
-            flow.SetPixels(map); flow.Apply(false);
-            var m = surface.sharedMaterial; m.SetTexture("_FlowMap", flow); m.SetColor("_FoamColor", Art.Col("white"));
+            Texture2D Picture(int w, int h, Color[] from) { var t = new Texture2D(w, h, TextureFormat.RGBAHalf, false, true) { name = "Strömung", wrapMode = TextureWrapMode.Clamp }; t.SetPixels(from); t.Apply(false); return t; }
+            var m = surface.sharedMaterial; m.SetTexture("_FlowMap", Picture(Flow.Width, Flow.Depth, map)); m.SetTexture("_StreamMap", Picture(Flow.StreamWidth, Flow.StreamDepth, stream));
+            m.SetVector("_StreamArea", new Vector4(Flow.StreamCorner.x, Flow.StreamCorner.y, 1 / (Flow.StreamWidth * Flow.StreamTexel), 1 / (Flow.StreamDepth * Flow.StreamTexel)));
+            m.SetColor("_FoamColor", Art.Col("white"));
             m.SetVector("_FlowArea", new Vector4(Flow.Corner.x, Flow.Corner.y, 1 / (Flow.Width * Flow.Texel), 1 / (Flow.Depth * Flow.Texel)));
         }
 
@@ -55,7 +57,7 @@ namespace Villages
         {
             var eye = Game.I.player.cam; var t = eye.transform; int quality = Options.I.quality;
             GeometryUtility.CalculateFrustumPlanes(eye, frustum);
-            mirror.enabled = quality > 0 && t.position.y > Level && InView(surface.bounds);
+            mirror.enabled = quality > 0 && t.position.y > Level && InView(t.position);
             var at = t.position; at.y = 2 * Level - at.y;
             Shader.SetGlobalVector("_MirrorEye", new Vector4(at.x, at.y, at.z, mirror.enabled ? 1 : 0));
             if (!mirror.enabled) return;
@@ -82,11 +84,17 @@ namespace Villages
             mirror.projectionMatrix = mirror.CalculateObliqueMatrix(new Vector4(normal.x, normal.y, normal.z, -Vector3.Dot(point, normal)));
         }
 
-        /// <summary>Asks for strips of the lake: a box as large as the whole is never outside, not even behind the player's back.</summary>
-        bool InView(Bounds lake)
+        /// <summary>Asks for strips of the lake, a box as large as the whole is never outside, and for the river, the brook and the pond only close by: from afar the sky is mirror enough.</summary>
+        bool InView(Vector3 eye)
         {
-            const int strips = 12; var size = lake.size; size.x /= strips;
-            for (int i = 0; i < strips; i++) if (GeometryUtility.TestPlanesAABB(frustum, new Bounds(new Vector3(lake.min.x + (i + 0.5f) * size.x, lake.center.y, lake.center.z), size))) return true;
+            bool Sees(float x, float z, float wide, float deep) => GeometryUtility.TestPlanesAABB(frustum, new Bounds(new Vector3(x, Level, z), new Vector3(wide, 0.4f, deep)));
+            for (int i = 0; i < 12; i++) if (Sees(-198 + i * 36, Land.ShoreZ - 98, 36, 200)) return true;
+            for (float z = Mathf.Max(Land.ShoreZ, eye.z - 42); z < eye.z + 42; z += 7)
+            {
+                if (Mathf.Abs(Land.RiverX(z) - eye.x) < 42 && Sees(Land.RiverX(z), z, 13, 7)) return true;
+                if (z < Land.Pond.z && Mathf.Abs(Land.BrookX(z) - eye.x) < 26 && Sees(Land.BrookX(z), z, 4, 7)) return true;
+            }
+            if ((eye - Land.Pond).magnitude < 50 && Sees(Land.Pond.x, Land.Pond.z, 24, 24)) return true;
             return false;
         }
 

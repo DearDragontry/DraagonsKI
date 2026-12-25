@@ -47,17 +47,28 @@ SOUNDS = {
     "bird": (3, -13, take("chirp/robin")),
     "owl": (2, -13, take("owl/hoot")),
     "goat": (3, -15, take("goat/bleat")),
+    "flap": (2, -20, take("wings/flap", 0, 1.3)),
+    "quack": (2, -17, take("duck/quack")),
+    "grunt": (2, -16, mix({"sound": "pig/oink", "pitch": -4})),
+    "bark": (2, -17, mix({"sound": "dog/bark"}, {"sound": "dog/bark", "pitch": 1, "at": .42})),
+    "throw": (2, -22, take("whoosh/stick")),
+    "caw": (2, -17, take("crow/caw")),
+    "frog": (2, -19, take("frog/croak")),
+    "rooster": (1, -16, take("rooster/crow")),
+    "leaves": (2, -21, mix({"sound": "step/leaves"}, {"sound": "step/leaves", "pitch": 2, "at": .22}, {"sound": "step/leaves", "pitch": -1, "at": .45})),
+    "splash": (3, -24, take("step/puddle")),
     # endless
     "fire": (1, -23, take("fire/camp")),
     "wind": (1, -17, take("wind/trees")),
     "water": (1, -21, take("waves/sand")),
+    "rain": (1, -19, mix({"sound": "rain/leaves"}, {"sound": "rain/roof", "gain": -9})),
     "cricket": (1, -21, take("night/crickets")),
     # instruments: pluck on A3, stone on A5, the drum has no pitch
     "pluck": (1, -12, take("note/harp", 0, 3, pitch="A3")),
     "drum": (1, -15, take("frame_drum/deep")),
     "stone": (1, -17, take("note/marimba", 0, 2, pitch="A5")),
 }
-ENDLESS = {"fire", "wind", "water", "cricket"}
+ENDLESS = {"fire", "wind", "water", "rain", "cricket"}
 
 
 def main(names):
