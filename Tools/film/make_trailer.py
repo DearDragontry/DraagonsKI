@@ -1,6 +1,7 @@
 """Turns the pictures and the sound of `-shots <folder> -film` into the trailer, with a line of text for every scene
 and the title over the last seconds:
-blender --background --python make_trailer.py -- <folder>/film <trailer.mp4> [de]"""
+blender --background --python make_trailer.py -- <folder>/film <trailer.mp4> [de]
+With "de" the lines are German; film for it with -deutsch, so that the villagers speak German too."""
 import glob, os, sys
 import bpy
 
@@ -28,7 +29,7 @@ font = bpy.data.fonts.load(os.path.join(here, "../../Assets/Resources/Fonts/Skra
 for i, (first, loud, *words) in enumerate(scenes):
     start, stop = int(first) + 1, int(scenes[i + 1][0]) + 1 if i + 1 < len(scenes) else end + 1
     for frame in (start, stop - 1):  # the loudness changes with the cut
-        sound.volume = float(loud)
+        sound.volume = 0.8 * float(loud)
         sound.keyframe_insert("volume", frame=frame)
     text, last = words[GERMAN], i == len(scenes) - 1
     if not text:
@@ -43,7 +44,7 @@ for i, (first, loud, *words) in enumerate(scenes):
     for frame, value in ((start, 0), (start + 5, 1), (stop - 5, 1), (stop - 1, 1 if last else 0)):
         line.blend_alpha = value
         line.keyframe_insert("blend_alpha", frame=frame)
-strips.new_sound("music", os.path.join(film, "musik.wav"), 5, 1).volume = 0.95
+strips.new_sound("music", os.path.join(film, "musik.wav"), 5, 1).volume = 1.5
 title = strips.new_image("title", os.path.abspath(logo), 3, end - int(TITLE * RATE), fit_method="ORIGINAL")
 title.frame_final_end = end + 1
 title.transform.offset_y = 230  # in the sky above the village
@@ -51,7 +52,7 @@ title.blend_type = "ALPHA_OVER"
 for strip, frame, value in ((title, end - int(TITLE * RATE), 0), (title, end - int((TITLE - 1) * RATE), 1)):
     strip.blend_alpha = value
     strip.keyframe_insert("blend_alpha", frame=frame)
-black = strips.new_effect("black", "COLOR", 4, end - 20, length=21)
+black = strips.new_effect("black", "COLOR", 7, end - 20, length=21)
 black.color = (0, 0, 0)
 black.blend_type = "ALPHA_OVER"
 for frame, value in ((end - 20, 0), (end, 1)):

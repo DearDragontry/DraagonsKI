@@ -48,6 +48,8 @@ namespace Villages
         }
 
         /// <summary>Hides tool and load on the title screen.</summary>
+        /// <summary>Whoever is no longer steered has no hand in the picture and nothing to do.</summary>
+        void OnDisable() { prompt = null; waving = stroking = 0; if (palm != null) palm.gameObject.SetActive(false); }
         public void ShowHands(bool on) { axe.gameObject.SetActive(on); pile.gameObject.SetActive(on); }
 
         int seat = -1; float low;
