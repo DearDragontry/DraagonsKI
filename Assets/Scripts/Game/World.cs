@@ -638,7 +638,7 @@ namespace Villages
             bloom.intensity.value = Mathf.Lerp(1.2f, 5, Night);
             distance.gaussianStart.value = Mathf.Lerp(80, 1000, Night); distance.gaussianEnd.value = distance.gaussianStart.value + 170;   // the stars stay sharp
             float forenoon = (1 - low) * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.7f, 0.97f, h)));   // and afternoon: thin beams beside posts and trees
-            float thick = h > 0 ? 0.036f * low + 0.014f * forenoon : 0.007f; thick *= 1 - 0.8f * Rain.Now;   // haze per metre: none at noon
+            float thick = h > 0 ? 0.028f * low + 0.014f * forenoon : 0.007f; thick *= 1 - 0.8f * Rain.Now;   // haze per metre: none at noon
             Set("_HazeSun", Color.Lerp(sun.color, Color.Lerp(Art.Col("dusk"), Art.Col("ember"), 0.5f), 0.75f * low), 1.3f * sun.intensity, thick);
             float mist = (day < 0.5f ? 0.07f : 0.035f) * Mathf.SmoothStep(0, 1, 1 - Mathf.Abs(Mathf.Abs(day - 0.5f) - 0.235f) / 0.07f);   // around sunrise, and half as thick around sunset
             Set("_HazeMist", Color.Lerp(horizon, Art.Col("white"), 0.25f), Mathf.Lerp(0.4f, 0.9f, light), mist);
