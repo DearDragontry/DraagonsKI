@@ -88,6 +88,7 @@ namespace Villages
                 case "mill":
                     wheel = new GameObject("Mühlrad"); wheel.transform.SetParent(transform, false); wheel.transform.localPosition = Plans.MillAxle;
                     for (int i = 0; i < solid.Length; i++) if (site.plan.slots[i].phase == 4) solid[i].transform.SetParent(wheel.transform, true);
+                    Fx.I.mills.Add(transform);
                     break;
                 case "pen": Game.I.world.Fold(transform.TransformPoint(-0.8f, 0, 1.2f)); break;
             }
@@ -120,6 +121,6 @@ namespace Villages
             foreach (var l in hearths) { l.enabled = near && Game.I.world.Night > 0.01f; l.intensity = Game.I.world.Night * glow * flicker; }
         }
 
-        void OnDestroy() { if (Fx.I != null) foreach (var s in smokes) Fx.I.chimneys.Remove(s); }
+        void OnDestroy() { if (Fx.I != null) { foreach (var s in smokes) Fx.I.chimneys.Remove(s); Fx.I.mills.Remove(transform); } }
     }
 }

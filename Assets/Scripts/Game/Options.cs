@@ -109,6 +109,7 @@ namespace Villages
             Game.I.world.Occlusion(I.quality);
             Game.I.world.Glow(I.quality);
             Shader.SetGlobalFloat("_PatternDetail", I.quality);
+            Shader.SetGlobalFloat("_SoftAir", I.quality > 0 ? 1 : 0);
             Clouds.On = I.clouds && I.quality > 0;
             Bounce.On = I.bounce && I.quality > 0;
             Game.I.world.Film(I.film);

@@ -360,6 +360,9 @@ namespace Villages
             for (int i = 0; i < seen.GetLength(0); i++) for (int k = 0; k < seen.GetLength(1); k++) seen[i, k].y += map.GetPixelBilinear((seen[i, k].x - corner.x) / size, (seen[i, k].z - corner.y) / size).r;
         }
 
+        /// <summary>Stones that rise out of river and brook: x, radius, z.</summary>
+        public readonly List<Vector3> stones = new List<Vector3>();
+
         /// <summary>Stands the rocks in the lake on its bed and lets the water flow around them and the reeds.</summary>
         void Current(List<Transform> rocks)
         {
@@ -368,7 +371,9 @@ namespace Villages
             foreach (var r in rocks)
             {
                 var p = r.position; p.y = Mathf.Min(0, Seen(p.x, p.z)); r.position = p;
-                if (p.y < Lake.Level) things.Add(new Flow.Thing { at = new Vector2(p.x, p.z), radius = 0.55f * r.localScale.x, hold = 1 });
+                if (p.y >= Lake.Level) continue;
+                float radius = 0.55f * r.localScale.x; things.Add(new Flow.Thing { at = new Vector2(p.x, p.z), radius = radius, hold = 1 });
+                if (Land.Shore(p.x) < p.z && p.y + radius > Lake.Level) stones.Add(new Vector3(p.x, radius, p.z));
             }
             for (int i = -1; i <= 1; i++) { var foot = FallFoot(i * 1.2f); things.Add(new Flow.Thing { at = new Vector2(foot.x, foot.z), radius = 1.3f, foam = 0.95f }); }
             lake.SetFlow(Flow.Map((x, z) => z < ShoreZ - GroundCell ? -1.6f : Seen(x, z), things, cliffs.ConvertAll(Flow.Rim)), Flow.Stream(things));
