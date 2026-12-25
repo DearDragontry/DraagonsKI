@@ -79,7 +79,7 @@ namespace Villages
              sun.transform.SetParent(transform);
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.skybox = Resources.Load<Material>("Sky");
-            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 55; RenderSettings.fogEndDistance = 210;
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;   // needs "m_FogStripping: 1" in GraphicsSettings: the scene has no fog, so the build would drop it
             gameObject.AddComponent<Clouds>();
             var volume = gameObject.AddComponent<Volume>();
             var profile = volume.profile = ScriptableObject.CreateInstance<VolumeProfile>();
@@ -641,7 +641,7 @@ namespace Villages
             // under rain clouds: a dim sun, grey air, and the hills fade away
             float dull = Rain.Now; var grey = Color.Lerp(Art.Col("night"), Color.Lerp(Art.Col("stoneDark"), Art.Col("day"), 0.5f), light);
             sun.intensity *= 1 - 0.72f * dull; horizon = RenderSettings.fogColor = Color.Lerp(horizon, grey, 0.85f * dull);
-            RenderSettings.fogStartDistance = Mathf.Lerp(55, 22, dull); RenderSettings.fogEndDistance = Mathf.Lerp(210, 135, dull);
+            RenderSettings.fogStartDistance = Mathf.Lerp(60, 25, dull); RenderSettings.fogEndDistance = Mathf.Lerp(420, 190, dull);   // the hills are 200 to 260 m away and stay visible by day
             Sky(day, h, light, glow * (1 - dull), horizon, seam);
             RenderSettings.ambientSkyColor = Color.Lerp(Art.Col("night") * 1.7f, Art.Col("day") * 0.75f, light);
             RenderSettings.ambientEquatorColor = Color.Lerp(Art.Col("night"), Art.Col("linen") * 0.55f, light);
