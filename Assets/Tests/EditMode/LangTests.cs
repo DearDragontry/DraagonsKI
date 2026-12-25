@@ -23,7 +23,7 @@ namespace Villages.Tests
             foreach (var place in Folk.Places) all.Add(place.name);
             foreach (var job in Hud.Jobs) { all.Add(job.name); all.Add(job.text); }
             foreach (Match m in Regex.Matches(File.ReadAllText(Path.Combine(Application.dataPath, "Scripts/Core/Village.cs")), "return \"([A-Z][^\"]+)\"")) all.Add(m.Groups[1].Value);   // why a building may not stand somewhere
-            foreach (var list in new[] { Plans.EpochNames, Plans.EpochYears, Plans.EpochFacts, Options.ActNames, Options.Qualities }) all.UnionWith(list);
+            foreach (var list in new[] { Plans.EpochNames, Plans.EpochYears, Plans.EpochFacts, Options.ActNames, Options.Qualities, Options.Looks }) all.UnionWith(list);
             return all;
         }
 
