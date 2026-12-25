@@ -85,7 +85,7 @@ namespace Villages
         }
 
         /// <summary>Drops whatever they are doing and stands still from now on, for pictures.</summary>
-        public void Stay() { StopAllCoroutines(); walking = false; }
+        public void Stay() { StopAllCoroutines(); walking = false; StandUp(); }
 
         // ---------- talking with the players ----------
         /// <summary>A new wish: they will come and say so.</summary>
