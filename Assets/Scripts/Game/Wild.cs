@@ -223,6 +223,9 @@ namespace Villages
         /// <summary>For the film: runs to a place at once, wherever people stand.</summary>
         internal void Dash(Vector3 to) { alarm = 8; wait = 0; pose = Pose.Move; target = to; yaw = Quaternion.LookRotation(Flat(to - transform.position)).eulerAngles.y; }
 
+        /// <summary>For the film: stands at a place and has nothing on its mind, so that a scene always goes the same way.</summary>
+        internal void Rest(Vector3 at, float way) { transform.position = at; Game.I.world.OnGround(transform); alarm = fond = speed = 0; fetch = null; pose = Pose.Stand; wait = 9; think = 0; yaw = way; }
+
         void Flee(float delay)
         {
             if (alarm > 0 || pose == Pose.Fly) return;
