@@ -53,6 +53,9 @@ namespace Villages
             if (from != null) Say(v, from, who.hero);
         }
 
+        /// <summary>Somebody waves: one of those who see it calls a greeting.</summary>
+        public void Waved(Someone one) => Near(one.at, 12, Game.I.world.Night > 0.6f ? Talk.Night : Talk.Hello, one.hero);
+
         /// <summary>Somebody near a place says something about it.</summary>
         public void Near(Vector3 at, float reach, string[] from, int hero = -1)
         {

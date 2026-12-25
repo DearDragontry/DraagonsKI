@@ -118,6 +118,8 @@ namespace Villages
         public event Action<Person, string, int> Said;
         /// <summary>A player or villager fells tree a.</summary>
         public event Action<Op> Felled;
+        /// <summary>A player waves, or strokes the animal with this number.</summary>
+        public event Action<int> Waved; public event Action<int, int> Stroked;
         public event Action<int> Joined;
 
         /// <summary>Every change that went through, for the other players.</summary>
@@ -131,6 +133,7 @@ namespace Villages
             B = b;
             upgrades = new int[b.upgrades.Length];
             stations = new[] { new Station(this, 0, Item.Log, Item.Post), new Station(this, 1, Item.Clay, Item.Daub), new Station(this, 2, Item.Reed, Item.Thatch), new Station(this, 3, Item.Clay, Item.Tile) };
+            Ways();
         }
 
         public bool Won => Epoch >= Plans.EpochNames.Length;
@@ -232,6 +235,8 @@ namespace Villages
                 case Deed.Greet: var h = Who(op.a); if (h == null) return false; h.mood = Mathf.Min(1, h.mood + B.moodGreet); Greeted?.Invoke(h, op.who, op.b == 1); return true;
                 case Deed.Say: var one = Who(op.a); if (one == null) return false; Said?.Invoke(one, op.text, op.b); return true;
                 case Deed.Fell: Felled?.Invoke(op); return true;
+                case Deed.Wave: Waved?.Invoke(op.who); return hero != null;
+                case Deed.Stroke: Stroked?.Invoke(op.a, op.who); return hero != null;
                 case Deed.Join:
                     int seat = heroes.FindIndex(x => x.id == op.text);
                     if (seat < 0) { heroes.Add(new Hero { id = op.text }); seat = heroes.Count - 1; }

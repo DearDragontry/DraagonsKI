@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
+using static Villages.Lang;
 
 namespace Villages
 {
@@ -10,7 +11,7 @@ namespace Villages
     /// players: a slow one it only watches, a running one drives the whole pack away. Whoever stays calm near it is trusted more and more.
     /// The host thinks for all animals, the others only show them.
     /// </summary>
-    public class Wild : MonoBehaviour
+    public class Wild : MonoBehaviour, IUse
     {
         enum Pose : byte { Stand, Graze, Watch, Move, Fly }
         enum Way { Hoof, Hop, Swim, Wing }
@@ -40,12 +41,25 @@ namespace Villages
 
         Beast kind; Build build; List<Wild> pack = none; bool fawn;
         Transform body, head, tail; Transform[] legs, shins, wings;
-        Pose pose; Vector3 home, target, from; float wait, speed, yaw, phase, own, look, lift, alarm, trust, still, fly, think, told, high; Someone seen; float far;
+        Pose pose; Vector3 home, target, from; float wait, speed, yaw, phase, own, look, lift, alarm, trust, still, fly, think, told, high, fond, petted; Someone seen, friend; float far;
         Vector3 toPlace; bool placed;
 
         /// <summary>True while it runs or flies from somebody.</summary>
         public bool Fleeing => alarm > 0 || pose == Pose.Fly;
         public Beast Kind => kind;
+
+        /// <summary>Who trusts fully holds still for a hand.</summary>
+        public string Prompt => trust < 0.85f || Fleeing ? null : T("Stroke: {0}", T(kind.name));
+        public void Use(float dt) { if (Time.time > petted) { petted = Time.time + 2.5f; V.Do(new Op { what = Deed.Stroke, who = V.me, a = Game.I.world.wild.IndexOf(this) }); } }
+        public void Help(float dt) { }
+
+        /// <summary>A player has stroked it: it stays close to them for a while.</summary>
+        public void Stroked(Someone one)
+        {
+            Pop.Play(body.gameObject); Sfx.At(kind.id switch { "duck" => "quack", "crow" => "caw", "boar" => "grunt", _ => "soft" }, transform.position, 0.4f); Fx.Leaves(transform.position + Vector3.up * 0.4f, 0.4f, 3);
+            if (V.Guest) return;
+            trust = 1; friend = one; fond = 45; Game.I.chatter.Near(transform.position, 25, Talk.Tame, one.hero);
+        }
 
         /// <summary>Settles all packs of balance.json in the valley.</summary>
         public static List<Wild> All(World world, Beast[] beasts, System.Random luck)
@@ -86,6 +100,7 @@ namespace Villages
             w.kind = kind; var b = w.build = Builds[kind.id]; w.home = home; w.own = (float)luck.NextDouble() * 100; w.yaw = w.own * 3.6f;
             w.body = new GameObject("body").transform; w.body.SetParent(w.transform, false);
             w.fawn = kind.id == "deer" && number >= 3; float size = w.fawn ? 0.62f : 0.92f + 0.16f * (float)luck.NextDouble(); w.transform.localScale = Vector3.one * size;
+            var touch = w.gameObject.AddComponent<SphereCollider>(); touch.isTrigger = true; touch.radius = Mathf.Max(0.35f, b.hip * 0.7f); touch.center = Vector3.up * Mathf.Max(0.2f, b.hip);
             Transform Part(string model, Vector3 at) => Art.Person(model, "", n => n, w.body, at);
             Part(kind.id, Vector3.zero);
             if (b.way != Way.Wing) w.head = Part(kind.id == "deer" && number == 0 ? "stag_head" : kind.id + "_head", b.head);
@@ -144,6 +159,12 @@ namespace Villages
             if (build.way == Way.Wing && !scared) foreach (var v in Game.I.villagers) if ((v.transform.position - transform.position).sqrMagnitude < 4) { scared = true; break; }
             if (scared && alarm <= 0) foreach (var w in pack) w.Flee(w == this ? 0 : Random.Range(0, 0.5f));
             if (alarm > 0) return;
+            if ((fond -= dt) > 0 && build.way != Way.Wing && Game.I.players.Contains(friend))
+            {
+                float gap = Flat(friend.at - transform.position).magnitude;
+                if (gap > 2.6f && gap < 30) { pose = Pose.Move; wait = 0; target = friend.at + Flat(transform.position - friend.at).normalized * 1.8f; } else if (pose == Pose.Move) { pose = Pose.Stand; wait = 1; }
+                return;
+            }
             if (far < kind.alert * nerve * 1.2f && build.way == Way.Hoof && trust < 0.8f) { pose = Pose.Watch; wait = Mathf.Max(wait, 1.2f); return; }
             Speak();
             if (far < 40 && (kind.id is "crow" or "duck") && Random.value < dt * 0.012f) Sfx.At(kind.id == "crow" ? "caw" : "quack", transform.position, 0.35f);

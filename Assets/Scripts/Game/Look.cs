@@ -192,7 +192,7 @@ namespace Villages
         public static void Model(Painter2D p, float w, float h, Village v)
         {
             // as large as the village: from the camp by the fire to a town on both sides of the river
-            Vector3 min = new Vector3(-9, 0, -9), max = -min;
+            Vector3 min = new Vector3(-24, 0, -24), max = -min;
             foreach (var s0 in v.sites) { float r = s0.plan.half.magnitude; min = Vector3.Min(min, s0.plan.pos - new Vector3(r, 0, r)); max = Vector3.Max(max, s0.plan.pos + new Vector3(r, 0, r)); }
             var mid = (min + max) / 2; mid.y = 0; float reach = Mathf.Max(max.x - min.x, max.z - min.z) * 0.6f + 5, s = Mathf.Min(w / (reach * 2.06f), h / (reach * 1.4f));
             Vector2 At(Vector3 q) { q -= mid; return new Vector2(w / 2 + Vector3.Dot(Right, q) * s, h * 0.54f - Vector3.Dot(Up, q) * s); }

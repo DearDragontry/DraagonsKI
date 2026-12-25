@@ -50,6 +50,9 @@ namespace Villages
         /// <summary>Hides tool and load on the title screen.</summary>
         public void ShowHands(bool on) { axe.gameObject.SetActive(on); pile.gameObject.SetActive(on); }
 
+        float waving;
+        /// <summary>Lifts the free hand and waves.</summary>
+        public void Wave() => waving = 1.4f;
         /// <summary>Swings the tool; 1 is one full blow.</summary>
         public void Swing(float t) => swing = Mathf.Clamp01(t);
 
@@ -67,6 +70,7 @@ namespace Villages
                 yaw += look.x; pitch = Mathf.Clamp(pitch - look.y, -85, 85);
                 move = new Vector3((Options.Held(Act.Right) ? 1 : 0) - (Options.Held(Act.Left) ? 1 : 0), 0, (Options.Held(Act.Forward) ? 1 : 0) - (Options.Held(Act.Back) ? 1 : 0)).normalized;
                 if (Options.Pressed(Act.Drop) && V.Carried > 0) { V.DropAll(); Game.I.hud.Toast(T("Load dropped")); Sfx.Play("soft"); }
+                if (waving <= 0 && Options.Pressed(Act.Wave)) V.Do(new Op { what = Deed.Wave, who = V.me });
             }
             transform.rotation = Quaternion.Euler(0, yaw, 0); cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
             if (body.isGrounded) fall = free && Options.Pressed(Act.Jump) ? Mathf.Sqrt(2 * 18 * V.B.jumpHeight) : -2; else fall -= 18 * dt;
@@ -90,6 +94,8 @@ namespace Villages
             else if (free) Work(dt, Options.Held(Act.Use), Options.Held(Act.Help));
             axe.localPosition = new Vector3(0.36f, -0.34f + Mathf.Sin(bob) * 0.012f, 0.62f);
             axe.localRotation = Quaternion.Euler(-12 + 75 * Mathf.Sin(swing * Mathf.PI), -18, 6);
+            waving = Mathf.Max(0, waving - dt); float up = Mathf.SmoothStep(0, 1, Mathf.Min(waving, 1.4f - waving) * 5);
+            if (up > 0) { axe.localPosition += Vector3.up * (0.2f * up); axe.localRotation *= Quaternion.Euler(0, 0, 22 * up * Mathf.Sin(waving * 13)); }
             ShowPile();
             Freeze(dt);
         }

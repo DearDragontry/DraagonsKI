@@ -411,3 +411,15 @@ Sounds mixed with earshot. Made with Unity.	Geräusche mit earshot gemischt. Mit
 Headings: Skranji	Überschriften: Skranji
 Text: Alegreya Sans	Text: Alegreya Sans
 Playing together: Facepunch.Steamworks	Gemeinsam spielen: Facepunch.Steamworks
+Wave	Winken
+Stroke: {0}	Streicheln: {0}
+Deer	Reh
+Hare	Hase
+Fox	Fuchs
+Boar	Wildschwein
+Duck	Ente
+Crow	Krähe
+Finch	Fink
+It lets you stroke it! I have never seen that.	Es lässt sich streicheln! So etwas habe ich noch nie gesehen.
+You have a way with animals, {1}.	Du kannst gut mit Tieren umgehen, {1}.
+Look, it is not afraid at all!	Schau, es hat gar keine Angst!

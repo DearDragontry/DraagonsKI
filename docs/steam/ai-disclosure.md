@@ -26,5 +26,5 @@ Steam fragt im „Content Survey“ (Steamworks, App-Verwaltung) nach KI-Inhalte
 ## Vor dem Einreichen prüfen
 
 - Der Satz „selected and tested by the developer“ muss stimmen: Alles einmal selbst ansehen, anhören und lesen.
-- Kommen Bilder für die Shopseite aus einem Bildgenerator, muss das dazu. Bilder aus dem Spiel sind durch den Text oben abgedeckt.
+- Kommen Bilder für die Shopseite aus einem Bildgenerator, muss das dazu. Bilder aus dem Spiel und die Store-Bilder in `docs/steam/store` (mit `Tools/blender/make_keyart.py` aus den Modellen des Spiels gerechnet) sind durch den Text oben abgedeckt.
 - Steam verlangt die Zusage, dass nichts davon fremde Rechte verletzt. Der Name „Thatchfolk“ wurde nur per Websuche und Steam-Suche geprüft, nicht im Markenregister.

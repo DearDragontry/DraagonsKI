@@ -9,6 +9,16 @@ using UnityEngine.UIElements;
 
 namespace Villages
 {
+    /// <summary>The pictures of the build window are small and compressed.</summary>
+    public class PreviewImport : AssetPostprocessor
+    {
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.Contains("/Previews/")) return;
+            var t = (TextureImporter)assetImporter; t.maxTextureSize = 512; t.textureCompression = TextureImporterCompression.Compressed; t.alphaIsTransparency = true; t.isReadable = false;
+        }
+    }
+
     /// <summary>Creates the scene and project assets from code and builds the Windows game.</summary>
     public static class Setup
     {

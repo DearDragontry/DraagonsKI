@@ -33,8 +33,8 @@ namespace Villages
         static bool Blocked(Vector3 p) => Plans.FirePlace.Exists(o => o.Covers(p)) || V.sites.Exists(s => s.DoneCount > 0 && s.plan.deck <= 0 && s.plan.id is not ("gate" or "field") && s.plan.Covers(p));
         float Pace => V.VillagerPace * (person == null ? 1 : 1 - V.B.moodPace / 2 + V.B.moodPace * person.mood);
 
-        /// <summary>The villager with number n of the village. The number decides how they look, so everybody is the same again after loading.</summary>
-        public static Villager Create(Transform parent, Vector3 pos, int n)
+        /// <summary>The villager with number n of the village. The number decides how they look, so everybody is the same again after loading. Players <paramref name="wear"/> a colour of their own.</summary>
+        public static Villager Create(Transform parent, Vector3 pos, int n, string wear = null)
         {
             var luck = new System.Random(n * 7919 + 17); string Pick(params string[] from) => from[luck.Next(from.Length)];
             bool woman = n % 2 == 0, old = n % 5 == 3;
@@ -43,8 +43,8 @@ namespace Villages
             face += "+" + (woman ? Pick("h_long", "h_bun", "h_braids") : old ? "h_bald" : Pick("h_short", "h_short", "h_long"));
             if (!woman && (old || luck.Next(3) > 0)) face += "+" + (old ? "b_long" : Pick("b_short", "b_short", "b_long"));
             if (!old && luck.Next(3) == 0) face += "+v_band";
-            if (luck.Next(4) == 0) dress += "+v_cloak";
-            string cloth = Pick("hide", "hide", "daub_linen", "clay_linen", "thatchDark_linen", "reed_linen", "stone_linen", "oak_linen"), under = Pick("linen", "linen", "white_linen", "cut_linen", "stoneDark_linen");
+            if (luck.Next(4) == 0 || wear != null) dress += "+v_cloak";
+            string cloth = Pick("hide", "hide", "daub_linen", "clay_linen", "thatchDark_linen", "reed_linen", "stone_linen", "oak_linen"); cloth = wear ?? cloth; string under = Pick("linen", "linen", "white_linen", "cut_linen", "stoneDark_linen");
             string skin = Pick("skin", "skin", "dusk_plain", "daub_plain"), hair = old ? Pick("stone_hair", "white_hair") : Pick("hair", "hair", "black_hair", "oakDark_hair", "clay_hair", "thatchDark_hair");
             string look = cloth + " " + under + " " + skin + " " + hair; string Tone(string name) => name == "hide" ? cloth : name == "linen" ? under : name == "skin" ? skin : name == "hair" ? hair : name;
             Transform Part(string model, Transform on, Vector3 at) => Art.Person(model, look, Tone, on, at);
@@ -88,6 +88,8 @@ namespace Villages
         /// <summary>A new wish: they will come and say so.</summary>
         public void Wishes() => told = false;
         public void Wave(float seconds = 1.6f) => wave = seconds;
+        /// <summary>Somebody has waved: they wave back, each a little later than the other.</summary>
+        public void Greeted(Someone one) { if (sit == 0 && blow == 0 && one != null) StartCoroutine(Back()); IEnumerator Back() { yield return new WaitForSeconds(Random.Range(0.3f, 1.4f)); Wave(); } }
 
         public string Prompt
         {

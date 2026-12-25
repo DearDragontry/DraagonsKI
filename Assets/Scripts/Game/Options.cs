@@ -11,7 +11,7 @@ using static Villages.Lang;
 namespace Villages
 {
     /// <summary>Everything the player can put on a key or mouse button. The order is part of the options file.</summary>
-    public enum Act { Forward, Back, Left, Right, Jump, Use, Help, Drop, Village, Build, Turn }
+    public enum Act { Forward, Back, Left, Right, Jump, Use, Help, Drop, Village, Build, Turn, Wave }
 
     /// <summary>All settings of the player, kept in optionen.json next to the save.</summary>
     [Serializable]
@@ -33,12 +33,12 @@ namespace Villages
 
         /// <summary>Codes from here on are mouse buttons, below are values of <see cref="Key"/>.</summary>
         public const int Mouse0 = 1000;
-        public static readonly string[] ActNames = { "Forward", "Back", "Left", "Right", "Jump", "Harvest, take, set", "Help at a workplace", "Drop the load", "Manage the village", "Choose a building", "Turn the building" };
+        public static readonly string[] ActNames = { "Forward", "Back", "Left", "Right", "Jump", "Harvest, take, set", "Help at a workplace", "Drop the load", "Manage the village", "Choose a building", "Turn the building", "Wave" };
         public static readonly string[] Qualities = { "Low", "Medium", "High" }, FpsNames = { "30", "60", "120", "144", "Unlimited" }, ScaleNames = { "80 %", "100 %", "115 %", "130 %" };
         static readonly int[] FpsValues = { 30, 60, 120, 144, -1 };
         static readonly float[] Scales = { 0.8f, 1, 1.15f, 1.3f };
 
-        static int[] DefaultKeys() => new[] { (int)Key.W, (int)Key.S, (int)Key.A, (int)Key.D, (int)Key.Space, Mouse0, Mouse0 + 1, (int)Key.Q, (int)Key.Tab, (int)Key.B, (int)Key.R };
+        static int[] DefaultKeys() => new[] { (int)Key.W, (int)Key.S, (int)Key.A, (int)Key.D, (int)Key.Space, Mouse0, Mouse0 + 1, (int)Key.Q, (int)Key.Tab, (int)Key.B, (int)Key.R, (int)Key.F };
         static string FilePath => Path.Combine(Game.Folder, "optionen.json");
         public Vector2Int UiSize => new Vector2Int(Mathf.RoundToInt(1920 / Scales[uiScale]), Mathf.RoundToInt(1080 / Scales[uiScale]));
 

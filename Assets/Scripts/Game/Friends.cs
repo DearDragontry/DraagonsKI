@@ -19,7 +19,7 @@ namespace Villages
 
         const float Beat = 0.1f;
         float wait; static bool odd;
-        class Body { public Villager who; public float swing, phase, blow; }
+        class Body { public Villager who; public float swing, phase, blow, wave; }
         readonly Dictionary<Someone, Body> bodies = new Dictionary<Someone, Body>();
         static Game G => Game.I;
 
@@ -100,18 +100,25 @@ namespace Villages
             foreach (var gone in new List<Someone>(bodies.Keys)) if (!all.Contains(gone)) { Destroy(bodies[gone].who.gameObject); bodies.Remove(gone); }
         }
 
+        /// <summary>What the players wear, by their seat, so that nobody takes them for villagers.</summary>
+        public static readonly string[] Colours = { "red", "water", "wheat", "leafLight" };
+
         /// <summary>Shows another player as one of the people of the village, walking, carrying and working.</summary>
         void Move(Someone one)
         {
             float dt = Time.deltaTime;
-            if (!bodies.TryGetValue(one, out var b)) { bodies[one] = b = new Body { who = Villager.Create(G.world.transform, one.at, 201 + one.hero * 3) }; b.who.enabled = false; }
+            if (!bodies.TryGetValue(one, out var b)) { bodies[one] = b = new Body { who = Villager.Create(G.world.transform, one.at, 201 + one.hero * 3, Colours[one.hero % 4] + "_linen") }; b.who.enabled = false; }
             var t = b.who.transform; var to = one.at + one.speed * Beat;
             t.position = (t.position - to).sqrMagnitude > 60 ? to : Vector3.Lerp(t.position, to, 1 - Mathf.Exp(-11 * dt));
             t.rotation = Quaternion.Slerp(t.rotation, Quaternion.Euler(0, one.yaw, 0), 1 - Mathf.Exp(-12 * dt));
             float pace = new Vector2(one.speed.x, one.speed.z).magnitude; b.swing = Mathf.MoveTowards(b.swing, Mathf.Clamp01(pace / 2.5f), dt * 5); b.phase += dt * (5 + 1.6f * pace) * b.swing;
+            b.wave -= dt; b.who.Wave(Mathf.Max(0, b.wave));
             b.blow = Mathf.MoveTowards(b.blow, one.works ? 1 : 0, dt * 6); b.who.Load(one.item, Mathf.Min(one.count, 3));
             b.who.Pose(b.phase, b.swing, one.count > 0, b.blow > 0.1f ? (-70 + 45 * Mathf.Sin(Time.time * 9)) * b.blow : 0);
         }
+
+        /// <summary>Another player waves.</summary>
+        public void Wave(Someone one) { if (bodies.TryGetValue(one, out var b)) b.wave = 1.8f; }
 
         void OnApplicationQuit() { Now?.Dispose(); Now = null; Steam.End(); }
     }

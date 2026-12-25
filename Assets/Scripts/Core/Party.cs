@@ -127,7 +127,7 @@ namespace Villages
         }
 
         /// <summary>Guests may do what their hands can do. What villagers think and say comes from the host.</summary>
-        static bool Allowed(Op op) => op.what is Deed.Part or Deed.Found or Deed.Raze or Deed.Gather or Deed.Put or Deed.Take or Deed.Help or Deed.Drop or Deed.Buy or Deed.Job or Deed.Give or Deed.Greet or Deed.Fell;
+        static bool Allowed(Op op) => op.what is Deed.Part or Deed.Found or Deed.Raze or Deed.Gather or Deed.Put or Deed.Take or Deed.Help or Deed.Drop or Deed.Buy or Deed.Job or Deed.Give or Deed.Greet or Deed.Fell or Deed.Wave or Deed.Stroke;
 
         void Let(int who, int version, string key, string called)
         {

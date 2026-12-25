@@ -392,6 +392,9 @@ namespace Villages.Tests
             Pump(() => home.Placed == 1); home.Do(new Op { what = Deed.Drop, who = 0 }); Pump(() => guests.TrueForAll(g => g.v.Placed == 1));
             foreach (var (_, v) in guests) Assert.AreEqual(JsonUtility.ToJson(home.Save()), JsonUtility.ToJson(v.Save()));
 
+            int waved = -1, stroked = -1; guests[1].v.Waved += who => waved = who; home.Stroked += (n, who) => stroked = n;   // everybody sees it, also the other guests
+            mia.Do(new Op { what = Deed.Wave, who = mia.me }); mia.Do(new Op { what = Deed.Stroke, who = mia.me, a = 5 }); Pump(() => waved == mia.me && stroked == 5);
+
             var me = new Someone { hero = 0, at = new Vector3(1, 2, 3), speed = new Vector3(2, 0, 0), count = 4 }; float heard = 0; host.Tell = w => w.Write(0.7f); foreach (var g in guests) g.party.Hear = r => heard = r.ReadSingle();
             guests[2].party.Share(new Someone { at = new Vector3(9, 0, 9) }); Pump(() => host.others.Exists(o => o.at.x == 9)); host.Share(me); Pump(() => heard == 0.7f && guests[0].party.others.Count == 3);
             Assert.AreEqual(new Vector3(1, 2, 3), guests[0].party.others[0].at); Assert.AreEqual(9, guests[0].party.others.Find(o => o.name == "tom").at.x);

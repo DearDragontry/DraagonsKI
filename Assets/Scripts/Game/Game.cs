@@ -16,7 +16,7 @@ namespace Villages
         public static readonly Vector3 Spawn = new Vector3(0, 0.1f, 3.2f);
 
         public Village V { get; private set; }
-        public World world; public Player player; public Hud hud; public Builder builder; public Chatter chatter;
+        public World world; public Player player; public Hud hud; public Builder builder; public Chatter chatter; Friends friends;
         /// <summary>Test runs never write a save.</summary>
         public bool saveBlocked;
         public readonly List<Villager> villagers = new List<Villager>();
@@ -72,7 +72,7 @@ namespace Villages
             player = new GameObject("Spieler").AddComponent<Player>();
             player.Teleport(Spawn, 180);
             if (loaded) { time = saved.time; player.cold = V.Me.cold; player.Teleport(V.Me.at == Vector3.zero ? Spawn : V.Me.at + Vector3.up * 0.1f, 180); }
-            Fx.Create(); builder = gameObject.AddComponent<Builder>(); chatter = gameObject.AddComponent<Chatter>(); gameObject.AddComponent<Friends>(); Steam.Begin();
+            Fx.Create(); builder = gameObject.AddComponent<Builder>(); chatter = gameObject.AddComponent<Chatter>(); friends = gameObject.AddComponent<Friends>(); Steam.Begin();
             hud = new GameObject("Anzeige").AddComponent<Hud>();
             world.Settle(V.sites);
             foreach (var s in V.sites) views[s] = SiteView.Create(world.transform, s);
@@ -92,6 +92,14 @@ namespace Villages
             V.Greeted += (p, who, follow) => { if (Body(p) is Villager v) { v.Wave(); if (follow) v.follow = who; } };
             V.Said += (p, text, who) => { if (Body(p) is Villager v) hud.Say(v, T(text, "", NameOf(who))); };
             V.Felled += world.OnFelled;
+            V.Waved += who =>
+            {
+                if (players.Find(p => p.hero == who) is not Someone one) return;
+                if (one == players[0]) player.Wave(); else friends.Wave(one);
+                foreach (var v in villagers) if (v.person != null && (v.transform.position - one.at).magnitude < 14) v.Greeted(one);
+                chatter.Waved(one);
+            };
+            V.Stroked += (n, who) => { if (n >= 0 && n < world.wild.Count && players.Find(p => p.hero == who) is Someone one) world.wild[n].Stroked(one); };
             V.EpochDone += OnEpochDone;
             V.Milestone += (n, reward) => { hud.Banner(T("{0} parts set", n), T("+{0} shells", reward)); Sfx.Play("done", 0.6f); };
             V.StrengthUp += (who, l) => { if (who == V.me) hud.Toast(T("You grow stronger: strength {0}, you carry {1} parts", l, V.Capacity)); };

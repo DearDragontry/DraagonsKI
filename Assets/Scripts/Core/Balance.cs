@@ -18,7 +18,7 @@ namespace Villages
     [Serializable]
     public class Beast
     {
-        public string id;
+        public string id, name;
         public int packs, count;
         /// <summary>Line of Talk.Animal that villagers say about it, -1 for none.</summary>
         public int words;
