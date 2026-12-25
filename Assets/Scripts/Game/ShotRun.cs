@@ -10,7 +10,7 @@ namespace Villages
 {
     /// <summary>
     /// Unattended check: start the game with -shots [folder]. It builds the sample village by the real rules, lets the villagers work and wish, takes
-    /// pictures, measures the frame rate, writes bericht.txt and quits. "-menues" takes only the menus and clicks through them, "-tiere" only the animals, "-gastgeber" and "-gast" two games that play together, "-schnell" leaves out the
+    /// pictures, measures the frame rate, writes bericht.txt and quits. "-menues" takes only the menus and clicks through them, "-tiere" only the animals, "-film" the trailer, "-gastgeber" and "-gast" two games that play together, "-schnell" leaves out the
     /// menus and the working villagers, -nur "name,x,y,z,yaw,pitch,time;..." takes only these pictures of the finished village. It never touches a save.
     /// </summary>
     public class ShotRun : MonoBehaviour
@@ -45,6 +45,7 @@ namespace Villages
             yield return new WaitForSeconds(2);
             yield return Snap("00_titel");
             if (Has("-gast") || Has("-gastgeber")) { yield return Together(Has("-gast")); if (V.Guest || Has("-gastgeber")) Done(); yield break; }
+            if (Has("-film")) { yield return new Film(dir, Bare).Run(); Done(); yield break; }
             if (Has("-menues")) { yield return Menus(); Done(); yield break; }
             G.hud.Close();
             int only = Array.IndexOf(args, "-nur") + 1;
@@ -118,8 +119,9 @@ namespace Villages
         /// </summary>
         IEnumerator Together(bool guest)
         {
+            Options.I.name = guest ? "Freya" : "Bero";
             if (guest && !V.Guest) { for (int i = 0; i < 40; i++) { if (!Friends.Live) Friends.Visit("127.0.0.1"); yield return new WaitForSeconds(2); } Check(false, "eingelassen: " + Friends.Note); Done(); yield break; }
-            G.hud.Close(); G.SetTime(0.4f); Options.I.name = guest ? "Freya" : "Bero";
+            G.hud.Close(); G.SetTime(0.4f);
             if (!guest)
             {
                 for (int e = 0; e < 4; e++) foreach (var s in Sample.Build(V, e, 0)) Sample.Raise(V, s);
@@ -156,7 +158,7 @@ namespace Villages
             {
                 G.player.Speed = Vector3.zero; for (float t = 0; t < 12 && G.world.wild.Exists(a => a.Kind == kind && a.Fleeing); t += Time.deltaTime) yield return null;   // the hunt before may have scared them
                 var w = G.world.wild.Find(a => a.Kind == kind); var at = w.transform.position; var side = Vector3.forward;
-                for (int i = 0; i < 24; i++) { side = Quaternion.Euler(0, i * 15, 0) * Vector3.forward; var q = at + side * kind.flee * 0.62f; if (Land.FromWater(q.x, q.z) > 0.3f && V.paths.Open(q) && !G.world.trees.Exists(t => (t.transform.position - q).magnitude < 2.5f || (t.transform.position - (at + side * kind.flee * 0.3f)).magnitude < 1.2f)) break; }
+                for (int i = 0; i < 24; i++) { side = Quaternion.Euler(0, i * 15, 0) * Vector3.forward; var q = at + side * kind.flee * 0.62f; if (Land.FromWater(q.x, q.z) > 0.3f && V.paths.Open(q) && !G.world.wild.Exists(o => o.Kind == kind && (o.transform.position - q).magnitude < kind.flee * 0.55f) && !G.world.trees.Exists(t => (t.transform.position - q).magnitude < 2.5f || (t.transform.position - (at + side * kind.flee * 0.3f)).magnitude < 1.2f)) break; }
                 void Face(Vector3 p) { p.y = G.world.Floor(p) + 0.1f; var d = w.transform.position + Vector3.up * 0.3f - p - Vector3.up * 1.6f; G.player.Teleport(p, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg); G.player.cam.transform.localRotation = Quaternion.Euler(-Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg, 0, 0); G.player.cam.fieldOfView = 40; }
                 G.player.Speed = Vector3.zero; var stand = at + side * kind.flee * 0.62f; Face(stand); for (float t = 0; t < 3; t += Time.deltaTime) { Face(stand); yield return null; }
                 Check(!w.Fleeing, kind.id + " bleibt bei ruhigem Spieler"); var skin = w.GetComponentInChildren<MeshRenderer>(); Check(skin.isVisible && skin.bounds.size.magnitude > 0.1f, kind.id + " ist im Bild, " + skin.bounds.size.magnitude.ToString("0.0") + " m groß"); yield return Snap("60_" + kind.id + "_ruhig");
@@ -166,7 +168,11 @@ namespace Villages
                 yield return Snap("61_" + kind.id + "_flucht", 0); yield return new WaitForSeconds(1.5f);
                 Check((w.transform.position - stand).magnitude > before + 1, kind.id + " kommt weg: " + before.ToString("0.0") + " m, dann " + (w.transform.position - stand).magnitude.ToString("0.0") + " m");
             }
-            G.player.Speed = Vector3.zero; G.player.cam.fieldOfView = wide; Bare(false);
+            G.player.Speed = Vector3.zero; G.player.cam.fieldOfView = wide;
+            var deer = G.world.wild.FindLast(a => a.Kind.id == "deer"); V.Do(new Op { what = Deed.Stroke, who = V.me, a = G.world.wild.IndexOf(deer) });
+            Check(deer.Prompt != null && !deer.Fleeing, "ein Reh lässt sich streicheln: " + deer.Prompt);
+            for (float t = 0; t < 1.5f; t += Time.deltaTime) { var p = deer.transform.position + new Vector3(2.4f, 0, 0); p.y = G.world.Floor(p); G.player.Teleport(p, 270); G.player.cam.transform.localRotation = Quaternion.Euler(14, 0, 0); yield return null; }
+            yield return Snap("63_streicheln", 0); Bare(false);
             var log = G.world.transform.Find("mosslogc").position;
             yield return Shot("62_moosstamm", log + new Vector3(3, 0.1f, 4), 217, 14, 0.4f);
             int wet = G.world.wild.Count(w => w.Kind.id != "duck" && Land.FromWater(w.transform.position.x, w.transform.position.z) < 0); Check(wet == 0, wet + " Landtiere stehen im Wasser");

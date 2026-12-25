@@ -194,9 +194,9 @@ namespace Villages
         void TitlePage()
         {
             var (c, front) = House(menu, 560, "");
-            var logo = new VisualElement { pickingMode = PickingMode.Ignore }; logo.style.flexShrink = 0; logo.style.marginBottom = 28; menu.Insert(0, logo);
-            var small = Text(logo, 48, true); small.text = T("a village by hand"); small.style.marginLeft = 12;
-            var big = Text(logo, Options.I.uiScale > 2 ? 104 : 140, true); big.text = "Thatchfolk"; big.style.marginTop = -34; big.style.marginBottom = -18;
+            var logo = new VisualElement { pickingMode = PickingMode.Ignore }; logo.style.flexShrink = 0; bool large = Options.I.uiScale > 2; logo.style.marginBottom = large ? 8 : 28; menu.Insert(0, logo);
+            var small = Text(logo, large ? 36 : 48, true); small.text = T("a village by hand"); small.style.marginLeft = 12;
+            var big = Text(logo, large ? 96 : 140, true); big.text = "Thatchfolk"; big.style.marginTop = -34; big.style.marginBottom = -18;
             foreach (var l in new[] { small, big }) l.style.textShadow = new TextShadow { color = Look.Fade(Look.Ink, 0.85f), offset = new Vector2(0, 4), blurRadius = 3 };
             Entry(c, hasSave ? T("Continue") : T("Start game"), Close, true);
             if (hasSave) Entry(c, T("New village"), () => { int free = Game.FreeSlot(); if (free < 0) Show(Page.Saves); else game.Play(free); });
@@ -649,14 +649,14 @@ namespace Villages
             {
                 if (p.group != groups[group]) continue;
                 bool open = p.epoch <= v.Epoch; var goal = v.Won ? default : System.Array.Find(Plans.Goals[v.Epoch], g => g.id == p.id);
-                var card = Look.Paint(new VisualElement(), (q, w, h) => Look.Facets(q, 0, 0, w, h, open ? Look.Slab : Look.Fade(Look.Slab, 0.45f), 110)); Pad(card, 9, 14); card.style.width = 296; card.style.marginRight = card.style.marginTop = 12; cards.Add(card);
-                var picture = new Image { image = Resources.Load<Texture2D>("Previews/" + p.id), scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore }; picture.style.height = 112; picture.style.marginBottom = 4; picture.style.opacity = open ? 1 : 0.35f; card.Add(picture);
+                var card = Look.Paint(new VisualElement(), (q, w, h) => Look.Facets(q, 0, 0, w, h, open ? Look.Slab : Look.Fade(Look.Slab, 0.45f), 110)); Pad(card, 7, 14); card.style.width = 296; card.style.marginRight = card.style.marginTop = 12; cards.Add(card);
+                var picture = new Image { image = Resources.Load<Texture2D>("Previews/" + p.id), scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore }; picture.style.height = 90; picture.style.marginBottom = 4; picture.style.opacity = open ? 1 : 0.35f; card.Add(picture);
                 Text(card, 25, true).text = T(p.name);
-                var line = Small(card, open ? T(p.text) : T("from “{0}” on", T(Plans.EpochNames[p.epoch]))); line.style.flexGrow = 1; line.style.minHeight = 46; line.style.fontSize = 20;
+                var line = Small(card, open ? T(p.text) : T("from “{0}” on", T(Plans.EpochNames[p.epoch]))); line.style.flexGrow = 1; line.style.fontSize = 20;
                 var need = Row(card, 6); need.style.flexWrap = Wrap.Wrap; var parts = new int[Village.Goods]; foreach (var s in p.slots) parts[(int)s.item]++;
                 for (int i = 0; i < parts.Length; i++) if (parts[i] > 0) { var pair = Row(need, 0); Look.Icon(pair, (Item)i, 24).style.marginRight = 3; var n = Text(pair, 20); n.text = parts[i].ToString(); n.style.marginRight = 8; }
                 var go = Btn(card, goal.id != null && v.Count(p.id) < goal.count ? T("Build ({0} of {1})", v.Count(p.id), goal.count) : T("Build"), () => { Close(); game.builder.Begin(p); }, open);
-                go.style.marginTop = 6; go.style.height = 44; go.style.justifyContent = Justify.Center; go.label.style.fontSize = 24; go.Strong = goal.id != null && v.Count(p.id) < goal.count;
+                go.style.marginTop = 5; go.style.height = 42; go.style.justifyContent = Justify.Center; go.label.style.fontSize = 24; go.Strong = goal.id != null && v.Count(p.id) < goal.count;
             }
             var foot = Row(front, 14); foot.style.marginLeft = foot.style.marginRight = 12; var back = Btn(foot, T("Close"), Close); back.style.marginTop = 0; back.style.width = 220; var gap = new VisualElement(); gap.style.flexGrow = 1; foot.Add(gap);
             Btn(foot, T("Take down a building"), () => { Close(); game.builder.Raze(); }, v.sites.Exists(v.CanRaze)).style.marginTop = 0;
@@ -683,7 +683,7 @@ namespace Villages
             foreach (var one in game.players)
             {
                 if (one == game.players[0]) continue;
-                if (!tags.TryGetValue(one, out var l)) { tags[one] = l = Text(bubbles, 24, true); l.style.color = Color.Lerp(Art.Col(Friends.Colours[one.hero % 4]), Color.white, 0.45f); l.style.position = Position.Absolute; l.style.textShadow = new TextShadow { color = Look.Ink, offset = new Vector2(0, 2), blurRadius = 2 }; }
+                if (!tags.TryGetValue(one, out var l)) { tags[one] = l = Text(bubbles, 24, true); l.style.color = Color.Lerp(Art.Col(Friends.Colours[one.hero % 4]), Color.white, 0.45f); l.style.position = Position.Absolute; l.style.textShadow = new TextShadow { color = Look.Ink, offset = new Vector2(0, 2), blurRadius = 2 }; l.style.unityTextOutlineColor = Look.Ink; l.style.unityTextOutlineWidth = 0.6f; }
                 var head = one.at + Vector3.up * 2.1f; bool seen = Vector3.Dot(head - cam.transform.position, cam.transform.forward) > 0.5f; l.style.display = seen ? DisplayStyle.Flex : DisplayStyle.None; if (!seen) continue;
                 float far = (head - cam.transform.position).magnitude; l.text = game.NameOf(one) + (far > 30 ? " · " + Mathf.RoundToInt(far) + " m" : "");
                 var at = RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, head, cam); float w = l.resolvedStyle.width; l.style.left = at.x - (float.IsNaN(w) ? 0 : w / 2); l.style.top = at.y - 30;

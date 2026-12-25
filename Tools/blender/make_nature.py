@@ -123,14 +123,14 @@ def birds():
     m = Model("duck")   # swims with the water line at y 0
     along(m, "stone_fur", ((0.1, -0.27, 0.02, 0.02), (0.07, -0.18, 0.09, 0.07), (0.05, 0.0, 0.12, 0.1), (0.06, 0.13, 0.09, 0.09), (0.09, 0.19, 0.04, 0.05)), 8)
     for s in (-1, 1):
-        m.ball("clay", (s * 0.095, 0.085, -0.06), (0.09, 0.1, 0.28), 1, 0, (5, s * 6, 0))
+        m.ball("hide", (s * 0.092, 0.08, -0.07), (0.06, 0.085, 0.3), 1, 0, (5, s * 9, 0))
     m.done()
     m = Model("duck_head")
     m.cone("leaf_plain", (0, -0.02, 0), 0.034, 0.026, 0.13, 7, (12, 0, 0)).cone("white", (0, 0.02, 0.006), 0.034, 0.032, 0.016, 7, (12, 0, 0))
     m.ball("leaf_plain", (0, 0.13, 0.045), (0.076, 0.076, 0.1), 2).box("beak", (0, 0.12, 0.11), (0.036, 0.014, 0.065), (8, 0, 0))
     eyes(m, 0.034, 0.143, 0.064, 0.012)
     m.done()
-    for name, coat, breast, size in (("crow", "black", "black", 1.0), ("finch", "oak", "tile", 0.6)):
+    for name, coat, breast, size in (("crow", "black", "black", 1.0), ("finch", "hide", "tile", 0.6)):
         m = Model(name)
         along(m, coat, [(y * size, z * size, w * size, h * size) for y, z, w, h in ((0.1, -0.2, 0.034, 0.012), (0.1, -0.1, 0.036, 0.03), (0.11, 0.0, 0.06, 0.06), (0.13, 0.08, 0.045, 0.05), (0.16, 0.12, 0.03, 0.035))], 7)
         m.ball(breast, (0, 0.1 * size, 0.05 * size), tuple(k * size for k in (0.09, 0.09, 0.1)), 1).ball(coat, (0, 0.19 * size, 0.13 * size), tuple(k * size for k in (0.08, 0.08, 0.09)), 1)
