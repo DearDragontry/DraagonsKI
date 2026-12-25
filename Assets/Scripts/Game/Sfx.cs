@@ -9,7 +9,7 @@ namespace Villages
     {
         static Sfx self;
         Dictionary<string, AudioClip[]> clips;
-        readonly AudioSource[] near = new AudioSource[10], voices = new AudioSource[14];
+        readonly AudioSource[] near = new AudioSource[10], voices = new AudioSource[14], band = new AudioSource[14];
         AudioSource flat, fire, wind, water, fall, crickets, rain;
         List<Note> piece = new List<Note>(); int next, nearNext, voiceNext;
         float clock, pause = 3, animal = 4;
@@ -24,6 +24,7 @@ namespace Villages
             flat = gameObject.AddComponent<AudioSource>();
             for (int i = 0; i < voices.Length; i++) voices[i] = gameObject.AddComponent<AudioSource>();
             for (int i = 0; i < near.Length; i++) near[i] = Spatial(32);
+            for (int i = 0; i < band.Length; i++) band[i] = Spatial(38);
             wind = Endless("wind", gameObject.AddComponent<AudioSource>());
             crickets = Endless("cricket", gameObject.AddComponent<AudioSource>());
             rain = Endless("rain", gameObject.AddComponent<AudioSource>());
@@ -95,19 +96,23 @@ namespace Villages
         public static void Tune() { self.next = self.piece.Count; self.pause = 0; }
 
         /// <summary>Plays one piece, then leaves a long pause so the music never gets in the way.</summary>
+        Villager live;
         void Music(float dt, bool night)
         {
+            // in the evening somebody plays by the fire, and the other music waits for them
+            var piper = Game.I.villagers.Find(v => v.Plays);
+            if (piper != live) { live = piper; next = piece.Count; pause = live != null ? 0.6f : 20; if (live == null) foreach (var a in band) a.Stop(); }
             if (next >= piece.Count)
             {
                 if ((pause -= dt) > 0) return;
-                piece = Tones.Compose(new System.Random(Random.Range(0, int.MaxValue)), Game.I.V.Epoch, night);
-                next = 0; clock = 0; pause = Time.captureDeltaTime > 0 ? 1 : Random.Range(50f, 100f);
+                piece = live != null ? Tones.Compose(new System.Random(Game.I.V.Placed), Mathf.Max(1, Game.I.V.Epoch), false, true) : Tones.Compose(new System.Random(Random.Range(0, int.MaxValue)), Game.I.V.Epoch, night);
+                next = 0; clock = 0; pause = live != null ? 2 : Time.captureDeltaTime > 0 ? 1 : Random.Range(50f, 100f);
             }
             clock += Mathf.Min(dt, 0.1f);
             for (; next < piece.Count && piece[next].time <= clock; next++)
             {
-                var n = piece[next]; var a = voices[voiceNext++ % voices.Length];
-                a.clip = Take(n.voice); a.pitch = Mathf.Pow(2, n.pitch / 12f); a.volume = n.volume * O.music * 0.8f;
+                var n = piece[next]; var a = (live != null ? band : voices)[voiceNext++ % voices.Length]; if (live != null) a.transform.position = live.transform.position + Vector3.up;
+                a.clip = Take(n.voice); a.pitch = Mathf.Pow(2, n.pitch / 12f); a.volume = Mathf.Min(1, n.volume * O.music * (live != null ? 1.6f : 0.8f));
                 a.Play();
             }
         }

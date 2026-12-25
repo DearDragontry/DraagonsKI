@@ -96,7 +96,7 @@ namespace Villages
             {
                 if (players.Find(p => p.hero == who) is not Someone one) return;
                 if (one == players[0]) player.Wave(); else friends.Wave(one);
-                foreach (var v in villagers) if (v.person != null && (v.transform.position - one.at).magnitude < 14) v.Greeted(one);
+                foreach (var v in villagers) if (v.person != null && (v.transform.position - one.at).magnitude < 14) { v.Greeted(one); if (Feast && one.at.magnitude < 10) v.Merry(); }
                 foreach (var a in world.wild) a.Called(one);
                 chatter.Waved(one);
             };
@@ -209,6 +209,8 @@ namespace Villages
         /// <summary>Saves and goes to the village of a friend.</summary>
         public void Travel() { Save(); skipTitle = true; Reload(); }
 
+        /// <summary>True in the evening: there is music by the fire, and people dance.</summary>
+        public bool Feast => world.Night > 0.1f && time > 0.5f && time < 0.92f && Rain.Now < 0.3f;
         /// <summary>Sets the time of day, used by the picture run.</summary>
         public void SetTime(float t) => time = t;
         public float Clock => time;

@@ -52,7 +52,7 @@ namespace Villages
             v.Size = size; v.own = n * 13.7f; v.body = v.GetComponent<Renderer>();
             if (dress.StartsWith("v_dress")) (v.lap = Part(dress.Replace("v_dress", "v_lap"), v.transform, Vector3.zero).GetComponent<Renderer>()).enabled = false;
             Game.I.world.OnGround(v.transform); v.at = v.transform.position;
-            v.head = Part(face, v.transform, new Vector3(0, Neck, 0)); if (young) v.head.localScale = Vector3.one * 1.28f; v.face = v.head.GetComponent<Renderer>();
+            v.head = Part(face, v.transform, new Vector3(0, Neck, 0)); if (young) v.head.localScale = Vector3.one * 1.42f; v.face = v.head.GetComponent<Renderer>();
             v.limbs = new Transform[4]; v.joints = new Transform[4]; v.near = new Renderer[8]; v.far = new Renderer[4];
             for (int i = 0; i < 4; i++)
             {
@@ -175,10 +175,33 @@ namespace Villages
         static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
         void Face(Vector3 at) { var d = Flat(at - transform.position); if (d.sqrMagnitude > 0.01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d), Time.deltaTime * 6); }
 
+        // ---------- the evening by the fire ----------
+        static readonly Villager[] ring = new Villager[8];
+        float merry; bool plays, dances; GameObject flute;
+        /// <summary>True for the one who plays the flute by the fire in the evening.</summary>
+        public bool Plays => plays && sit > 0.9f;
+        public bool Dances => dances;
+        /// <summary>Somebody waves at the fire: whoever has nothing to do gets up and dances.</summary>
+        public void Merry() { if (job < 0 && !plays) merry = Time.time + 25; }
+        /// <summary>Dances around the fire for a while, outside of the logs, together with up to seven others.</summary>
+        IEnumerator Dance(int spot)
+        {
+            ring[spot] = this;
+            Vector3 Place() { var p = Quaternion.Euler(0, spot * 45 + 50 * Mathf.Sin(Time.time * 0.5f), 0) * Vector3.forward * 3.6f; return V.paths.Open(p) ? p : transform.position; }
+            yield return Walk(Place(), 0.6f, 0.7f);
+            for (float left = Random.Range(20, 40f); left > 0 && Game.I.Feast && told && follow < 0 && mate == null; left -= Time.deltaTime)
+            {
+                dances = walking = true; var before = Flat(transform.position); transform.position = Vector3.MoveTowards(before, Flat(Place()), 2.4f * Time.deltaTime); var way = Flat(transform.position) - before;
+                Game.I.world.OnGround(transform); transform.position += Vector3.up * (0.07f * Mathf.Abs(Mathf.Sin(Time.time * 5.5f + own)));
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(way.normalized - Flat(transform.position).normalized * 0.8f), Time.deltaTime * 5); yield return null;
+            }
+            dances = walking = false; ring[spot] = null; merry = 0; Game.I.world.OnGround(transform);
+        }
+
         IEnumerator Live()
         {
             yield return null;
-            StandUp();
+            StandUp(); plays = dances = false; for (int i = 0; i < ring.Length; i++) if (ring[i] == this) ring[i] = null;
             while (true)
             {
                 if (follow >= 0) { yield return Follow(); continue; }
@@ -188,6 +211,7 @@ namespace Villages
                 if (job < 0)
                 {
                     if (Rain.Now > 0.3f && Shelter() is Site roof) { yield return Dry(roof); continue; }
+                    if (Game.I.Feast && (merry > Time.time || Random.value < 0.45f) && System.Array.FindIndex(ring, r => r == null) is int spot and >= 0) { yield return Dance(spot); continue; }
                     if ((Game.I.world.Night > 0.1f || Random.value < 0.25f) && Random.value < 0.5f && TakeSeat()) { yield return Rest(); continue; }
                     yield return Walk(FreeSpot(), 0.2f, 0.5f);
                     for (float t = Random.Range(2, 7f); t > 0 && follow < 0 && told && mate == null; t -= Time.deltaTime) yield return null;
@@ -269,7 +293,7 @@ namespace Villages
         {
             bool fire = seat < 6; if (!SeatAt(seat, out var place, out var ahead)) { StandUp(); yield break; }
             var front = place + ahead * 0.55f;
-            bool Stay() => told && follow < 0 && (person.wish == Wish.Fire || job < 0 && (!fire || Game.I.world.Night > 0.1f));
+            bool Stay() => told && follow < 0 && merry < Time.time && (person.wish == Wish.Fire || job < 0 && (!fire || Game.I.world.Night > 0.1f));
             yield return Walk(front, 0.1f, 0.5f);
             var facing = Quaternion.LookRotation(ahead);
             for (float left = Random.Range(20, 60f); left > 0 && Stay() || sit > 0; left -= Time.deltaTime)
@@ -279,9 +303,10 @@ namespace Villages
                 transform.rotation = Quaternion.Slerp(transform.rotation, facing, Time.deltaTime * 6);
                 transform.position = Vector3.Lerp(front, place, sit); Game.I.world.OnGround(transform);
                 transform.position += Vector3.down * (Low * Size * sit);
+                if (plays) { left = 20; plays = Game.I.Feast; } else plays = fire && sit == 1 && Game.I.Feast && !Game.I.villagers.Exists(v => v.plays);   // one of them plays until the end
                 yield return null;
             }
-            StandUp();
+            plays = false; StandUp();
         }
 
         static Vector3 StationPos(Station s) => World.StationPos[System.Array.IndexOf(V.stations, s)];
@@ -395,7 +420,7 @@ namespace Villages
         void Update()
         {
             swing = Mathf.MoveTowards(swing, walking ? 1 : 0, Time.deltaTime * 5); at = transform.position;
-            if (person != null && V.Guest) Copy(); else if (sit == 0 && blow == 0) { StepAside(); KeepApart(); }
+            if (person != null && V.Guest) Copy(); else if (sit == 0 && blow == 0 && !dances) { StepAside(); KeepApart(); }
             wave = Mathf.Max(0, wave - Time.deltaTime);
             var fromFire = new Vector3(transform.position.x, 0, transform.position.z);
             if (sit == 0 && fromFire.sqrMagnitude < 1.5f) { transform.position = fromFire.normalized * 1.25f; Game.I.world.OnGround(transform); }   // nobody stands in the ring of stones
@@ -405,7 +430,7 @@ namespace Villages
             // nobody sees a knee from afar: there the limbs are of one piece and move 25 times a second
             float away = (at - Game.I.player.cam.transform.position).sqrMagnitude, edge = whole ? 26 : 28;
             Whole(away > edge * edge && sit == 0 && blow == 0);
-            Dressed();
+            Dressed(); if (Plays != (flute != null && flute.activeSelf)) { if (flute == null) flute = Art.Make("reedpipe", head, new Vector3(0, 0.1f, 0.14f), Quaternion.Euler(30, 0, 0), Vector3.one); flute.SetActive(Plays); }
             if (!face.isVisible || whole && Time.time - posed < 0.04f) return;
             posed = Time.time; Pose(phase, swing, count > 0, blow);
         }
@@ -417,12 +442,12 @@ namespace Villages
         public void Write(System.IO.BinaryWriter w)
         {
             var p = transform.position; w.Write((short)(p.x * 100)); w.Write((short)(p.y * 100)); w.Write((short)(p.z * 100)); w.Write((byte)(transform.eulerAngles.y / 360 * 255));
-            w.Write((byte)((walking ? 1 : 0) | (sit > 0.5f ? 2 : 0) | (blow != 0 ? 4 : 0) | (count << 4))); w.Write((byte)item); w.Write((sbyte)follow);
+            w.Write((byte)((walking ? 1 : 0) | (sit > 0.5f ? 2 : 0) | (blow != 0 ? 4 : 0) | (plays || dances ? 8 : 0) | (count << 4))); w.Write((byte)item); w.Write((sbyte)follow);
         }
         public void Read(System.IO.BinaryReader r)
         {
             toPlace = new Vector3(r.ReadInt16(), r.ReadInt16(), r.ReadInt16()) / 100f; toYaw = r.ReadByte() / 255f * 360; int f = r.ReadByte(); var what = (Item)r.ReadByte(); follow = r.ReadSByte();
-            toWalk = (f & 1) != 0; toSit = (f & 2) != 0; toBlow = (f & 4) != 0 ? 1 : 0; if (what != item || f >> 4 != count) Hold(what, f >> 4);
+            toWalk = (f & 1) != 0; toSit = (f & 2) != 0; toBlow = (f & 4) != 0 ? 1 : 0; plays = (f & 8) != 0 && toSit; dances = (f & 8) != 0 && !toSit; if (what != item || f >> 4 != count) Hold(what, f >> 4);
             if (!placed || (toPlace - transform.position).sqrMagnitude > 100) { placed = true; transform.position = toPlace; }
         }
         void Copy()
@@ -451,9 +476,11 @@ namespace Villages
             look = Mathf.MoveTowards(look, near, Time.deltaTime * 2.5f); lastTurn = near > 0 ? Mathf.Lerp(lastTurn, turn, 0.2f) : lastTurn;
             head.localRotation = Quaternion.Euler(8 * (Mathf.PerlinNoise(Time.time * 0.3f, own + 50) - 0.5f), Mathf.Clamp(220 * (Mathf.PerlinNoise(Time.time * 0.22f, own) - 0.5f), -55, 55) * (0.25f + 0.75f * still) * (1 - look) + lastTurn * look, 0);
             float a = Mathf.Sin(phase) * 30 * swing, lift = Mathf.Cos(phase) * 42 * swing, rest = 2 * still * breath;
+            if (Plays) { head.localRotation = Quaternion.Euler(6 + 3 * Mathf.Sin(Time.time * 2.2f), 5 * Mathf.Sin(Time.time * 1.1f), 0); Bend(0, -84, 4, 78); Bend(1, -84, -4, 78); Bend(2, -51, 52, -103); Bend(3, -46, -50, -98); return; }
             if (sit > 0) { Bend(0, -84 * sit, 4, 78 * sit); Bend(1, -84 * sit, -4, 78 * sit); Bend(2, -28 * sit + rest, -3, -50 * sit); Bend(3, -28 * sit - rest, 3, -50 * sit); return; }
             Bend(0, a - 4 * swing, 0, Mathf.Max(0, -lift) + 6 * swing); Bend(1, -a - 4 * swing, 0, Mathf.Max(0, lift) + 6 * swing);   // the knee bends while the leg comes forward
             if (blow != 0) { Bend(2, blow, 8, -45); Bend(3, blow, -8, -45); return; }
+            if (dances) { float sway = 14 * Mathf.Sin(Time.time * 2.75f + own); Bend(2, -128 + sway, -24 + sway, -30); Bend(3, -128 - sway, 24 + sway, -30); return; }
             if (wave > 0) { float up = Mathf.Clamp01(wave * 4); Bend(2, -165 * up, -14 + 10 * Mathf.Sin(Time.time * 11), -28 * up); }
             else if ((talks -= Time.deltaTime) > 0) { float up = Mathf.Clamp01(talks * 2) * still; Bend(2, (-34 + 12 * Mathf.Sin(Time.time * 5.3f)) * up, -8 - 8 * Mathf.Sin(Time.time * 3.1f) * up, -16 - (52 + 14 * Mathf.Sin(Time.time * 6.7f)) * up); }
             else Bend(2, -a + rest + 4, -5 - rest, -16 - 10 * swing - Mathf.Max(0, a) * 0.5f);

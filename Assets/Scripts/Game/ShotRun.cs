@@ -253,7 +253,14 @@ namespace Villages
             Check(ran > 0.5f, "das Kind läuft weg, " + ran.ToString("0.0") + " m");
             for (float t = 0; t < 4 && G.kids.Hero >= 0; t += Time.deltaTime) { at = kid.transform.position + Vector3.back * 0.9f; Watch(kid.transform.position); yield return null; }
             Check(G.kids.Hero < 0 && G.kids.It >= 0, "gefangen, jetzt ist ein Kind dran"); at = kids[Mathf.Max(0, G.kids.It)].transform.position + Vector3.back * 5; Watch(kids[Mathf.Max(0, G.kids.It)].transform.position); yield return Snap("68_kinder_jagen", 1.5f);
-            G.SetTime(0.95f); for (float t = 0; t < 25 && kids.Exists(k => !k.home); t += Time.deltaTime) yield return null; Check(!kids.Exists(k => !k.home), "nachts sind die Kinder zu Hause"); G.SetTime(0.4f); G.player.enabled = false;
+            G.SetTime(0.95f); for (float t = 0; t < 25 && kids.Exists(k => !k.home); t += Time.deltaTime) yield return null; Check(!kids.Exists(k => !k.home), "nachts sind die Kinder zu Hause");
+            // the evening: somebody plays, others dance, and more of them when a player waves
+            at = new Vector3(0, 0, -6.2f); for (int job = 0; job < 4; job++) while (V.Assign(job, -1)) { } G.SetTime(0.75f); for (float t = 0; t < 60 && !G.villagers.Exists(v => v.Plays); t += Time.deltaTime) { G.SetTime(0.76f); Watch(Vector3.zero); yield return null; }
+            var piper = G.villagers.Find(v => v.Plays); Check(piper != null, "abends spielt jemand Flöte"); V.Do(new Op { what = Deed.Wave, who = V.me });
+            for (float t = 0; t < 14; t += Time.deltaTime) { G.SetTime(0.76f); Watch(Vector3.zero); yield return null; }
+            Check(G.villagers.Exists(v => v.Dances), G.villagers.FindAll(v => v.Dances).Count + " tanzen am Feuer"); yield return Snap("69_tanz", 0);
+            if (piper != null && piper.Plays) { at = piper.transform.position + piper.transform.forward * 1.9f; at.y = 0; Watch(piper.transform.position - Vector3.up * 0.2f); G.SetTime(0.76f); yield return Snap("69b_floete", 0.3f); }
+            G.SetTime(0.4f); G.player.enabled = false;
         }
 
         /// <summary>Villagers have to get on alone, and somebody too close to the player makes room.</summary>
