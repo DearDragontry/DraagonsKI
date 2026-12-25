@@ -111,7 +111,7 @@ namespace Villages
         public void Talks(float seconds) => talks = seconds;
         public void Wave(float seconds = 1.6f) => wave = seconds;
         /// <summary>Somebody has waved: they wave back, each a little later than the other.</summary>
-        public void Greeted(Someone one) { if (sit == 0 && blow == 0 && one != null) StartCoroutine(Back()); IEnumerator Back() { yield return new WaitForSeconds(Random.Range(0.3f, 1.4f)); Wave(); } }
+        public void Greeted(Someone one) { if (isActiveAndEnabled && sit == 0 && blow == 0 && one != null) StartCoroutine(Back()); IEnumerator Back() { yield return new WaitForSeconds(Random.Range(0.3f, 1.4f)); Wave(); } }
 
         public string Prompt
         {

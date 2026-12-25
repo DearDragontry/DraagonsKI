@@ -38,10 +38,10 @@ namespace Villages
         static void Run(Someone one, Vector3 way) { var p = one.at + way / Rate; p.y = G.world.Floor(p); one.at = p; one.speed = way; one.yaw = Yaw(way); }
         static void Away() { foreach (var one in cast) Put(one, new Vector3(-20 + 3 * one.hero, 0, 110), 0); }
         /// <summary>Sends everybody who lives here out of the picture before a scene begins.</summary>
-        static void Clear(Vector3 at, float wide)
+        static void Clear(Vector3 at, float wide, Component runs = null)
         {
             foreach (var v in G.villagers) if (Flat(v.transform.position - at).magnitude < wide) for (int i = 0; i < 40; i++) { var p = Villager.FreeSpot(); if (Flat(p - at).magnitude < wide + 6) continue; v.transform.position = p; G.world.OnGround(v.transform); v.Stay(); v.enabled = false; v.enabled = true; break; }
-            foreach (var k in G.kids.all) if (Flat(k.transform.position - at).magnitude < wide) for (int i = 0; i < 40; i++) { var p = Villager.FreeSpot(); if (Flat(p - at).magnitude < wide + 6) continue; k.transform.position = p; G.world.OnGround(k.transform); break; }
+            foreach (var k in G.kids.all) if (k != runs && Flat(k.transform.position - at).magnitude < wide) for (int i = 0; i < 40; i++) { var p = Villager.FreeSpot(); if (Flat(p - at).magnitude < wide + 6) continue; k.transform.position = p; G.world.OnGround(k.transform); break; }
             var dog = G.world.wild.Find(w => w.Tame); if (Flat(dog.transform.position - at).magnitude < wide) dog.Rest(new Vector3(at.x > 0 ? -28 : 28, 0, 92), 0);
         }
         static void Load(bool on) { for (int i = 0; i < 4; i++) { cast[i].item = Loads[i]; cast[i].count = on ? 3 : 0; } }
@@ -166,7 +166,7 @@ namespace Villages
             foreach (var r in G.world.herd) r.gameObject.SetActive(true);
 
             // tag: the player is after a child, and so are two friends
-            G.hud.ShowPlay(false); var kid = G.kids.all.Where(k => !k.home).OrderBy(k => (k.transform.position - new Vector3(0, 0, 8)).sqrMagnitude).First(); var me = Aside(kid.transform.position, 6, 3); yield return Settle(4, me, Yaw(kid.transform.position - me), 6); kid.Use(0); eyes = kid.transform.position; Away(); var hidden = G.villagers.Where(v => Flat(v.transform.position - me).magnitude < 26).ToList(); foreach (var v in hidden) v.gameObject.SetActive(false); for (int i = 0; i < 2; i++) Put(cast[i], me + new Vector3(i * 2 - 1, 0, -1), 0);
+            G.hud.ShowPlay(false); var kid = G.kids.all.Where(k => !k.home).OrderBy(k => (k.transform.position - new Vector3(0, 0, 8)).sqrMagnitude).First(); var me = Aside(kid.transform.position, 6, 3); yield return Settle(4, me, Yaw(kid.transform.position - me), 6); kid.Use(0); eyes = kid.transform.position; Away(); var hidden = G.villagers.Where(v => Flat(v.transform.position - me).magnitude < 26).ToList(); foreach (var v in hidden) v.gameObject.SetActive(false); Clear(me, 16, kid); for (int i = 0; i < 2; i++) Put(cast[i], me + new Vector3(i * 2 - 1, 0, -1), 0);
             Vector3 Step(Vector3 from, Vector3 to, float pace) { var road = V.paths.Find(from, to); var next = road.Count > 1 && Flat(road[0] - from).magnitude < 0.6f ? road[1] : road[0]; return Vector3.MoveTowards(Flat(from), Flat(next), pace / Rate); }
             void Hunt(int i)
             {
