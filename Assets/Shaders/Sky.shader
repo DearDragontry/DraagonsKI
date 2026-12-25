@@ -56,6 +56,17 @@ Shader "Villages/Sky"
                 return step(0.86, chance) * smoothstep(-edge, edge, size - length(p - cell - at)) * twinkle * smoothstep(0.04, 0.3, ray.y);
             }
 
+            // About every ten seconds one star falls: a short line with a fading tail, for nine tenths of a second.
+            float Falling(float3 ray, float pixel)
+            {
+                float t = frac(_Time.y / 10) * 10; int3 turn = int3(floor(_Time.y / 10), 3, 5); if (t > 0.9) return 0;
+                float round = 6.2832 * Hash(turn, 7), slope = 6.2832 * Hash(turn, 9);
+                float3 from = normalize(float3(cos(round), 0.35 + 0.6 * Hash(turn, 8), sin(round)));
+                float3 side = normalize(cross(from, float3(0, 1, 0))), way = normalize(side * cos(slope) - cross(side, from) * abs(sin(slope)));
+                float3 q = ray - from; float along = dot(q, way), head = 0.55 * t;
+                return smoothstep(head - 0.16, head, along) * step(along, head) * smoothstep(0.0012 + pixel, 0.0012, length(q - way * along)) * sin(3.1416 * t / 0.9) * step(0, dot(ray, from));
+            }
+
             float CloudAt(float2 corner) { return 0.7 * Noise(corner * 0.17, 21) + 0.3 * Noise(corner * 0.47, 22); }
 
             // Clouds as if cut from paper: a slowly drifting net of triangles, their edge runs straight through every triangle.
@@ -82,7 +93,7 @@ Shader "Villages/Sky"
                 float moon = Disc(ray, _MoonAt.xyz, 0.032, pixel) * _MoonAt.w;
                 float3 on = (ray - _MoonAt.xyz) / 0.032;   // place on the moon, for a few darker patches
                 float patches = max(Disc(on, float3(0.1, 0.35, 0), 0.32, 0.05), max(Disc(on, float3(-0.35, -0.2, 0), 0.24, 0.05), Disc(on, float3(0.3, -0.4, 0), 0.18, 0.05)));
-                if (_Stars > 0) color += _MoonDisc.rgb * Stars(ray, pixel) * _Stars * (1 - moon);
+                if (_Stars > 0) color += _MoonDisc.rgb * (Stars(ray, pixel) + Falling(ray, pixel)) * _Stars * (1 - moon);
                 color = lerp(color, _MoonDisc.rgb * (1 - 0.4 * patches), moon) + _MoonDisc.rgb * _MoonAt.w * 0.08 * pow(saturate(dot(ray, _MoonAt.xyz)), 60);
                 if (_CloudDome > 0 && ray.y > 0)
                 {
