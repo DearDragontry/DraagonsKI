@@ -15,6 +15,7 @@ namespace Villages
         public int shells, epoch, paid, nextSite, nextPerson;
         public int[] upgrades;
         public StationData[] stations;
+        public Heap[] heaps;
         public float time;
         // version 1: one ticked list per building of the fixed village, one player, villagers as numbers
         public string[] buildings;
@@ -25,7 +26,7 @@ namespace Villages
     }
 
     [Serializable]
-    public class SiteData { public string kind, done; public int id; public float x, z, yaw; }
+    public class SiteData { public string kind, done; public int id, cut; public float x, z, yaw; }
 
     [Serializable]
     public class StationData { public List<float> working = new List<float>(); public int ready; }
@@ -72,6 +73,8 @@ namespace Villages
         public int Phase { get; private set; }
 
         public bool IsOpen(int i) => !done[i] && plan.slots[i].phase == Phase;
+        /// <summary>How many more parts of this good it can take right now.</summary>
+        public int Needs(Item item) { int n = 0; if (!Complete) for (int i = 0; i < done.Length; i++) if (IsOpen(i) && plan.slots[i].item == item) n++; return n; }
         internal void Mark(int i) { if (done[i]) return; done[i] = true; DoneCount++; open[plan.slots[i].phase]--; while (Phase < open.Length && open[Phase] == 0) Phase++; }
         public Vector3 ToWorld(Vector3 local) => plan.pos + Quaternion.Euler(0, plan.yaw, 0) * local;
     }
@@ -91,6 +94,8 @@ namespace Villages
         /// <summary>Villagers per chain: wood, rods, clay, reed, stone.</summary>
         public readonly int[] jobs = new int[JobRaw.Length];
         public static readonly Item[] JobRaw = { Item.Log, Item.Rods, Item.Clay, Item.Reed, Item.Stone };
+        /// <summary>What players have put on the ground.</summary>
+        public readonly List<Heap> heaps = new List<Heap>();
         /// <summary>Where people can walk.</summary>
         public readonly Paths paths = new Paths();
         int nextSite, nextPerson, paid;
@@ -124,6 +129,8 @@ namespace Villages
         public event Action<int, Vector3> Thrown;
         /// <summary>The game of tag: player or -1 for the host, the player it is about, and what happens to them, see Kids.</summary>
         public event Action<int, int, int> Tagged;
+        /// <summary>A player puts goods on a heap, or takes some from it. An empty heap is gone.</summary>
+        public event Action<Heap, int> Dropped, Lifted;
         /// <summary>A shower of so many seconds begins.</summary>
         public event Action<float> Rained;
         public event Action<int> Joined;
@@ -162,15 +169,16 @@ namespace Villages
         }
 
         /// <summary>A number of the village by which host and guests notice when they no longer see the same.</summary>
-        public int Sum { get { int s = Placed * 31 + Shells * 17 + sites.Count * 7 + folk.Count * 5 + Epoch; foreach (var h in heroes) s = s * 3 + h.Carried + h.xp; return s; } }
+        public int Sum { get { int s = Placed * 31 + Shells * 17 + sites.Count * 7 + folk.Count * 5 + Epoch; foreach (var h in heroes) s = s * 3 + h.Carried + h.xp; foreach (var h in heaps) s = s * 3 + h.Count; return s; } }
 
         /// <summary>Numbers from another computer may be anything.</summary>
         bool Sane(Op op) => op.what switch
         {
             Deed.Gather => op.a >= 0 && op.a < Goods,
             Deed.Put or Deed.Take or Deed.Help or Deed.Ready => op.a >= 0 && op.a < stations.Length && op.b >= 0 && !float.IsNaN(op.x),
+            Deed.Drop => op.b == 0 || Mathf.Abs(op.x) < 500 && Mathf.Abs(op.z) < 500,
             Deed.Buy => op.a >= 0 && op.a < upgrades.Length,
-            Deed.Found => !float.IsNaN(op.x + op.z + op.yaw) && Mathf.Abs(op.x) + Mathf.Abs(op.z) < 1000,
+            Deed.Found => !float.IsNaN(op.x + op.z + op.yaw) && Mathf.Abs(op.x) + Mathf.Abs(op.z) < 1000 && op.b >= 0,
             _ => true
         };
 
@@ -181,7 +189,7 @@ namespace Villages
                 case Deed.Part: return RunPart(op, hero);
                 case Deed.Found:
                     if (op.a < 0 || op.a >= Plans.Catalog.Count) return false;
-                    var plan = Plans.Catalog[op.a].At(new Vector3(op.x, 0, op.z), op.yaw);
+                    var plan = Plans.Sized(Plans.Catalog[op.a].id, op.b).At(new Vector3(op.x, 0, op.z), op.yaw);
                     if (Refuses(plan) != null) return false;
                     Found(plan);
                     return true;
@@ -216,7 +224,14 @@ namespace Villages
                     if (op.b >= stations[op.a].data.working.Count) return false;
                     stations[op.a].data.working.RemoveAt(op.b); stations[op.a].data.ready++;
                     return true;
-                case Deed.Drop: if (hero == null) return false; Array.Clear(hero.carry, 0, hero.carry.Length); return true;
+                case Deed.Drop: if (hero == null || op.b != 0 && !LayDown(op, hero)) return false; Array.Clear(hero.carry, 0, hero.carry.Length); return true;
+                case Deed.Lift:
+                    var heap = heaps.Find(x => x.id == op.a); int room = hero == null ? 0 : CapacityOf(hero) - hero.Carried;
+                    if (heap == null || room <= 0) return false;
+                    for (int i = 0; i < Goods; i++) { int some = Mathf.Min(room, heap.goods[i]); heap.goods[i] -= some; hero.carry[i] += some; room -= some; }
+                    if (heap.Count == 0) heaps.Remove(heap);
+                    Lifted?.Invoke(heap, op.who);
+                    return true;
                 case Deed.Buy: if (!CanBuy(op.a)) return false; Shells -= Price(op.a); upgrades[op.a]++; return true;
                 case Deed.Job: return RunJob(op);
                 case Deed.Wish:
@@ -282,7 +297,26 @@ namespace Villages
         // ---------- carrying ----------
         public int Carried => Me.Carried;
         public int Room => Capacity - Carried;
+        /// <summary>What the player carries is lost.</summary>
         public void DropAll() => Do(new Op { what = Deed.Drop, who = me });
+        /// <summary>Puts everything the player carries on the ground, where it can be picked up again.</summary>
+        public void LayDown(Vector3 at) => Do(new Op { what = Deed.Drop, who = me, b = 1, x = at.x, z = at.z });
+        /// <summary>Picks up as much of a heap as the player can carry.</summary>
+        public void Lift(Heap h) => Do(new Op { what = Deed.Lift, who = me, a = h.id });
+        bool LayDown(Op op, Hero hero)
+        {
+            if (hero.Carried == 0) return false;
+            var at = new Vector3(op.x, 0, op.z); Heap heap = null; float near = B.heapNear;
+            foreach (var h in heaps) { float far = (h.Place - at).magnitude; if (far < near) { near = far; heap = h; } }
+            if (heap == null)
+            {
+                if (heaps.Count >= B.maxHeaps) return false;
+                heaps.Add(heap = new Heap { id = heaps.Count == 0 ? 0 : heaps[heaps.Count - 1].id + 1, x = op.x, z = op.z });   // the last one has the highest number
+            }
+            for (int i = 0; i < Goods; i++) heap.goods[i] += hero.carry[i];
+            Dropped?.Invoke(heap, op.who);
+            return true;
+        }
         public void Gather(Item item, int n) => Do(new Op { what = Deed.Gather, who = me, a = (int)item, b = n });
 
         // ---------- free building ----------
@@ -295,7 +329,7 @@ namespace Villages
             if (p.deck > 0)
             {
                 if (Mathf.Min(Land.FromRiver(p.pos.x, p.pos.z), Land.FromBrook(p.pos.x, p.pos.z)) > -0.5f || p.pos.z < Land.ShoreZ + 4) return "A bridge has to cross river or brook";
-                for (int i = 0; i < 4; i++) { var c = p.Corner(i); if (Land.FromWater(c.x, c.z) < 0.4f) return "Both ends have to reach dry land"; }
+                for (int i = 0; i < 4; i++) { var c = p.Corner(i); if (Land.FromWater(c.x, c.z) >= 0.4f) continue; if (p.cut >= Plans.Span(p.id).most) return "The water is too wide here"; return "Both ends have to reach dry land"; }
                 var mid = p.pos; if (new Vector2(mid.x - Land.Middle.x, mid.z - Land.Middle.z).magnitude > Land.BuildRadius) return "Too far away from the village";
             }
             else
@@ -316,7 +350,7 @@ namespace Villages
             foreach (var s in sites)
             {
                 if (s.plan.id == "ring") { if (Ring(p)) return "The palisade is in the way"; continue; }
-                if (line && IsLine(s.plan)) { if ((s.plan.pos - p.pos).magnitude < 1.2f) return "Something stands here already"; }
+                if (line && IsLine(s.plan)) { if ((s.plan.pos - p.pos).magnitude < Mathf.Min(1.2f, 0.6f * (Arm(s.plan) + Arm(p)))) return "Something stands here already"; }
                 else if (p.Touches(s.plan, 0)) return "Something stands here already";
             }
             return null;
@@ -324,22 +358,44 @@ namespace Villages
         static Plan Round(Vector3 at, float r) => new Plan { pos = at, half = new Vector2(r, r) };
         /// <summary>Pieces that are set in a row and may touch each other.</summary>
         static bool IsLine(Plan p) => p.id is "wall" or "gate" or "fence";
+        /// <summary>Metres from the middle of such a piece to the end where the next one goes on.</summary>
+        static float Arm(Plan p) => p.id == "gate" ? 2.1f : p.id == "fence" ? p.half.x - 0.1f : p.half.x;
+        static Vector3 End(Plan p, int side) => p.pos + Quaternion.Euler(0, p.yaw, 0) * Vector3.right * (Arm(p) * side);
         static bool Ring(Plan p) { bool inside = false, outside = false; for (int i = 0; i < 4; i++) { float d = (p.Corner(i) - Plans.PalisadeCenter).magnitude; inside |= d < Plans.PalisadeRadius + 0.6f; outside |= d > Plans.PalisadeRadius - 0.6f; } return inside && outside; }
 
-        /// <summary>Moves a planned building a little so that it fits: walls onto the end of the last one, bridges across the water, the mill to the bank.</summary>
+        /// <summary>Moves a planned building a little so that it fits: walls onto the end of the last one or into a gap, bridges from bank to bank, the mill to the bank.</summary>
         public Plan Snap(Plan p)
         {
             Func<float, float, float> river = Land.FromRiver, brook = Land.FromBrook;
             var water = river(p.pos.x, p.pos.z) < brook(p.pos.x, p.pos.z) || p.id == "mill" ? river : brook;
             float Far(Vector3 q) => water(q.x, q.z);
             Vector3 Out(Vector3 q) { var d = new Vector3(Far(q + Vector3.right * 0.5f) - Far(q + Vector3.left * 0.5f), 0, Far(q + Vector3.forward * 0.5f) - Far(q + Vector3.back * 0.5f)); return d.sqrMagnitude < 1e-4f ? Vector3.right : d.normalized; }
+            // the way over the water. In the middle both banks are as far, so there the slope is taken beside it, on the side of the nearer bank
+            Vector3 Across(Vector3 q)
+            {
+                if (Far(q) >= 0) return Out(q);
+                var way = Vector3.right; float least = float.MaxValue;
+                for (int i = 0; i < 12; i++)
+                {
+                    var e = Quaternion.Euler(0, i * 15, 0) * Vector3.right; float a = 0, b = 0; while (a < 20 && Far(q + e * a) < 0) a += 0.4f; while (b < 20 && Far(q - e * b) < 0) b += 0.4f;
+                    if (a + b < least) { least = a + b; way = a < b ? e : -e; }
+                }
+                return Out(q + way * 1.2f);
+            }
             if (p.deck > 0 && Far(p.pos) < 5)
             {
-                var at = p.pos; var d = Out(at);
+                var at = p.pos; var d = Across(at);
                 // to the middle: as far from one bank as from the other
                 float near = Far(at); while (near > -0.2f && (p.pos - at).magnitude < 9) { at -= d * 0.3f; near = Far(at); }
                 float a = 0, b = 0; while (Far(at + d * a) < 0 && a < 20) a += 0.1f; while (Far(at - d * b) < 0 && b < 20) b += 0.1f;
-                return p.At(at + d * ((a - b) / 2), Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg);
+                // as long as the water is wide, with room for a ramp on both banks
+                var (least, most) = Plans.Span(p.id); at += d * ((a - b) / 2); float turned = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+                for (int cut = Mathf.Max(least, Mathf.CeilToInt((a + b + 3.6f) * 10) * 10); ; cut += 40)
+                {
+                    var q = Plans.Sized(p.id, cut).At(at, turned); bool dry = true;
+                    for (int i = 0; i < 4; i++) { var c = q.Corner(i); dry &= Land.FromWater(c.x, c.z) >= 0.4f; }
+                    if (dry || cut >= most) return q;
+                }
             }
             if (p.id == "mill" && Far(p.pos) < 12)
             {
@@ -348,22 +404,38 @@ namespace Villages
                 return q;
             }
             if (!IsLine(p)) return p;
-            Vector3 along = Quaternion.Euler(0, p.yaw, 0) * Vector3.right; float len = p.id == "gate" ? 2.1f : p.id == "fence" ? 1.5f : p.half.x, best = 1.6f; var to = p.pos;
+            if (Closing(p) is Plan fits) return fits;
+            Vector3 along = Quaternion.Euler(0, p.yaw, 0) * Vector3.right; float len = Arm(p), best = 1.6f; var to = p.pos;
             foreach (var s in sites)
             {
                 if (!IsLine(s.plan)) continue;
-                var other = Quaternion.Euler(0, s.plan.yaw, 0) * Vector3.right * (s.plan.id == "gate" ? 2.1f : s.plan.id == "fence" ? 1.5f : s.plan.half.x);
                 foreach (int e in new[] { -1, 1 }) foreach (int f in new[] { -1, 1 })
                 {
-                    var q = s.plan.pos + other * e - along * (len * f); float d = (q - p.pos).magnitude;
+                    var q = End(s.plan, e) - along * (len * f); float d = (q - p.pos).magnitude;
                     if (d < best && (q - s.plan.pos).magnitude > 1.3f) { best = d; to = q; }
                 }
             }
             return p.At(to, p.yaw);
         }
 
+        /// <summary>A piece cut to the gap between two loose ends of a fence or palisade that p is held into, or null when there is none.</summary>
+        Plan Closing(Plan p)
+        {
+            var (least, most) = Plans.Span(p.id); if (most == 0) return null;
+            var ends = new List<(Vector3 at, Site of)>(); foreach (var s in sites) if (IsLine(s.plan)) { ends.Add((End(s.plan, -1), s)); ends.Add((End(s.plan, 1), s)); }
+            ends = ends.FindAll(e => (e.at - p.pos).magnitude < most / 100f && !ends.Exists(o => o.of != e.of && (o.at - e.at).magnitude < least / 100f));
+            Plan fits = null; float best = float.MaxValue;
+            for (int i = 0; i < ends.Count; i++) for (int k = i + 1; k < ends.Count; k++)
+            {
+                var way = ends[k].at - ends[i].at; var mid = (ends[i].at + ends[k].at) / 2; float far = (mid - p.pos).magnitude; int cut = Mathf.RoundToInt(way.magnitude * 100);
+                if (ends[i].of == ends[k].of || cut < least || cut > most || far > Mathf.Min(2.5f, 0.4f + way.magnitude / 2) || far >= best) continue;
+                best = far; fits = Plans.Sized(p.id, cut).At(mid, Mathf.Atan2(-way.z, way.x) * Mathf.Rad2Deg);
+            }
+            return fits;
+        }
+
         /// <summary>Plans a building at a place. False when it may not stand there, or when the host decides first.</summary>
-        public bool Found(string kind, Vector3 at, float yaw, int who = -1) => Do(new Op { what = Deed.Found, who = who, a = Plans.Catalog.FindIndex(p => p.id == kind), x = at.x, z = at.z, yaw = yaw });
+        public bool Found(string kind, Vector3 at, float yaw, int who = -1, int cut = 0) => Do(new Op { what = Deed.Found, who = who, a = Plans.Catalog.FindIndex(p => p.id == kind), b = cut, x = at.x, z = at.z, yaw = yaw });
 
         Site Found(Plan p) { var s = new Site(nextSite++, p); sites.Add(s); Ways(); Founded?.Invoke(s); return s; }
         /// <summary>Homes where people live stay.</summary>
@@ -458,6 +530,9 @@ namespace Villages
             return best;
         }
 
+        /// <summary>How many parts of a good all building sites can take right now.</summary>
+        public int Needs(Item item) { int n = 0; foreach (var s in sites) n += s.Needs(item); return n; }
+
         /// <summary>Height of a bridge at a place, or 0 beside it.</summary>
         public float Deck(float x, float z)
         {
@@ -514,8 +589,8 @@ namespace Villages
         // ---------- saving ----------
         public SaveData Save() => new SaveData
         {
-            shells = Shells, epoch = Epoch, paid = paid, nextSite = nextSite, nextPerson = nextPerson, upgrades = upgrades, folk = folk.ToArray(), heroes = heroes.ToArray(), stations = Array.ConvertAll(stations, s => s.data),
-            sites = sites.ConvertAll(s => new SiteData { kind = s.plan.id, id = s.id, x = s.plan.pos.x, z = s.plan.pos.z, yaw = s.plan.yaw, done = new string(Array.ConvertAll(s.done, x => x ? '1' : '0')) }).ToArray()
+            shells = Shells, epoch = Epoch, paid = paid, nextSite = nextSite, nextPerson = nextPerson, upgrades = upgrades, folk = folk.ToArray(), heroes = heroes.ToArray(), heaps = heaps.ToArray(), stations = Array.ConvertAll(stations, s => s.data),
+            sites = sites.ConvertAll(s => new SiteData { kind = s.plan.id, id = s.id, x = s.plan.pos.x, z = s.plan.pos.z, yaw = s.plan.yaw, cut = s.plan.cut, done = new string(Array.ConvertAll(s.done, x => x ? '1' : '0')) }).ToArray()
         };
 
         /// <summary>Loads a save into a new village. Throws when it does not fit this version, before anything is changed. One from before free building is turned into its buildings, people and player.</summary>
@@ -527,16 +602,18 @@ namespace Villages
             var read = new List<Site>();
             foreach (var s in d.sites)
             {
-                var plan = Plans.Find(s.kind);
+                var plan = Plans.Find(s.kind) == null ? null : Plans.Sized(s.kind, s.cut);
                 if (plan == null || s.done == null || s.done.Length != plan.slots.Count) throw new FormatException("Unknown building");
                 var site = new Site(s.id, plan.At(new Vector3(s.x, 0, s.z), s.yaw));
                 for (int k = 0; k < s.done.Length; k++) if (s.done[k] == '1') site.Mark(k);
                 read.Add(site);
             }
             foreach (var h in d.heroes) if (h.strength < 1 || h.carry == null || h.carry.Length > Goods) throw new FormatException("Unknown player");
+            foreach (var h in d.heaps ?? Array.Empty<Heap>()) if (h.goods == null || h.goods.Length > Goods || float.IsNaN(h.x + h.z)) throw new FormatException("Unknown heap");
             foreach (var p in d.folk) if (p.job >= jobs.Length) throw new FormatException("Unknown task");
             sites.AddRange(read); foreach (var s in read) Placed += s.DoneCount;
             heroes.Clear(); heroes.AddRange(d.heroes); foreach (var h in heroes) Array.Resize(ref h.carry, Goods);
+            heaps.AddRange(d.heaps ?? Array.Empty<Heap>()); foreach (var h in heaps) Array.Resize(ref h.goods, Goods);   // older saves have none
             folk.AddRange(d.folk); foreach (var p in folk) if (p.job >= 0) jobs[p.job]++;
             Shells = d.shells; Epoch = d.epoch; paid = d.paid; nextSite = d.nextSite; nextPerson = d.nextPerson;
             d.upgrades.CopyTo(upgrades, 0);

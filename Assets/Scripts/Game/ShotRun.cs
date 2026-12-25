@@ -10,7 +10,7 @@ namespace Villages
 {
     /// <summary>
     /// Unattended check: start the game with -shots [folder]. It builds the sample village by the real rules, lets the villagers work and wish, takes
-    /// pictures, measures the frame rate, writes bericht.txt and quits. "-menues" takes only the menus and clicks through them, "-tiere" only the animals, "-regen" only the rain, "-film" the trailer, "-gastgeber" and "-gast" two games that play together, "-tempo" only the frame rate, "-einzeln" every part drawn on its own to compare, "-schnell" leaves out the
+    /// pictures, measures the frame rate, writes bericht.txt and quits. "-menues" takes only the menus and clicks through them, "-tiere" only the animals, "-regen" only the rain, "-hand" only map, tools, fence, footbridge and goats, "-film" the trailer, "-gastgeber" and "-gast" two games that play together, "-tempo" only the frame rate, "-einzeln" every part drawn on its own to compare, "-schnell" leaves out the
     /// menus and the working villagers, -nur "name,x,y,z,yaw,pitch,time;..." takes only these pictures of the finished village. It never touches a save.
     /// </summary>
     public class ShotRun : MonoBehaviour
@@ -43,11 +43,12 @@ namespace Villages
         IEnumerator Run()
         {
             if (Has("-einzeln")) ((UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline).gpuResidentDrawerMode = UnityEngine.Rendering.GPUResidentDrawerMode.Disabled;
+            if (Has("-deutsch")) { Options.I.language = 1; Options.Apply(); G.hud.Relabel(); }
             yield return new WaitForSeconds(2);
             yield return Snap("00_titel");
             if (Has("-vier")) { yield return Four(Has("-gast")); Done(); yield break; }
             if (Has("-gast") || Has("-gastgeber")) { yield return Together(Has("-gast")); if (V.Guest || Has("-gastgeber")) Done(); yield break; }
-            if (Has("-film")) { if (Has("-deutsch")) { Options.I.language = 1; Options.Apply(); } yield return new Film(dir, Bare).Run(); Done(); yield break; }
+            if (Has("-film")) { yield return new Film(dir, Bare).Run(); Done(); yield break; }
             if (Has("-menues")) { yield return Menus(); Done(); yield break; }
             G.hud.Close();
             int only = Array.IndexOf(args, "-nur") + 1;
@@ -68,6 +69,7 @@ namespace Villages
                 for (int e = 0; e < Plans.EpochNames.Length; e++) Sample.Build(V, e);
                 yield return new WaitForSeconds(6); yield return Has("-tempo") ? Tempo() : Showers(); Done(); yield break;
             }
+            if (Has("-hand")) { yield return Hands(); Done(); yield break; }
             if (Has("-tiere")) { yield return Animals(); Done(); yield break; }
             // the camp: the way into the game as the player sees it
             yield return Shot("01_start", new Vector3(0, 0.1f, 3.2f), 180, 5, 0.4f);
@@ -157,6 +159,10 @@ namespace Villages
             if (mine != null) { V.Gather(mine.plan.slots[0].item, 2); yield return new WaitForSeconds(0.6f); V.Place(mine, 0, V.me); }
             G.player.Teleport(start, guest ? 270 : 90); for (float t = 0; t < 20 && (V.sites.Count < sites + 2 || V.Placed < placed + 2); t += Time.deltaTime) yield return null;
             yield return new WaitForSeconds(1); Check(V.sites.Count == sites + 2 && V.Placed == placed + 2, "Bauten " + sites + " auf " + V.sites.Count + ", Teile " + placed + " auf " + V.Placed);
+            // the guest puts a load down, the host picks it up
+            if (guest) { V.Gather(Item.Log, 2); yield return new WaitForSeconds(0.6f); V.LayDown(new Vector3(0, 0, 9.5f)); }
+            for (float t = 0; t < 20 && V.heaps.Count == 0; t += Time.deltaTime) yield return null; Check(V.heaps.Count == 1, "Last des Gastes liegt am Boden"); if (V.heaps.Count == 1) { yield return Snap("75_last_am_boden", 1); if (!guest) V.Lift(V.heaps[0]); }
+            for (float t = 0; t < 20 && V.heaps.Count > 0; t += Time.deltaTime) yield return null; Check(V.heaps.Count == 0, "der Gastgeber hat sie aufgehoben");
             if (guest) { var v = G.villagers[0]; var from = v.transform.position; float gone = 0; for (float t = 0; t < 15; t += Time.deltaTime) { gone = Mathf.Max(gone, (v.transform.position - from).magnitude); yield return null; } report.AppendLine("Bewohner 0 bewegte sich beim Gast " + gone.ToString("0.0") + " m, Tiere fern vom Ursprung: " + G.world.wild.Count(w => w.transform.position.magnitude > 5) + " von " + G.world.wild.Count); }
             // jobs are all away, so the number stays the same on both sides
             report.AppendLine("Vergleichszahl " + V.Sum + ", Teile " + V.Placed + ", Muscheln " + V.Shells + ", Bauten " + V.sites.Count + ", Spieler " + V.heroes.Count);
@@ -285,6 +291,71 @@ namespace Villages
             foreach (var s in laid) V.Raze(s);
         }
 
+        /// <summary>Map, tools and free hands, a fence that closes, a footbridge over the river, animals that are solid, and villagers who see that a house is finished.</summary>
+        IEnumerator Hands()
+        {
+            G.hud.ToggleMap(); yield return Snap("h0_karte_anfang"); G.hud.Close(); G.SetTime(0.4f); foreach (int e in new[] { 0, 1 }) Sample.Build(V, e); yield return new WaitForSeconds(4);
+            V.Do(new Op { what = Deed.Wish, who = -1, a = G.villagers[0].person.n, b = (int)Wish.Walk, c = 2, x = 1 }); var open = V.sites.Count; V.Found("hut", new Vector3(20, 0, 34), 180); Check(V.sites.Count == open + 1, "Baustelle für die Karte");
+            foreach (int size in new[] { 1, 0, 3 }) { Options.I.uiScale = size; G.hud.Scale(); yield return null; G.hud.ToggleMap(); yield return Snap("h1_karte_" + size); Check(G.hud.Open, "Karte offen"); G.hud.Close(); } Options.I.uiScale = 1; G.hud.Scale();
+            V.upgrades[0] = 1;
+
+            // every tool, at rest and in the middle of a blow, then the load in free hands
+            void Empty() { for (int i = 0; i < V.carry.Length; i++) V.carry[i] = 0; }
+            IEnumerator Before(string name, Vector3 thing, float high, Gear gear, float away = 1.7f)
+            {
+                var side = (G.player.transform.position - thing); side.y = 0; var stand = thing + (thing.z < -24 || thing.x < -40 ? Vector3.forward : side.normalized) * away; stand.y = 0.2f; var d = thing + Vector3.up * high - stand - Vector3.up * 1.65f;
+                G.player.Teleport(stand, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg); yield return new WaitForSeconds(1.2f);
+                Check(G.player.Holds == gear && G.player.prompt != null && G.player.prompt.Contains("["), name + ": " + G.player.Holds + ", " + G.player.prompt); yield return Snap("h2_" + name); G.player.Swing(0.62f); yield return Snap("h2_" + name + "_schlag", 0);
+            }
+            foreach (var item in new[] { Item.Rods, Item.Reed, Item.Clay, Item.Stone })
+            {
+                Empty(); var g = G.world.gathers.Where(x => x.item == item && x.gameObject.activeSelf).OrderBy(x => x.transform.position.sqrMagnitude).FirstOrDefault(); Check(g != null, item + " gibt es in Epoche " + V.Epoch); if (g != null) yield return Before(item.ToString().ToLowerInvariant(), g.transform.position, item is Item.Rods or Item.Reed ? 0.8f : 0.2f, Names.ToolFor(item));
+                if (g != null) yield return Before(item.ToString().ToLowerInvariant() + "_nah", g.transform.position, 0.2f, Names.ToolFor(item), 1.2f);
+            }
+            Empty(); var tree = G.world.trees.Where(t => t.Standing).OrderBy(t => t.transform.position.sqrMagnitude).First(); yield return Before("log", tree.transform.position, 1.2f, Gear.Axe);
+            for (int n = 0; V.Room > 0 && n < 20; n++) V.carry[(int)Item.Log]++; yield return new WaitForSeconds(1); Check(G.player.Holds == Gear.None, "volle Last, freie Hände: " + G.player.Holds + ", " + G.player.prompt); yield return Snap("h3_last");
+            // the load on the ground, picked up again, and the keys for it, also on another key
+            void Asks(string name, string key) => Check(G.player.prompt != null && G.player.prompt.Contains("[" + key + "]"), name + " zeigt [" + key + "]: " + G.player.prompt);
+            string use = Options.KeyName(Act.Use); int had = V.Carried; G.player.Teleport(new Vector3(0, 0.1f, 9), 0, 38); yield return new WaitForSeconds(0.5f); G.player.LayDown(); yield return Snap("h3b_wurf", 0.2f); yield return new WaitForSeconds(1.2f);
+            Check(V.Carried == 0 && V.heaps.Count == 1 && V.heaps[0].Count == had, had + " Teile liegen am Boden"); Asks("Haufen", use); yield return Snap("h3b_haufen");
+            foreach (var item in new[] { Item.Clay, Item.Stone, Item.Reed }) V.carry[(int)item] = 1; G.player.LayDown(); yield return new WaitForSeconds(1.2f); Check(V.heaps.Count == 1 && V.heaps[0].Count == had + 3, "zweiter Wurf kommt dazu"); yield return Snap("h3b_gemischt");
+            FindAnyObjectByType<HeapView>().Use(0); yield return new WaitForSeconds(1); Check(V.Room == 0 && V.heaps.Count == 1 && V.heaps[0].Count == had + 3 - V.Carried, "aufgehoben, so viel hineinpasst: " + V.Carried); yield return Snap("h3b_aufgehoben");
+            Empty(); FindAnyObjectByType<HeapView>().Use(0); yield return new WaitForSeconds(0.5f); Check(V.heaps.Count == 0 && FindAnyObjectByType<HeapView>() == null, "der Rest auch, der Haufen ist weg");
+            Options.I.Bind(Act.Use, (int)UnityEngine.InputSystem.Key.E); Options.I.Bind(Act.Drop, (int)UnityEngine.InputSystem.Key.G); V.carry[(int)Item.Log] = 2; G.player.LayDown(); V.carry[(int)Item.Clay] = 1; yield return new WaitForSeconds(1.2f); Asks("eigene Belegung", "E"); yield return Snap("h3c_eigene_tasten"); Options.I.Bind(Act.Use, Options.Mouse0); Options.I.Bind(Act.Drop, (int)UnityEngine.InputSystem.Key.Q);
+            Empty(); G.player.Sit(0); yield return new WaitForSeconds(1); Asks("Sitzen", Options.KeyName(Act.Jump)); yield return Snap("h3d_sitzen"); for (int n = 0; V.Room > 0 && n < 20; n++) V.carry[(int)Item.Log]++;
+            var hut = V.sites.Last(); yield return Look("h4_baustelle", hut.plan.pos + new Vector3(0, 0, -6), hut.plan.pos + Vector3.up, 0.4f); yield return new WaitForSeconds(0.8f); yield return Snap("h4_schlegel"); G.player.Swing(0.62f); yield return Snap("h4_schlegel_schlag", 0); Empty(); yield return new WaitForSeconds(1.2f); yield return Snap("h5_freie_haende");
+            G.player.Teleport(new Vector3(0, 0.1f, 9), 0, -5); yield return new WaitForSeconds(1); G.player.Wave(); yield return Snap("h5_winken", 0.6f);
+
+            // a yard of six sides, every piece where a player would aim
+            Vector3 middle = new Vector3(-22, 0, 24), last = middle + Vector3.forward * 3.4f; int laid = 0; Plan shut = null; var kind = Plans.Find("fence"); G.SetTime(0.4f);
+            for (; laid < 12; laid++)
+            {
+                float yaw = Mathf.Round((laid * 60 + 30) / 15f) * 15; var along = Quaternion.Euler(0, yaw, 0) * Vector3.right; var p = V.Snap(kind.At(last + along * 1.5f, yaw)); if (p.cut > 0) { shut = p; break; }
+                Check(V.Found("fence", p.pos, p.yaw), "Zaun " + laid + ": " + V.Refuses(p)); Sample.Raise(V, V.sites.Last()); last = p.pos + along * 1.5f;
+            }
+            Check(shut != null, "Zaun schließt sich nach " + laid + " Teilen"); yield return Look("h6_luecke", middle + new Vector3(0, 0, -9), middle, 0.4f);
+            if (shut != null) { V.Found("fence", shut.pos, shut.yaw, -1, shut.cut); Sample.Raise(V, V.sites.Last()); yield return new WaitForSeconds(1); yield return Look("h6_zu", middle + new Vector3(0, 0, -9), middle, 0.4f); yield return Shot("h6_zu_oben", middle + new Vector3(0, 11, -6), 0, 62, 0.4f); }
+
+            // the footbridge over the river, first as the player sees it, then walked over
+            const float at = 30; G.player.enabled = true; float x0 = Land.RiverX(at); G.player.enabled = true; G.player.Teleport(new Vector3(x0 - 9, 0.2f, at), 90, 14); G.builder.Begin(Plans.Find("footbridge")); yield return new WaitForSeconds(0.8f); yield return Snap("h7_steg_vorschau"); G.builder.Stop();
+            var deck = V.Snap(Plans.Find("footbridge").At(new Vector3(x0, 0, at), 90)); Check(V.Refuses(deck) == null, "Steg über den Fluss, " + deck.cut + " cm: " + V.Refuses(deck)); V.Found("footbridge", deck.pos, deck.yaw, -1, deck.cut); Sample.Raise(V, V.sites.Last()); yield return new WaitForSeconds(1.5f);
+            yield return Look("h7_steg_fertig", new Vector3(x0 - 11, 0, at - 9), deck.pos, 0.4f); var way = V.paths.Find(new Vector3(x0 - 12, 0, at), new Vector3(x0 + 12, 0, at)); Check(way.Count > 0 && V.Deck(x0, at) > 0, "Deck über dem Fluss: " + V.Deck(x0, at).ToString("0.00") + " m"); float dip = 9;
+            for (int i = -2; i <= 2; i++) { G.player.Teleport(deck.pos + Quaternion.Euler(0, deck.yaw, 0) * Vector3.forward * (i * deck.half.y * 0.3f) + Vector3.up * 1.6f, 90, 5); yield return new WaitForSeconds(0.8f); dip = Mathf.Min(dip, G.player.transform.position.y); }
+            Check(dip > 0, "auf dem Steg gestanden, tiefster Punkt " + dip.ToString("0.00") + " m"); yield return Snap("h7_auf_dem_steg");
+
+            // nobody walks into a goat
+            G.player.enabled = true; float least = 9; var goat = G.world.herd[0].transform; var into = goat.position + goat.right * 0.1f; G.player.Teleport(into, goat.eulerAngles.y - 90, 25); yield return new WaitForSeconds(0.3f);
+            for (float t = 0; t < 4; t += Time.deltaTime) { var d = goat.position - G.player.transform.position; d.y = 0; least = Mathf.Min(least, d.magnitude); yield return null; }
+            Check(least > 0.45f, "Abstand zur Ziege mindestens " + least.ToString("0.00") + " m"); yield return Snap("h8_ziege");
+
+            // a house is finished while they carry logs to it
+            for (int job = 0; job < 4; job++) V.Assign(job, -V.jobs[job]); V.Assign(0, V.Population); var busy = V.sites.Find(s => s.plan.id == "hut" && !s.Complete); Time.timeScale = 6;
+            for (float t = 0; t < 200 && G.villagers.Count(v => v.Bears && v.Brings) == 0; t += Time.deltaTime) yield return null;
+            Time.timeScale = 1; int carried = G.villagers.Count(v => v.Bears && v.Brings); Check(carried > 0, carried + " Bewohner tragen Holz zur Hütte"); foreach (var s in V.sites.ToArray()) Sample.Raise(V, s); yield return new WaitForSeconds(1);
+            int late = G.villagers.Count(v => v.Bears && v.Brings); Check(late == 0, "eine Sekunde nach dem letzten Teil tragen noch " + late + " etwas hin"); if (busy != null) yield return Look("h9_fertig", busy.plan.pos + new Vector3(0, 0, -10), busy.plan.pos, 0.4f);
+            G.hud.ToggleMap(); yield return Snap("h9_karte"); G.hud.Close(); for (int e = 2; e < Plans.EpochNames.Length; e++) Sample.Build(V, e); yield return new WaitForSeconds(5); G.hud.ToggleMap(); yield return Snap("h9_karte_gross"); G.hud.Close(); G.hud.Show(Page.Help); yield return Snap("h9_hilfe"); G.hud.Close();
+        }
+
         /// <summary>Every kind of wish once: seen from afar, in words close by, and granted.</summary>
         IEnumerator Wishes()
         {
@@ -331,7 +402,7 @@ namespace Villages
             V.Do(new Op { what = Deed.Wish, who = -1, a = 0, b = (int)Wish.Bring, c = 5, x = 3 }); V.Do(new Op { what = Deed.Wish, who = -1, a = 1, b = (int)Wish.Walk, c = 2, x = 1 });
             V.carry[(int)Item.Log] = 2; V.carry[(int)Item.Reed] = 3;
             yield return Shot("m2_anzeige", new Vector3(3, 0.1f, -5), 330, 0, 0.4f);
-            G.hud.Toast(Lang.T("Load dropped")); G.player.prompt = Lang.T("Fell the tree (hold)"); G.player.enabled = false; yield return Snap("m3_meldungen"); G.player.enabled = true;
+            G.hud.Toast(Lang.T("Load dropped")); G.player.prompt = Options.Hint(Act.Use, Lang.T("Fell the tree (hold)")); G.player.enabled = false; yield return Snap("m3_meldungen"); G.player.enabled = true;
             G.hud.ToggleVillage(); yield return Snap("m4_dorffenster"); G.hud.Close(); G.hud.Show(Page.Pause); yield return Snap("m5_pause"); G.hud.Close();
             foreach (var s in V.sites.ToArray()) Sample.Raise(V, s);
             for (int e = 3; e < Plans.EpochNames.Length; e++) Sample.Build(V, e);
@@ -387,7 +458,7 @@ namespace Villages
         IEnumerator Clicks()
         {
             var g = Game.I; var v = g.V; var root = g.hud.GetComponent<UIDocument>().rootVisualElement;
-            Vector2 Of(string text, int nth = 0) => root.Query<Plank>().Where(p => p.label.text == text && p.worldBound.width > 0).ToList()[nth].worldBound.center;
+            Vector2 Of(string text, int nth = 0) => root.Query<Plank>().Where(p => p.label.text == Lang.T(text) && p.worldBound.width > 0).ToList()[nth].worldBound.center;
             void Mouse(EventType type, Vector2 at)
             {
                 var e = new Event { type = type, mousePosition = at, button = 0, clickCount = 1 };

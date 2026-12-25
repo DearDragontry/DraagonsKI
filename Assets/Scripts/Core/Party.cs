@@ -12,19 +12,19 @@ namespace Villages
     {
         public int hero; public string name = ""; public Vector3 at, speed; public float cold, yaw;
         /// <summary>What they carry on top and how much, and whether they swing the tool or sit.</summary>
-        public Item item; public int count; public bool works, sits;
+        public Item item; public int count; public bool works, sits; public Gear tool;
         /// <summary>The figure they have chosen, 0 for any.</summary>
         public int look;
 
         public void Write(BinaryWriter w)
         {
             w.Write((sbyte)hero); w.Write(at.x); w.Write(at.y); w.Write(at.z); w.Write((sbyte)Mathf.Clamp(speed.x * 10, -127, 127)); w.Write((sbyte)Mathf.Clamp(speed.z * 10, -127, 127));
-            w.Write((byte)(Mathf.Repeat(yaw, 360) / 360 * 255)); w.Write((byte)(Mathf.Clamp01(cold) * 255)); w.Write((byte)item); w.Write((byte)Mathf.Min(count, 127)); w.Write((byte)((works ? 1 : 0) | (sits ? 2 : 0))); w.Write((byte)look);
+            w.Write((byte)(Mathf.Repeat(yaw, 360) / 360 * 255)); w.Write((byte)(Mathf.Clamp01(cold) * 255)); w.Write((byte)item); w.Write((byte)Mathf.Min(count, 127)); w.Write((byte)((works ? 1 : 0) | (sits ? 2 : 0) | (int)tool << 2)); w.Write((byte)look);
         }
         public void Read(BinaryReader r)
         {
             hero = r.ReadSByte(); at = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); speed = new Vector3(r.ReadSByte(), 0, r.ReadSByte()) / 10f;
-            yaw = r.ReadByte() / 255f * 360; cold = r.ReadByte() / 255f; item = (Item)Mathf.Min(r.ReadByte(), Village.Goods - 1); count = r.ReadByte(); int does = r.ReadByte(); works = (does & 1) > 0; sits = (does & 2) > 0; look = r.ReadByte();
+            yaw = r.ReadByte() / 255f * 360; cold = r.ReadByte() / 255f; item = (Item)Mathf.Min(r.ReadByte(), Village.Goods - 1); count = r.ReadByte(); int does = r.ReadByte(); works = (does & 1) > 0; sits = (does & 2) > 0; tool = (Gear)Mathf.Min(does >> 2, (int)Gear.Mallet); look = r.ReadByte();
         }
     }
 
@@ -34,7 +34,7 @@ namespace Villages
     /// </summary>
     public class Party : IDisposable
     {
-        public const int Most = 4, Version = 2;
+        public const int Most = 4, Version = 4;
         enum Kind : byte { Hello, Welcome, Refused, Do, Me, World }
 
         class Peer { public Someone one; public string id; }
@@ -125,11 +125,11 @@ namespace Villages
         {
             var known = others.Find(o => o.hero == s.hero);
             if (known == null) { others.Add(s); Came?.Invoke(s); return; }
-            known.name = s.name; known.at = s.at; known.speed = s.speed; known.yaw = s.yaw; known.cold = s.cold; known.item = s.item; known.count = s.count; known.works = s.works; known.sits = s.sits; known.look = s.look;
+            known.name = s.name; known.at = s.at; known.speed = s.speed; known.yaw = s.yaw; known.cold = s.cold; known.item = s.item; known.count = s.count; known.works = s.works; known.tool = s.tool; known.sits = s.sits; known.look = s.look;
         }
 
         /// <summary>Guests may do what their hands can do. What villagers think and say comes from the host.</summary>
-        static bool Allowed(Op op) => op.what is Deed.Part or Deed.Found or Deed.Raze or Deed.Gather or Deed.Put or Deed.Take or Deed.Help or Deed.Drop or Deed.Buy or Deed.Job or Deed.Give or Deed.Greet or Deed.Fell or Deed.Wave or Deed.Stroke or Deed.Throw or Deed.Tag;
+        static bool Allowed(Op op) => op.what is Deed.Part or Deed.Found or Deed.Raze or Deed.Gather or Deed.Put or Deed.Take or Deed.Help or Deed.Drop or Deed.Buy or Deed.Job or Deed.Give or Deed.Greet or Deed.Fell or Deed.Wave or Deed.Stroke or Deed.Throw or Deed.Tag or Deed.Lift;
 
         void Let(int who, int version, string key, string called)
         {

@@ -22,7 +22,7 @@ namespace Villages
         public readonly List<Villager> villagers = new List<Villager>();
         /// <summary>Everybody who plays here. The first is the player at this computer.</summary>
         public readonly List<Someone> players = new List<Someone> { new Someone() };
-        readonly Dictionary<Site, SiteView> views = new Dictionary<Site, SiteView>();
+        readonly Dictionary<Site, SiteView> views = new Dictionary<Site, SiteView>(); readonly Dictionary<Heap, HeapView> heaps = new Dictionary<Heap, HeapView>();
         float time = 0.36f, saveWait; bool fainting, started;
         static bool screenSet, skipTitle; static Page first;   // beim Neuladen der Szene bleibt das Fenster, wie es ist
         GameObject marker; Site markSite; int markSlot = -1, markFrame;
@@ -76,9 +76,17 @@ namespace Villages
             hud = new GameObject("Anzeige").AddComponent<Hud>();
             world.Settle(V.sites);
             foreach (var s in V.sites) views[s] = SiteView.Create(world.transform, s);
+            foreach (var h in V.heaps) (heaps[h] = HeapView.Create(world.transform, h)).Show();
             world.SetEpoch(V.Epoch);
             SyncVillagers();
 
+            V.Dropped += (h, who) =>
+            {
+                if (!heaps.TryGetValue(h, out var view)) heaps[h] = view = HeapView.Create(world.transform, h);
+                var one = players.Find(p => p.hero == who); if (one != null) Sfx.At("throw", one.at, 0.5f); view.Show(one?.at + Vector3.up * 0.7f);   // from below the eyes
+                if (who == V.me) hud.Toast(T("Load dropped"));
+            };
+            V.Lifted += (h, who) => { var view = heaps[h]; Sfx.At("soft", view.transform.position); if (h.Count > 0) view.Show(); else { heaps.Remove(h); Destroy(view.gameObject); } };
             V.PartPlaced += (s, i) => views[s].Placed(i);
             V.SiteDone += OnSiteDone;
             V.Founded += s => { world.Settle(V.sites); views[s] = SiteView.Create(world.transform, s); };
@@ -172,9 +180,10 @@ namespace Villages
                 if (keys != null && keys.escapeKey.wasPressedThisFrame) hud.Escape();
                 else if (Options.Pressed(Act.Village)) hud.ToggleVillage();
                 else if (Options.Pressed(Act.Build)) hud.ToggleBuild();
+                else if (Options.Pressed(Act.Map)) hud.ToggleMap();
             }
             if (marker != null && Time.frameCount > markFrame + 1) { Destroy(marker); markSlot = -1; }
-            var me = players[0]; me.hero = V.me; me.at = player.transform.position; me.speed = player.Speed; me.cold = player.cold; me.name = Options.I.name; me.look = Options.I.look; me.yaw = player.transform.eulerAngles.y; me.works = player.Swinging; me.sits = player.Sitting; me.count = V.Carried; me.item = (Item)Mathf.Max(0, Array.FindIndex(V.carry, c => c > 0));
+            var me = players[0]; me.hero = V.me; me.at = player.transform.position; me.speed = player.Speed; me.cold = player.cold; me.name = Options.I.name; me.look = Options.I.look; me.yaw = player.transform.eulerAngles.y; me.works = player.Swinging; me.tool = player.Holds; me.sits = player.Sitting; me.count = V.Carried; me.item = (Item)Mathf.Max(0, Array.FindIndex(V.carry, c => c > 0));
             if (!hud.Paused || Friends.Live && !hud.Title)
             {
                 foreach (var s in V.stations) s.Tick(Time.deltaTime);

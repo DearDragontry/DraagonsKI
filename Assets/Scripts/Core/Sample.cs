@@ -27,7 +27,7 @@ namespace Villages
                 for (int i = 0; i < 400 && v.sites.Count == before; i++)
                 {
                     float a = i * 2.4f, r = 0.55f * Mathf.Sqrt(i); var p = v.Snap(kind.At(new Vector3(x + r * Mathf.Cos(a), 0, z + r * Mathf.Sin(a)), yaw));
-                    if (v.Refuses(p) == null) v.Found(id, p.pos, p.yaw);
+                    if (v.Refuses(p) == null) v.Found(id, p.pos, p.yaw, -1, p.cut);
                 }
                 if (v.sites.Count > before) laid.Add(v.sites[v.sites.Count - 1]);
             }

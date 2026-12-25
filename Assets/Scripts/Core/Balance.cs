@@ -47,6 +47,9 @@ namespace Villages
         public int villagerCarry, xpPerGather, xpBase, xpStep, milestoneBase, milestoneStep;
         public int maxSites, maxFolk, wishShells, wishMost;
         public float wishSeconds, wishPause, moodGain, moodLoss, moodGreet, moodPace;
+        /// <summary>How many heaps may lie on the ground, and within how many metres a new one joins another.</summary>
+        public int maxHeaps;
+        public float heapNear;
         public float epochRewardShare, priceGrowth;
         public int[] milestones, values;
         public UpgradeDef[] upgrades;

@@ -18,10 +18,11 @@ namespace Villages
         /// <summary>The same colour with another opacity.</summary>
         public static Color Fade(Color c, float a) { c.a = a; return c; }
         /// <summary>Darker below 0, lighter above.</summary>
-        static Color Shade(Color c, float f) { var s = f < 0 ? c * (1 + f) : Color.Lerp(c, Color.white, f); s.a = c.a; return s; }
-        static Color Shade(string name, float f) => Shade(Art.Col(name), f);
+        public static Color Shade(Color c, float f) { var s = f < 0 ? c * (1 + f) : Color.Lerp(c, Color.white, f); s.a = c.a; return s; }
+        /// <summary>A colour of the village, darker below 0, lighter above.</summary>
+        public static Color Shade(string name, float f) => Shade(Art.Col(name), f);
         /// <summary>Always the same number between 0 and 1 for the same seed, so nothing flickers when it is drawn again.</summary>
-        static float Rnd(float seed) => Mathf.Repeat(Mathf.Sin(seed * 12.71f + 3.17f) * 4375.85f, 1);
+        public static float Rnd(float seed) => Mathf.Repeat(Mathf.Sin(seed * 12.71f + 3.17f) * 4375.85f, 1);
 
         /// <summary>The hewn letters for titles and buttons, or the plain ones for reading.</summary>
         public static void Letters(VisualElement e, bool hewn)
@@ -37,7 +38,8 @@ namespace Villages
             return e;
         }
 
-        static void Poly(Painter2D p, Color c, params float[] xy)
+        /// <summary>A filled polygon from pairs of x and y.</summary>
+        public static void Poly(Painter2D p, Color c, params float[] xy)
         {
             p.fillColor = c; p.BeginPath(); p.MoveTo(new Vector2(xy[0], xy[1]));
             for (int i = 2; i < xy.Length; i += 2) p.LineTo(new Vector2(xy[i], xy[i + 1]));
@@ -161,6 +163,9 @@ namespace Villages
             { "songs", new[] { "hide 4,7 20,7 17,21 7,21", "cut 4,7 8,4 16,4 20,7 16,10 8,10", "oakDark 7,10 9,10 11,21 9,21", "oakDark 15,10 17,10 15,21 13,21" } },
             { "house", new[] { "daub 5,12 19,12 19,21 5,21", "oakDark 10,14 14,14 14,21 10,21", "thatch 12,2 23,13 19,14 12,7 5,14 1,13" } },
             { "tree", new[] { "oakDark 11,14 13,14 14,23 10,23", "leaf 12,1 20,8 18,15 6,15 4,8", "reed 12,1 12,15 6,15 4,8" } },
+            { "mouseL", new[] { "white 6,6 9,3 15,3 18,6 18,18 15,22 9,22 6,18", "ember 6,6 9,3 11.5,3 11.5,11 6,11", "stoneDark 11.5,3 12.5,3 12.5,11 11.5,11", "stoneDark 6,11 18,11 18,12 6,12" } },
+            { "mouseR", new[] { "white 6,6 9,3 15,3 18,6 18,18 15,22 9,22 6,18", "ember 12.5,3 15,3 18,6 18,11 12.5,11", "stoneDark 11.5,3 12.5,3 12.5,11 11.5,11", "stoneDark 6,11 18,11 18,12 6,12" } },
+            { "mouseM", new[] { "white 6,6 9,3 15,3 18,6 18,18 15,22 9,22 6,18", "stoneDark 6,11 18,11 18,12 6,12", "stoneDark 11.5,3 12.5,3 12.5,11 11.5,11", "ember 10,4 14,4 14,10 10,10" } },
             { "fire", new[] { "flame 12,1 18,11 17,18 7,18 6,11", "ember 12,8 15,14 13,18 10,18 9,14", "stoneDark 2,18 7,16 9,21 4,22", "stone 15,21 17,16 22,18 20,22", "stone 9,18 15,18 15,22 9,22" } }
         };
 

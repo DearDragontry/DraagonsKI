@@ -54,7 +54,7 @@ namespace Villages
         public bool Tame => kind.flee == 0;
 
         /// <summary>Who trusts fully holds still for a hand.</summary>
-        public string Prompt => trust < 0.85f || Fleeing ? null : T("Stroke: {0}", T(kind.name)) + (Tame ? "\n[" + Options.KeyName(Act.Throw) + "] " + T("Throw a stick") : "");
+        public string Prompt => trust < 0.85f || Fleeing ? null : Options.Hint(Act.Use, T("Stroke: {0}", T(kind.name))) + (Tame ? "\n" + Options.Hint(Act.Throw, T("Throw a stick")) : "");
         public void Use(float dt) { if (Time.time > petted) { petted = Time.time + 2.5f; V.Do(new Op { what = Deed.Stroke, who = V.me, a = Game.I.world.wild.IndexOf(this) }); } }
         public void Help(float dt) { }
 
@@ -133,6 +133,7 @@ namespace Villages
             float s = kind.id == "finch" ? 0.5f : 1;
             w.wings = b.way == Way.Wing ? new[] { Part(kind.id + "_wing_l", new Vector3(-0.04f, 0.14f, 0.03f) * s), Part(kind.id + "_wing_r", new Vector3(0.04f, 0.14f, 0.03f) * s) } : new Transform[0];
             foreach (var wing in w.wings) wing.gameObject.SetActive(false);
+            if (b.way != Way.Wing) Bulk.Give(w.gameObject, (b.front - b.back) / 2, b.side + 0.14f, b.hip + 0.3f);   // birds are gone before anybody touches them
             w.transform.position = w.target = w.Somewhere(home, kind.range * 0.4f); w.wait = (float)luck.NextDouble() * 8;
             return w;
         }
@@ -271,7 +272,8 @@ namespace Villages
             if (speed < 0.01f && placed) return;
             placed = true;
             var p = transform.position + Quaternion.Euler(0, yaw, 0) * Vector3.forward * (speed * dt);
-            if (speed < 0.01f || Free(p) || !Free(transform.position)) transform.position = p;
+            if (Tame && moves && !run && Bulk.Bars(p, p - transform.position, 0.25f, gameObject)) speed = 0;   // the dog does not walk through its friends
+            else if (speed < 0.01f || Free(p) || !Free(transform.position)) transform.position = p;
             else if (!run && Random.value < dt) pose = Pose.Stand;
             Ground();
         }

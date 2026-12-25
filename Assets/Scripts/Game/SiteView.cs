@@ -6,7 +6,7 @@ namespace Villages
     /// <summary>The way up a lookout tower. Down again it is one step over the rail.</summary>
     public class Climb : MonoBehaviour, IUse
     {
-        public string Prompt => Lang.T("Climb up");
+        public string Prompt => Options.Hint(Act.Use, Lang.T("Climb up"));
         public void Use(float dt) { Sfx.Play("wood"); Game.I.player.Teleport(transform.TransformPoint(0, 6.4f, 0), transform.eulerAngles.y + 180); }
         public void Help(float dt) { }
     }

@@ -9,7 +9,7 @@ Das Spiel soll How they build the Villages heißen. Recherchiere bitte genau dar
 
 **Genre:** First-Person-Aufbauspiel mit Automatisierung
 
-**Controls:** WASD, Maus, Leertaste · LMB halten: ernten, ablegen, nehmen, setzen · RMB halten: am Werkplatz mithelfen · Q: ablegen · Tab: Dorf (Verbesserungen, Aufgaben) · Esc: Menü
+**Controls:** WASD, Maus, Leertaste · LMB halten: ernten, ablegen, nehmen, setzen · RMB halten: am Werkplatz mithelfen · Q: Last auf den Boden werfen · M: Karte · Tab: Dorf (Verbesserungen, Aufgaben) · Esc: Menü
 
 **Question:** Macht das Setzen Teil für Teil Spaß, bis die Bewohner übernehmen? *(guessed)*
 
@@ -82,6 +82,10 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 **Wildtiere** (`Wild.cs`, Werte unter `beasts` in `balance.json`). 116 Tiere in 28 Gruppen: Hirsche, Hasen, Füchse, Wildschweine, Enten, Krähen, Finken. Fluchtabstand = `flee` × (0,45 bei stillem bis 1,25 bei rennendem Spieler) × (1 − 0,65 × Vertrauen). Vertrauen wächst, solange jemand ruhig zwischen `flee` und `alert` bleibt, voll nach `shy` Sekunden. Flieht eines, flieht die Gruppe. Nachts ziehen sie näher zum Dorf, Enten und Füchse kommen neugierig zu dem, der lange stillsteht. Ein zutrauliches Tier (Vertrauen ab 0,85) lässt sich streicheln und bleibt danach 45 Sekunden bei diesem Spieler. Der Dorfhund (`flee` 0) wohnt im Dorf, kommt auf Winken aus bis zu 45 m angelaufen, begleitet Spieler eine Weile und setzt sich, wo er stehen bleibt. In See, Teich und Fluss springt ab und zu ein Fisch (`Fish.cs`).
 
 **Plausch.** Alle 14 bis 34 Sekunden bleiben zwei Bewohner ohne Aufgabe in der Nähe eines Spielers stehen und wechseln zwei Sätze (`Talk.Gossip`): über Regen, Eule, Ziegen oder über das, was der Spieler gebaut hat.
+
+**Last am Boden** (`Heap` in `Op.cs`, `HeapView` in `Use.cs`, `maxHeaps`, `heapNear`). Taste Q wirft die ganze Last einen Schritt nach vorn. Sie bleibt dort liegen, auch im Spielstand, bis ein Spieler sie wieder aufnimmt, so viel er tragen kann. Würfe innerhalb von 1,2 m werden ein Haufen. Bewohner rühren die Haufen nicht an.
+
+**Tasten in der Anzeige** (`Options.Hint`, `Hud.Hint`). Alles, was man tun kann, steht mit seiner Taste davor, immer nach der eigenen Belegung: im Blick auf das Ding in der Mitte, was immer geht unten links, das Ablegen neben der Last.
 
 **Stock werfen** (`Stick.cs`, `throwFar`). Taste T wirft einen Stock in Blickrichtung, bis 14 m, nur auf offenen Boden. Der Dorfhund holt ihn aus bis zu 45 m Entfernung und legt ihn vor die Füße dessen, der geworfen hat.
 

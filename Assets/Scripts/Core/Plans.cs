@@ -34,6 +34,8 @@ namespace Villages
         public List<Slot> slots = new List<Slot>();
         /// <summary>Height of a deck that people walk on, or 0. Bridges stand over water, everything else on level ground.</summary>
         public float deck;
+        /// <summary>Length in centimetres when it was made to measure, 0 for the usual one, see Plans.Sized.</summary>
+        public int cut;
 
         /// <summary>The same building at another place. The parts are shared.</summary>
         public Plan At(Vector3 at, float turned) { var p = (Plan)MemberwiseClone(); p.pos = at; p.yaw = turned; return p; }
@@ -109,6 +111,23 @@ namespace Villages
         public static List<Plan> Catalog => catalog ??= Make();
         public static Plan Find(string id) => Catalog.Find(p => p.id == id);
 
+        /// <summary>From which epoch on a good can be had: clay, stone and the first workplaces come with the farmers, roof tiles with the timber house.</summary>
+        public static int From(Item item) => item switch { Item.Log or Item.Rods or Item.Reed => 0, Item.Tile => 5, _ => 1 };
+
+        /// <summary>Shortest and longest piece in centimetres of what can be made to measure, 0 for all other buildings.</summary>
+        public static (int least, int most) Span(string id) => id switch { "fence" => (15, 420), "wall" => (40, 1230), "footbridge" or "bridge" => (500, 2000), _ => (0, 0) };
+        static readonly Dictionary<(string, int), Plan> sized = new Dictionary<(string, int), Plan>();
+        /// <summary>A building of the catalogue in a length of its own, with as many parts as that takes. The usual one for 0 and for what has only one size.</summary>
+        public static Plan Sized(string id, int cut)
+        {
+            var usual = Find(id); var (least, most) = Span(id);
+            if (cut <= 0 || most == 0) return usual;
+            cut = Mathf.Clamp(cut, least, most); if (sized.TryGetValue((id, cut), out var p)) return p;
+            float length = cut / 100f; p = id switch { "fence" => Fence(length), "wall" => Wall(length), _ => Bridge(id, usual.name, usual.epoch, length, 2 * usual.half.x - 0.4f) };
+            p.cut = cut; p.group = usual.group; p.text = usual.text;
+            return sized[(id, cut)] = p;
+        }
+
         static List<Plan> Make()
         {
             Plan In(string group, string text, Plan p) { p.group = group; p.text = text; return p; }
@@ -130,7 +149,7 @@ namespace Villages
                 In(heart, "For feasts, talks and rituals.", Baked("hall", "Meeting house", 4, 0, new Vector2(3.4f, 3.7f), "Ancestor stones", "Carved pillars", "Thatched roof", "Wattle walls", "Painted clay")),
                 In(heart, "An open roof for traders and gossip.", Market()),
                 In(heart, "See the whole valley from the top.", Tower()),
-                In(ways, "Crosses the brook in the west.", Bridge("footbridge", "Footbridge", 1, 7, 1.6f)),
+                In(ways, "Crosses brook or river, as long as it has to be.", Bridge("footbridge", "Footbridge", 1, 7, 1.6f)),
                 In(ways, "Crosses the river in the east.", Bridge("bridge", "River bridge", 4, 16, 2.6f)),
                 In(ways, "Four sharpened stakes. Line them up.", Wall()),
                 In(ways, "The way through the palisade.", Gate()),
@@ -289,10 +308,11 @@ namespace Villages
         }
 
         // ---------- Palisade in pieces, bridges, and what makes a town ----------
-        static Plan Wall()
+        static Plan Wall(float length = 9.44f)
         {
-            var p = new Plan { id = "wall", name = "Palisade", epoch = 3, half = new Vector2(4.72f, 0.3f), phases = new[] { "Row of stakes" } };
-            for (int i = 0; i < 4; i++) Add(p, Item.Post, 0, "palisade", new Vector3(-3.54f + i * 2.36f, 0, 0), Quaternion.identity, new Vector3(2.36f, 2.7f, 1));
+            var p = new Plan { id = "wall", name = "Palisade", epoch = 3, half = new Vector2(length / 2, 0.3f), phases = new[] { "Row of stakes" } };
+            int n = Mathf.Max(1, Mathf.RoundToInt(length / 2.36f)); float wide = length / n;
+            for (int i = 0; i < n; i++) Add(p, Item.Post, 0, "palisade", new Vector3((i + 0.5f) * wide - length / 2, 0, 0), Quaternion.identity, new Vector3(wide, 2.7f, 1));
             return p;
         }
 
@@ -309,11 +329,12 @@ namespace Villages
             return p;
         }
 
-        static Plan Fence()
+        static Plan Fence(float length = 3)
         {
-            var p = new Plan { id = "fence", name = "Wattle fence", epoch = 1, half = new Vector2(1.6f, 0.2f), phases = new[] { "Fence posts", "Wattle fence" } };
-            for (int i = -1; i <= 1; i++) Beam(p, Item.Log, 0, "post", new Vector3(i * 1.5f, 0, 0), new Vector3(i * 1.5f, 1.1f, 0), 0.11f);
-            for (int i = 0; i < 2; i++) Add(p, Item.Rods, 1, "wattle", new Vector3(-0.75f + i * 1.5f, 0.05f, 0), Quaternion.identity, new Vector3(1.5f, 0.85f, 1));
+            var p = new Plan { id = "fence", name = "Wattle fence", epoch = 1, half = new Vector2(length / 2 + 0.1f, 0.2f), phases = new[] { "Fence posts", "Wattle fence" } };
+            int n = Mathf.Max(1, Mathf.RoundToInt(length / 1.5f)); float wide = length / n;
+            for (int i = 0; i <= n; i++) Beam(p, Item.Log, 0, "post", new Vector3(i * wide - length / 2, 0, 0), new Vector3(i * wide - length / 2, 1.1f, 0), 0.11f);
+            for (int i = 0; i < n; i++) Add(p, Item.Rods, 1, "wattle", new Vector3((i + 0.5f) * wide - length / 2, 0.05f, 0), Quaternion.identity, new Vector3(wide, 0.85f, 1));
             return p;
         }
 
