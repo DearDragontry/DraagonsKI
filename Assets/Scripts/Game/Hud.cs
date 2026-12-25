@@ -574,7 +574,7 @@ namespace Villages
             cold.Set(game.player.cold);
             promptText.text = Open ? "" : game.player.prompt ?? (game.player.cold > 0.75f ? T("You are very cold. Go to the fire or into a finished house.") : "");
             promptText.parent.style.visibility = mute || promptText.text == "" ? Visibility.Hidden : Visibility.Visible;
-            cross.style.visibility = Open ? Visibility.Hidden : Visibility.Visible;
+            cross.style.visibility = Open || mute ? Visibility.Hidden : Visibility.Visible;
             toastTime -= Time.unscaledDeltaTime; bannerTime -= Time.unscaledDeltaTime;
             toast.parent.style.opacity = Mathf.Clamp01(toastTime); banner.style.opacity = Open ? 0 : Mathf.Clamp01(bannerTime);
         }

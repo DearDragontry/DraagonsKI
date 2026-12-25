@@ -44,7 +44,10 @@ for i, (first, loud, *words) in enumerate(scenes):
     for frame, value in ((start, 0), (start + 5, 1), (stop - 5, 1), (stop - 1, 1 if last else 0)):
         line.blend_alpha = value
         line.keyframe_insert("blend_alpha", frame=frame)
-strips.new_sound("music", os.path.join(film, "musik.wav"), 5, 1).volume = 1.5
+music = strips.new_sound("music", os.path.join(film, "musik.wav"), 5, 1)
+for frame, value in ((end - 2 * RATE, 1.5), (end, 0)):  # it dies away with the picture
+    music.volume = value
+    music.keyframe_insert("volume", frame=frame)
 title = strips.new_image("title", os.path.abspath(logo), 3, end - int(TITLE * RATE), fit_method="ORIGINAL")
 title.frame_final_end = end + 1
 title.transform.offset_y = 230  # in the sky above the village

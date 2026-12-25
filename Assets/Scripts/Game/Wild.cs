@@ -220,6 +220,9 @@ namespace Villages
             Game.I.chatter.Near(transform.position, 20, new[] { Talk.Animal[kind.words] }, seen.hero);
         }
 
+        /// <summary>For the film: runs to a place at once, wherever people stand.</summary>
+        internal void Dash(Vector3 to) { alarm = 8; wait = 0; pose = Pose.Move; target = to; yaw = Quaternion.LookRotation(Flat(to - transform.position)).eulerAngles.y; }
+
         void Flee(float delay)
         {
             if (alarm > 0 || pose == Pose.Fly) return;

@@ -95,7 +95,7 @@ namespace Villages
             // home with it, first towards the camera, then alongside
             foreach (bool along in new[] { false, true })
             {
-                for (int i = 0; i < 4; i++) Put(cast[i], along ? new Vector3(0.5f - i % 2 * 0.9f, 0, 43 - i * 1.9f) : new Vector3(-1.9f + i * 1.25f, 0, 46 + new[] { 0.6f, 0, 1.4f, 0.4f }[i]), 180); Load(true); Clear(new Vector3(0, 0, 38), 16); var way = Vector3.back * 5.2f; var lens = along ? new Vector3(5.6f, 0, 38.6f) : new Vector3(0, 0, 40);
+                for (int i = 0; i < 4; i++) Put(cast[i], along ? new Vector3(0.5f - i % 2 * 0.9f, 0, 43 - i * 1.9f) : new Vector3(-1.9f + i * 1.25f, 0, 46 + new[] { 0.6f, 0, 1.4f, 0.4f }[i]), 180); Load(true); Clear(new Vector3(0, 0, 38), 16); var way = Vector3.back * 5.2f; var lens = along ? new Vector3(4.9f, 0, 38.6f) : new Vector3(0, 0, 41);
                 void Track() { for (int n = 0; n < 4; n++) Run(cast[n], way + Vector3.right * (0.3f * Mathf.Sin(n * 2 + cast[n].at.z * 0.4f))); lens += way / Rate * (along ? 1 : 0.95f); var mid = (cast[0].at + cast[1].at + cast[2].at + cast[3].at) / 4; Look(On(lens, along ? 1 : 0.8f), mid + Vector3.up); }
                 for (int i = 0; i < 20; i++) { Track(); yield return Frame(); }
                 if (!along) Cue(1.2f, "Carry it home", "Tragt es nach Hause");
@@ -104,8 +104,8 @@ namespace Villages
 
             // a place for a house, chosen with the eyes
             Away(); Load(false); G.player.enabled = true; bare(true); var spot = new Vector3(6, 0.1f, 25); Clear(new Vector3(14, 0, 28), 12); yield return Settle(10, spot, 60, 5); G.builder.Begin(Plans.Find("house4"));
-            for (int i = 0; i < 8; i++) { G.player.Teleport(spot, 40, 5); yield return Frame(); }
-            Cue(1, "Choose where it stands", "Bestimmt selbst den Platz"); yield return Take(2, i => G.player.Teleport(spot, Mathf.Lerp(40, 88, Mathf.SmoothStep(0, 1, i / 50f)), 5)); G.builder.Stop(); G.player.enabled = false; bare(true);
+            for (int i = 0; i < 8; i++) { G.player.Teleport(spot, 52, 5); yield return Frame(); }
+            Cue(1, "Choose where it stands", "Bestimmt selbst den Platz"); yield return Take(2, i => G.player.Teleport(spot, Mathf.Lerp(52, 92, Mathf.SmoothStep(0, 1, i / 50f)), 5)); G.builder.Stop(); G.player.enabled = false; bare(true);
 
             // four build it, from the plan to the roof
             int epoch = 1; var laid = Sample.Build(V, 1, 0); yield return Raise(laid.Find(s => s.plan.id == "house4"), 4, "Set every part by hand", "Setzt jedes Teil von Hand");
@@ -130,7 +130,7 @@ namespace Villages
             Cue(2.4f, "Villagers have wishes of their own", "Bewohner mit eigenen Wünschen"); yield return Take(4, i => { if (i is 45 or 51) asks.Use(0); if (i == 70) V.Do(new Op { what = Deed.Wave, who = V.me }); }); V.DropAll(); G.player.enabled = false; G.player.ShowHands(false); G.hud.ShowPlay(false, true); Friends.Cast.AddRange(cast); Clear(see, 12);
 
             // all four, running up to the camera and greeting, names over their heads
-            for (int i = 0; i < 4; i++) Put(cast[i], new Vector3(-2.7f + i * 1.8f, 0, 51 - i % 2 * 1.4f), 180); var street = new Vector3(0, 0, 34); Clear(new Vector3(0, 0, 42), 14);
+            for (int i = 0; i < 4; i++) Put(cast[i], new Vector3(-2.7f + i * 1.8f, 0, 48 - i % 2 * 1.4f), 180); var street = new Vector3(0, 0, 34); Clear(new Vector3(0, 0, 42), 14);
             for (int i = 0; i < 20; i++) { foreach (var one in cast) Run(one, Vector3.back * 0.01f); Look(On(street, 1.35f), new Vector3(0, 1.4f, 44)); yield return Frame(); }
             Cue(1.4f, "Online co-op for 1 to 4 players", "Online-Koop für 1 bis 4 Spieler");
             yield return Take(4, i =>
@@ -146,19 +146,15 @@ namespace Villages
 
             // through the rain, along the shore with the village behind
             foreach (var r in G.world.herd) r.gameObject.SetActive(false);
-            var rain = G.GetComponent<Rain>(); rain.Set(true); G.SetTime(0.42f); Clear(new Vector3(-6, 0, -24), 22); for (int i = 0; i < 4; i++) Put(cast[i], new Vector3(-17 - new[] { 0.5f, 0, 1.6f, 1.2f }[i], 0, -22.2f - i * 1.15f), 90); Load(true); var at = new Vector3(-11, 0, -26.8f);
+            var rain = G.GetComponent<Rain>(); rain.Set(true); G.SetTime(0.42f); Clear(new Vector3(-6, 0, -24), 22); for (int i = 0; i < 4; i++) Put(cast[i], new Vector3(-19.8f - new[] { 0.5f, 0, 1.6f, 1.2f }[i], 0, -22.2f - i * 1.15f), 90); Load(true); var at = new Vector3(-13.6f, 0, -26.8f);
             void Wet() { foreach (var one in cast) Run(one, Vector3.right * 5.6f); at += Vector3.right * (5.2f / Rate); Look(On(at, 0.8f), (cast[1].at + cast[2].at) / 2 + Vector3.up * 1.05f); }
-            for (int i = 0; i < 25; i++) { Wet(); yield return Frame(); } Cue(1.3f, "In any weather", "Bei jedem Wetter"); yield return Take(2, i => { Wet(); if (i % 5 == 0) Sfx.At("splash", cast[i / 5 % 4].at, 0.5f); }); rain.Clear(); Load(false); Away();
+            for (int i = 0; i < 40; i++) { Wet(); yield return Frame(); } Cue(1.3f, "In any weather", "Bei jedem Wetter"); yield return Take(2, i => { Wet(); if (i % 5 == 0) Sfx.At("splash", cast[i / 5 % 4].at, 0.5f); }); rain.Clear(); Load(false); Away();
 
             // a pack of deer at full gallop, the camera beside it
             G.SetTime(0.31f); yield return Settle(10, new Vector3(6, 0.1f, -30), 300, 0); var pack = G.world.wild.Where(w => w.Kind.id == "deer").Take(4).ToList();
-            for (int i = 0; i < pack.Count; i++) { pack[i].transform.position = new Vector3(-31 - i * 1.9f, 0, -22.5f - i % 2 * 1.6f); G.world.OnGround(pack[i].transform); }
-            var hunter = cast[2]; Put(hunter, new Vector3(-41, 0, -23), 90); var lead = pack[0].transform.position; var beside = Vector3.zero;
-            void Chase()
-            {
-                Run(hunter, Vector3.right * 5.4f); var mid = Vector3.zero; foreach (var w in pack) mid += w.transform.position / pack.Count;
-                lead = Vector3.Lerp(lead, mid + Vector3.right * 1.2f, 0.35f); var goal = mid + new Vector3(4.6f, 0, -4.2f); beside = beside == Vector3.zero ? goal : Vector3.Lerp(beside, goal, 0.3f); Look(On(beside, 1), lead + Vector3.up * 0.9f);
-            }
+            for (int i = 0; i < pack.Count; i++) { var w = pack[i].transform; w.position = new Vector3(-31 - i * 2.1f, 0, -23 + i % 2 * 1.5f); G.world.OnGround(w); pack[i].Dash(new Vector3(45, 0, w.position.z)); }
+            var hunter = cast[2]; Put(hunter, new Vector3(-37, 0, -22.5f), 90); var lead = pack[0].transform.position; var beside = lead;
+            void Chase() { Run(hunter, Vector3.right * 7); lead = Vector3.Lerp(lead, pack[0].transform.position, 0.5f); beside = Vector3.Lerp(beside, lead + new Vector3(3.2f, 0, -4.6f), 0.4f); Look(On(beside, 1), lead + new Vector3(-1.6f, 0.9f, 0)); }
             for (int i = 0; i < 30; i++) { Chase(); yield return Frame(); } Cue(1.6f, "Meet the animals of the forest", "Begegnet den Tieren des Waldes"); yield return Take(2, i => { Chase(); if (i % 4 == 0) Sfx.At("step", lead, 0.9f); });
 
             // a stick for the dog, which runs up to the camera
@@ -168,15 +164,15 @@ namespace Villages
             foreach (var r in G.world.herd) r.gameObject.SetActive(true);
 
             // tag: the player is after a child, and so are two friends
-            G.hud.ShowPlay(false); var kid = G.kids.all.Where(k => !k.home).OrderBy(k => (k.transform.position - new Vector3(0, 0, 8)).sqrMagnitude).First(); var me = Aside(kid.transform.position, 6, 3); yield return Settle(4, me, Yaw(kid.transform.position - me), 6); kid.Use(0); eyes = kid.transform.position; Away(); Clear(kid.transform.position, 14); for (int i = 0; i < 2; i++) Put(cast[i], me + new Vector3(i * 2 - 1, 0, -1), 0);
+            G.hud.ShowPlay(false); var kid = G.kids.all.Where(k => !k.home).OrderBy(k => (k.transform.position - new Vector3(0, 0, 8)).sqrMagnitude).First(); var me = Aside(kid.transform.position, 6, 3); yield return Settle(4, me, Yaw(kid.transform.position - me), 6); kid.Use(0); eyes = kid.transform.position; Away(); var hidden = G.villagers.Where(v => Flat(v.transform.position - me).magnitude < 26).ToList(); foreach (var v in hidden) v.gameObject.SetActive(false); for (int i = 0; i < 2; i++) Put(cast[i], me + new Vector3(i * 2 - 1, 0, -1), 0);
             Vector3 Step(Vector3 from, Vector3 to, float pace) { var road = V.paths.Find(from, to); var next = road.Count > 1 && Flat(road[0] - from).magnitude < 0.6f ? road[1] : road[0]; return Vector3.MoveTowards(Flat(from), Flat(next), pace / Rate); }
             void Hunt(int i)
             {
                 if (Flat(kid.transform.position - me).magnitude > 2.6f) me = Step(me, kid.transform.position, 4.3f); eyes = Vector3.Lerp(eyes, kid.transform.position, 0.16f); var on = Toward(me, kid.transform.position); var off = Vector3.Cross(Vector3.up, on);
-                for (int n = 0; n < 2; n++) { var goal = me + on * 1.6f + off * (n * 4.2f - 2.1f); if (!V.paths.Open(goal)) goal = me - on * 2; var way = Flat(goal - cast[n].at); if (way.magnitude > 0.15f) { Run(cast[n], Vector3.ClampMagnitude(way * 3, 5.6f)); cast[n].yaw = Yaw(on); } else cast[n].speed = Vector3.zero; }
+                for (int n = 0; n < 2; n++) { var goal = me + on * 2.5f + off * (n * 2.6f - 1.3f); if (!V.paths.Open(goal)) goal = me + on * 1.8f + off * (n * 1.6f - 0.8f); var way = Flat(goal - cast[n].at); if (way.magnitude > 0.15f) { Run(cast[n], Vector3.ClampMagnitude(way * 3, 7)); cast[n].yaw = Yaw(on); } else cast[n].speed = Vector3.zero; }
                 Look(On(me, 1.45f + 0.03f * Mathf.Sin(i * 0.6f)), eyes + Vector3.up * 0.7f);
             }
-            for (int i = 0; i < 50; i++) { Hunt(i); yield return Frame(); } Cue(1.8f, "Play tag with the children", "Spielt Fangen mit den Kindern"); yield return Take(4, i => { Hunt(i); if (i % 9 == 0) Sfx.At("step", me, 0.7f); });
+            for (int i = 0; i < 50; i++) { Hunt(i); yield return Frame(); } Cue(1.8f, "Play tag with the children", "Spielt Fangen mit den Kindern"); yield return Take(4, i => { Hunt(i); if (i % 9 == 0) Sfx.At("step", me, 0.7f); }); foreach (var v in hidden) v.gameObject.SetActive(true);
 
             // evening by the fire: music, dance and friends
             G.SetTime(0.755f); var fire = Aside(Vector3.zero, 8, 2); int seat = 0; foreach (var one in cast) { if (one.hero > 2) { float a = Yaw(fire) + (one.hero == 3 ? 100 : -100); Put(one, Dir(a) * 4.4f, a + 180); continue; } while (seat < 6 && !Villager.Vacant(seat)) seat++; if (Villager.SeatAt(Mathf.Min(seat++, 5), out var place, out var ahead)) { Put(one, place, Yaw(ahead)); one.sits = true; } }
@@ -211,7 +207,7 @@ namespace Villages
             float most = -1; open = 0;
             for (int a = 0; a < 360; a += 15)
             {
-                float room = 0; bool Free(float r) { for (int b = -15; b <= 35; b += 10) { var p = at + Dir(a + b) * r; if (!V.paths.Open(p) || Land.FromWater(p.x, p.z) < 0 || G.world.trees.Exists(t => t.Standing && Flat(t.transform.position - p).magnitude < 1.6f)) return false; } return true; }
+                float room = 0; bool Free(float r) { for (int b = -15; b <= 35; b += 10) { var p = at + Dir(a + b) * r; if (!V.paths.Open(p) || Land.FromWater(p.x, p.z) < 0 || G.world.trees.Exists(t => t.Standing && Flat(t.transform.position - p).magnitude < 1.6f) || G.world.gathers.Exists(g => g.isActiveAndEnabled && Flat(g.transform.position - p).magnitude < 2.8f)) return false; } return true; }
                 while (room < 8 && Free(wide + 0.8f + room)) room++;
                 if (room > most) { most = room; open = a; }
             }
@@ -222,7 +218,7 @@ namespace Villages
         IEnumerator Raise(Site s, float seconds, string en, string de)
         {
             var at = s.plan.pos; float wide = s.plan.half.magnitude; Room(at, wide, out float open); Clear(at + Dir(open + 9) * wide, 12);
-            for (int i = 0; i < 4; i++) { var p = at + Dir(open + new[] { -62, 80, -30, 48 }[i]) * (wide + 0.5f); Put(cast[i], p, Yaw(at - p), true); }
+            for (int i = 0; i < 4; i++) { var p = at + Dir(open + (s.plan.id == "timber" ? new[] { -50, 55, -20, 30 } : new[] { -62, 80, -30, 48 })[i]) * (wide + 0.5f); Put(cast[i], p, Yaw(at - p), true); }
             void View(float k) => Look(On(at + Dir(open - 6 + 30 * k) * (wide + 6.5f - k), 1.9f + k), at + Vector3.up * Mathf.Lerp(1.3f, 2.2f, k));
             for (int i = 0; i < 25; i++) { View(0); yield return Frame(); }
             float loud = Options.I.effects; Options.I.effects = loud * 0.45f; Cue(1.1f, en, de); int n = Mathf.RoundToInt(seconds * Rate);
