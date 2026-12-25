@@ -682,7 +682,7 @@ namespace Villages
             var horizon = RenderSettings.fogColor = Color.Lerp(Color.Lerp(Art.Col("night"), Art.Col("day"), light), Color.Lerp(Art.Col("dusk"), Art.Col("flame"), 0.3f), glow * 0.85f);
             // under rain clouds: a dim sun, grey air, and the hills fade away
             float dull = Rain.Now; var grey = Color.Lerp(Art.Col("night"), Color.Lerp(Art.Col("stoneDark"), Art.Col("day"), 0.5f), light);
-            sun.intensity *= 1 - 0.72f * dull; horizon = RenderSettings.fogColor = Color.Lerp(horizon, grey, 0.85f * dull);
+            sun.intensity *= 1 - 0.72f * dull; sun.shadowStrength = 1 - 0.65f * dull; horizon = RenderSettings.fogColor = Color.Lerp(horizon, grey, 0.85f * dull);
             RenderSettings.fogStartDistance = Mathf.Lerp(60, 25, dull); RenderSettings.fogEndDistance = Mathf.Lerp(420, 190, dull);   // the hills are 200 to 260 m away and stay visible by day
             Sky(day, h, light, glow * (1 - dull), horizon, seam);
             float warm = 0.85f * glow * (1 - dull);   // the evening sky lights the shade too: half from above, half from its burning rim
