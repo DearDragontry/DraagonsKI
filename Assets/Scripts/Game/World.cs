@@ -656,7 +656,8 @@ namespace Villages
             var bounce = (Vector4)(Firelight.linear * (0.022f * fireLight.intensity * Night)); bounce.w = 1 / 40f;
             Shader.SetGlobalVector("_FireBounce", bounce);
             Hearths();
-            Art.Mat("glass").color = Color.Lerp(Art.Col("glass"), Art.Col("ember") * 1.5f, Night);   // light behind the windows
+            Art.Mat("glass").color = Color.Lerp(Art.Col("glass"), Art.Col("ember") * 1.8f, Night);   // light behind the windows
+            Art.Mat("lantern").SetFloat("_Glow", Mathf.Lerp(0.45f, 2.4f, Night));   // nobody lights a lantern by day
             for (int i = 0; i < flames.Length; i++)
             {
                 float own = Mathf.PerlinNoise(Time.time * 4.5f, i * 7.7f), side = Mathf.PerlinNoise(Time.time * 2.2f, i * 3.1f + 50) - 0.5f, size = i == 0 ? 1.25f : 0.8f;
