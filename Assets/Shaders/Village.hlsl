@@ -235,7 +235,7 @@ half3 Albedo(Varyings i)
             half3 earth = _WornColor.rgb * (1 + strength * (0.6 * small + Layer(s, float3(p.x, 0, p.y) * 9, 9, 3, 7)));
             earth *= lerp(1, half3(1.05, 1.2, 1.3), worn.b);   // swept floors are paler
             color = lerp(color, earth, max(0.35 * Above(edge, 0.34, s.size) + 0.4 * Above(edge, 0.62, s.size), Above(worn.b, 0.5, s.size)));
-            if (_Weather.y > 0) puddle = Above(_Weather.y * bare * (1 - worn.b), 0.5, s.size) * Above(Noise(p * 0.55, 12) + 0.12 * Noise(p * 2.3, 13), 0.68, s.size * 0.5);
+            if (_Weather.y > 0) puddle = Above(_Weather.y * bare * (1 - worn.b), 0.6, s.size) * Above(Noise(p * 0.9, 12) + 0.12 * Noise(p * 3.1, 13), 0.76, s.size * 0.5);
         }
         return color;
     }
@@ -273,7 +273,7 @@ half4 LitFragment(Varyings i) : SV_Target
     input.positionWS = i.positionWS;
     input.normalWS = normalize(i.normalWS);
     input.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.positionWS);
-    surface.emission = unity_FogColor.rgb * (puddle * lerp(0.12, 0.8, pow(1 - saturate(input.viewDirectionWS.y), 3)));   // the sky in a puddle
+    surface.emission = unity_FogColor.rgb * (puddle * lerp(0.03, 0.55, pow(1 - saturate(input.viewDirectionWS.y), 4)));   // the sky in a puddle
     shadowPixel = i.positionCS.xy;
     shadowFacet = input.normalWS;
 #ifdef _ALPHATEST_ON

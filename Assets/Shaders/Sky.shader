@@ -95,7 +95,7 @@ Shader "Villages/Sky"
                 {
                     float at = (degrees(acos(clamp(-dot(ray, _SunAt.xyz), -1, 1))) - 40) / 3.4;
                     half3 hue = saturate(1.6 - 3.2 * abs(at - half3(0.8, 0.5, 0.2)));
-                    color += hue * _SkyTop.rgb * (0.55 * _Weather.z * smoothstep(0, 0.15, ray.y) * (1 - 0.35 * saturate(ray.y)));
+                    color += hue * _SkyTop.rgb * (0.85 * _Weather.z * smoothstep(0, 0.15, ray.y) * (1 - 0.35 * saturate(ray.y)));
                 }
                 return half4(color, 1);
             }

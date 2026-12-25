@@ -223,7 +223,10 @@ namespace Villages
                 want *= Mathf.Lerp(1, 0.25f, Mathf.Abs(Mathf.DeltaAngle(yaw, turn)) / 120);
             }
             else if (pose == Pose.Watch && kind.id == "boar" && seen != null) yaw = Mathf.MoveTowardsAngle(yaw, Quaternion.LookRotation(Flat(seen.at - transform.position)).eulerAngles.y, dt * 90);
+            else if (fond > 0 && pose == Pose.Stand && Game.I.players.Contains(friend)) yaw = Mathf.MoveTowardsAngle(yaw, Quaternion.LookRotation(Flat(friend.at - transform.position)).eulerAngles.y, dt * 120);
             speed = Mathf.MoveTowards(speed, want, dt * (run ? 9 : 2.5f));
+            // nobody stands inside another of the pack
+            foreach (var o in pack) { var off = Flat(transform.position - o.transform.position); if (o != this && off.sqrMagnitude < kind.space * kind.space * 0.6f) { var q = transform.position + (off.sqrMagnitude < 0.0001f ? Vector3.right * (own > 50 ? 1 : -1) : off.normalized) * (0.5f * dt); if (Free(q)) { transform.position = q; placed = false; } } }
             if (speed < 0.01f && placed) return;
             placed = true;
             var p = transform.position + Quaternion.Euler(0, yaw, 0) * Vector3.forward * (speed * dt);

@@ -169,8 +169,8 @@ namespace Villages
             var rain = G.GetComponent<Rain>(); int idle = G.villagers.Count(v => v.person.job < 0); int Inside() => G.villagers.Count(v => v.person.job < 0 && V.sites.Exists(s => s.plan.villagers > 0 && s.plan.Covers(v.transform.position)));
             G.SetTime(0.42f); rain.Set(true); yield return new WaitForSeconds(1.5f);
             yield return Shot("80_regen_dorf", new Vector3(0, 0.2f, 34), 0, 2, 0.42f, 1);
-            yield return Shot("81_regen_see", new Vector3(3, 0.1f, -16), 180, 12, 0.42f, 1);
-            yield return Shot("82_regen_wald", new Vector3(-30, 0.1f, 78), 320, 2, 0.42f, 1);
+            yield return Shot("81_regen_see", new Vector3(-6, 0.1f, -28), 185, 14, 0.42f, 1);
+            yield return Shot("82_regen_wald", new Vector3(-24, 0.1f, 104), 330, 0, 0.42f, 1);
             yield return Shot("83_regen_boden", new Vector3(1, 0.1f, 9), 200, 35, 0.42f, 1);
             Time.timeScale = 4; yield return new WaitForSeconds(45); Time.timeScale = 1;
             Check(idle == 0 || Inside() > idle / 3, Inside() + " von " + idle + " ohne Aufgabe stehen bei Regen unter einem Dach");
@@ -199,7 +199,8 @@ namespace Villages
             G.player.Speed = Vector3.zero; G.player.cam.fieldOfView = wide;
             var deer = G.world.wild.FindLast(a => a.Kind.id == "deer"); V.Do(new Op { what = Deed.Stroke, who = V.me, a = G.world.wild.IndexOf(deer) });
             Check(deer.Prompt != null && !deer.Fleeing, "ein Reh lässt sich streicheln: " + deer.Prompt);
-            for (float t = 0; t < 1.5f; t += Time.deltaTime) { var p = deer.transform.position + new Vector3(2.4f, 0, 0); p.y = G.world.Floor(p); G.player.Teleport(p, 270); G.player.cam.transform.localRotation = Quaternion.Euler(14, 0, 0); yield return null; }
+            V.Do(new Op { what = Deed.Stroke, who = V.me, a = G.world.wild.IndexOf(deer) }); var beside = deer.transform.position + new Vector3(1.6f, 0, 0); Bare(false);
+            for (float t = 0; t < 1; t += Time.deltaTime) { var d = beside - deer.transform.position; d.y = 0; if (d.magnitude > 1.9f) beside = deer.transform.position + d.normalized * 1.6f; beside.y = G.world.Floor(beside); G.player.enabled = true; G.player.Teleport(beside, Mathf.Atan2(-d.x, -d.z) * Mathf.Rad2Deg, 30); yield return null; }
             yield return Snap("63_streicheln", 0); Bare(false);
             var log = G.world.transform.Find("mosslogc").position;
             yield return Shot("62_moosstamm", log + new Vector3(3, 0.1f, 4), 217, 14, 0.4f);

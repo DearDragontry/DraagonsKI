@@ -99,7 +99,7 @@ namespace Villages
                 foreach (var v in villagers) if (v.person != null && (v.transform.position - one.at).magnitude < 14) v.Greeted(one);
                 chatter.Waved(one);
             };
-            V.Stroked += (n, who) => { if (n >= 0 && n < world.wild.Count && players.Find(p => p.hero == who) is Someone one) world.wild[n].Stroked(one); };
+            V.Stroked += (n, who) => { if (n >= 0 && n < world.wild.Count && players.Find(p => p.hero == who) is Someone one) { world.wild[n].Stroked(one); if (who == V.me) player.Stroke(); } };
             V.EpochDone += OnEpochDone;
             V.Milestone += (n, reward) => { hud.Banner(T("{0} parts set", n), T("+{0} shells", reward)); Sfx.Play("done", 0.6f); };
             V.StrengthUp += (who, l) => { if (who == V.me) hud.Toast(T("You grow stronger: strength {0}, you carry {1} parts", l, V.Capacity)); };

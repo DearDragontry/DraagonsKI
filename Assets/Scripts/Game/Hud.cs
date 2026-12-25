@@ -195,8 +195,8 @@ namespace Villages
         {
             var (c, front) = House(menu, 560, "");
             var logo = new VisualElement { pickingMode = PickingMode.Ignore }; logo.style.flexShrink = 0; bool large = Options.I.uiScale > 2; logo.style.marginBottom = large ? 8 : 28; menu.Insert(0, logo);
-            var small = Text(logo, large ? 36 : 48, true); small.text = T("a village by hand"); small.style.marginLeft = 12;
-            var big = Text(logo, large ? 96 : 140, true); big.text = "Thatchfolk"; big.style.marginTop = -34; big.style.marginBottom = -18;
+            var small = Text(logo, large ? 36 : 48, true); small.text = T("a village by hand"); small.style.marginLeft = 12; if (large) small.style.display = DisplayStyle.None;
+            var big = Text(logo, large ? 96 : 140, true); big.text = "Thatchfolk"; big.style.marginTop = large ? -14 : -34; big.style.marginBottom = -18;
             foreach (var l in new[] { small, big }) l.style.textShadow = new TextShadow { color = Look.Fade(Look.Ink, 0.85f), offset = new Vector2(0, 4), blurRadius = 3 };
             Entry(c, hasSave ? T("Continue") : T("Start game"), Close, true);
             if (hasSave) Entry(c, T("New village"), () => { int free = Game.FreeSlot(); if (free < 0) Show(Page.Saves); else game.Play(free); });
@@ -644,7 +644,8 @@ namespace Villages
                 int k = i; var b = Btn(tabs, T(groups[i]), () => { group = k; BuildCatalog(); });
                 b.style.marginTop = 0; b.style.flexGrow = 1; b.style.flexBasis = 0; b.style.justifyContent = Justify.Center; b.style.paddingLeft = b.style.paddingRight = 6; b.label.style.fontSize = 24; if (i > 0) b.style.marginLeft = 10; b.Strong = i == group;
             }
-            var cards = new VisualElement(); cards.style.flexDirection = FlexDirection.Row; cards.style.flexWrap = Wrap.Wrap; cards.style.minHeight = 420; cards.style.flexShrink = 0; c.Add(cards);
+            var cards = new VisualElement(); cards.style.flexDirection = FlexDirection.Row; cards.style.flexWrap = Wrap.Wrap; cards.style.flexShrink = 0;
+            var room = new VisualElement(); room.style.minHeight = 420; room.style.flexShrink = 0; room.Add(cards); c.Add(room);   // not on the cards themselves, or every row gets as high
             foreach (var p in Plans.Catalog)
             {
                 if (p.group != groups[group]) continue;

@@ -76,7 +76,7 @@ namespace Villages
             G.SetTime(0.74f); yield return Settle(60, new Vector3(0, 0.2f, 36), 0, -2); yield return Move(4, new Vector3(0, 0.2f, 36), new Vector3(-1, 0.2f, 43), 0, 6, -2, -3);
             G.SetTime(0.9f); Time.timeScale = 4; yield return Settle(400, new Vector3(0.4f, 0.1f, 6), 183, 8); Time.timeScale = 1;
             for (int i = 0; i < 6 && !G.player.Sitting; i++) if (Villager.Vacant(i)) G.player.Sit(i);
-            G.player.enabled = true; bare(true); for (int i = 0; i < 25; i++) yield return Frame(); rolling = true; for (int i = 0; i < 5 * Rate; i++) yield return Frame(); rolling = false; G.player.enabled = false;
+            G.player.enabled = true; bare(true); for (int i = 0; i < 60; i++) yield return Frame(); rolling = true; for (int i = 0; i < 5 * Rate; i++) yield return Frame(); rolling = false; G.player.enabled = false;
 
             // farewell from above, room for the title
             G.SetTime(0.755f); yield return Settle(60, new Vector3(-40, 26, -46), 34, 6); yield return Move(6, new Vector3(-40, 26, -46), new Vector3(-46, 34, -56), 34, 36, 6, 9);

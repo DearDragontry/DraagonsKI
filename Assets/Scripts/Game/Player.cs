@@ -59,6 +59,10 @@ namespace Villages
             Teleport(place, Quaternion.LookRotation(ahead).eulerAngles.y); seat = n; Speed = Vector3.zero; Sfx.Play("soft"); Game.I.chatter.Near(place, 9, Talk.Sit, V.me);
         }
 
+        Transform palm; float stroking;
+        /// <summary>Puts the tool away for a moment and strokes what stands ahead with the open hand.</summary>
+        public void Stroke() => stroking = 1.8f;
+
         float waving;
         /// <summary>Lifts the free hand and waves.</summary>
         public void Wave() => waving = 1.4f;
@@ -107,6 +111,13 @@ namespace Villages
             axe.localRotation = Quaternion.Euler(-12 + 75 * Mathf.Sin(swing * Mathf.PI), -18, 6);
             waving = Mathf.Max(0, waving - dt); float up = Mathf.SmoothStep(0, 1, Mathf.Min(waving, 1.4f - waving) * 5);
             if (up > 0) { axe.localPosition += Vector3.up * (0.2f * up); axe.localRotation *= Quaternion.Euler(0, 0, 22 * up * Mathf.Sin(waving * 13)); }
+            if (stroking > 0)
+            {
+                stroking = Mathf.Max(0, stroking - dt); float reach = Mathf.SmoothStep(0, 1, Mathf.Min(stroking, 1.8f - stroking) * 3), sweep = Mathf.Sin(stroking * 7);
+                if (palm == null) { palm = Art.Person("v_fore", "", n => n, cam.transform, Vector3.zero, 0, 1.15f); Unmirrored(palm); }
+                palm.gameObject.SetActive(stroking > 0); palm.localPosition = new Vector3(0.2f - 0.1f * reach + 0.05f * sweep, -0.5f + 0.2f * reach + 0.03f * Mathf.Abs(sweep), 0.35f + 0.2f * reach); palm.localRotation = Quaternion.Euler(-72, -12 + 8 * sweep, 0);
+                axe.localPosition += Vector3.down * (0.8f * reach);
+            }
             ShowPile();
             Freeze(dt);
         }
