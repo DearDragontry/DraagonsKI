@@ -212,7 +212,7 @@ namespace Villages
             G.SetTime(0.4f); G.player.enabled = false; Bare(true); float wide = G.player.cam.fieldOfView;
             foreach (var kind in V.B.beasts.Where(b => b.flee > 0))
             {
-                G.player.Speed = Vector3.zero; for (float t = 0; t < 12 && G.world.wild.Exists(a => a.Kind == kind && a.Fleeing); t += Time.deltaTime) yield return null;   // the hunt before may have scared them
+                G.player.Speed = Vector3.zero; yield return null; yield return null; for (float t = 0; t < 12 && G.world.wild.Exists(a => a.Kind == kind && a.Fleeing); t += Time.deltaTime) yield return null;   // the hunt before may have scared them
                 var w = G.world.wild.FindAll(a => a.Kind == kind).OrderByDescending(a => G.villagers.Select(v => (v.transform.position - a.transform.position).magnitude).Append(40).Min()).First(); var at = w.transform.position; var side = Vector3.forward;
                 for (int i = 0; i < 24; i++) { side = Quaternion.Euler(0, i * 15, 0) * Vector3.forward; var q = at + side * kind.flee * 0.62f; if (Land.FromWater(q.x, q.z) > 0.3f && V.paths.Open(q) && !G.world.wild.Exists(o => o.Kind == kind && (o.transform.position - q).magnitude < kind.flee * 0.55f) && !G.world.trees.Exists(t => (t.transform.position - q).magnitude < 2.5f || (t.transform.position - (at + side * kind.flee * 0.3f)).magnitude < 1.2f)) break; }
                 void Face(Vector3 p) { p.y = G.world.Floor(p) + 0.1f; var d = w.transform.position + Vector3.up * 0.3f - p - Vector3.up * 1.6f; G.player.Teleport(p, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg); G.player.cam.transform.localRotation = Quaternion.Euler(-Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg, 0, 0); G.player.cam.fieldOfView = 40; }
@@ -259,7 +259,7 @@ namespace Villages
             at = new Vector3(0, 0, -6.2f); for (int job = 0; job < 4; job++) while (V.Assign(job, -1)) { } G.SetTime(0.75f); for (float t = 0; t < 60 && !G.villagers.Exists(v => v.Plays); t += Time.deltaTime) { G.SetTime(0.76f); Watch(Vector3.zero); yield return null; }
             var piper = G.villagers.Find(v => v.Plays); Check(piper != null, "abends spielt jemand Flöte"); V.Do(new Op { what = Deed.Wave, who = V.me });
             for (float t = 0; t < 14; t += Time.deltaTime) { G.SetTime(0.76f); Watch(Vector3.zero); yield return null; }
-            Check(G.villagers.Exists(v => v.Dances), G.villagers.FindAll(v => v.Dances).Count + " tanzen am Feuer"); yield return Snap("69_tanz", 0);
+            Check(G.villagers.Exists(v => v.Dances), G.villagers.FindAll(v => v.Dances).Count + " tanzen am Feuer"); at = Film.Aside(Vector3.zero, 9); Watch(Vector3.zero); yield return Snap("69_tanz", 0.5f);
             if (piper != null && piper.Plays) { at = piper.transform.position + piper.transform.forward * 1.9f; at.y = 0; Watch(piper.transform.position - Vector3.up * 0.2f); G.SetTime(0.76f); yield return Snap("69b_floete", 0.3f); }
             G.SetTime(0.4f); G.player.enabled = false;
         }

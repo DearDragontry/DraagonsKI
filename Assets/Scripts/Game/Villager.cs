@@ -303,7 +303,7 @@ namespace Villages
                 transform.rotation = Quaternion.Slerp(transform.rotation, facing, Time.deltaTime * 6);
                 transform.position = Vector3.Lerp(front, place, sit); Game.I.world.OnGround(transform);
                 transform.position += Vector3.down * (Low * Size * sit);
-                if (plays) { left = 20; plays = Game.I.Feast; } else plays = fire && sit == 1 && Game.I.Feast && !Game.I.villagers.Exists(v => v.plays);   // one of them plays until the end
+                if (plays) { left = 20; plays = Game.I.Feast; } else plays = fire && sit == 1 && person.wish == Wish.None && Game.I.Feast && !Game.I.villagers.Exists(v => v.plays);   // one of them plays until the end
                 yield return null;
             }
             plays = false; StandUp();
@@ -365,7 +365,7 @@ namespace Villages
         /// <summary>Walks to a place, at most for some seconds.</summary>
         IEnumerator Walk(Vector3 to, float stop, float factor = 1, float limit = 999)
         {
-            var path = V.paths.Find(transform.position, to); to.y = 0; var with = mate; float until = Time.time + limit;
+            var path = V.paths.Find(transform.position, to); to.y = 0; var with = mate; int led = follow; float until = Time.time + limit;
             walking = true;
             for (int i = 0; i < path.Count; i++)
             {
@@ -373,7 +373,8 @@ namespace Villages
                 while (true)
                 {
                     var d = path[i] - transform.position; d.y = 0;
-                    if (Time.time > until || mate != with) { walking = false; yield break; }
+                    if (Time.time > until || mate != with || job < 0 && follow != led)   // who shall come along does not finish the stroll first
+                    { walking = false; yield break; }
                     if (d.magnitude <= near || Flat(to - transform.position).magnitude <= stop || Close(path[i], out _) && Close(transform.position, out _)) break;   // the player stands where they want to go
                     transform.position += d.normalized * Mathf.Min(V.B.villagerSpeed * Pace * factor * (transform.position.y < -0.35f ? 0.5f : 1) * Time.deltaTime, d.magnitude);
                     Game.I.world.OnGround(transform);
