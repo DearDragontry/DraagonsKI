@@ -22,7 +22,7 @@ namespace Villages
         public int packs, count;
         /// <summary>Line of Talk.Animal that villagers say about it, -1 for none.</summary>
         public int words;
-        /// <summary>alert and flee are the distances at which it looks up and runs, shy the seconds beside a calm player until it trusts them fully.</summary>
+        /// <summary>alert and flee are the distances at which it looks up and runs (0 never flees and lives in the village), shy the seconds beside a calm player until it trusts them fully.</summary>
         public float walk, run, alert, flee, range, space, shy;
     }
 

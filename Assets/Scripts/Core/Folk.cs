@@ -61,7 +61,7 @@ namespace Villages
         public static readonly string[] Tree = { "Timber! Did you see that?", "That was a mighty one!", "Whoa, watch where it falls!" };
         public static readonly string[] Two = { "Two at once! Then nothing can go wrong today.", "You two are always together.", "Many hands, quick end. Good that you are all here!" };
         public static readonly string[] Built = { "It is finished! Look at it!", "Our village is growing.", "My grandmother would not believe this." };
-        public static readonly string[] Animal = { "Shh. A deer, over there.", "Did you see the fox?", "The hares are bold this year." };
+        public static readonly string[] Animal = { "Shh. A deer, over there.", "Did you see the fox?", "The hares are bold this year.", "The dog likes you, {1}." };
 
         public static readonly string[] Tame = { "It lets you stroke it! I have never seen that.", "You have a way with animals, {1}.", "Look, it is not afraid at all!" };
 

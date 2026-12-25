@@ -29,6 +29,7 @@ namespace Villages
             { "deer", new Build { way = Way.Hoof, head = new Vector3(0, 1.14f, 0.44f), neck = 122, side = 0.12f, hip = 0.94f, front = 0.32f, back = -0.42f, knee = -0.43f, stride = 1.7f, swing = 27, dip = 9 } },
             { "boar", new Build { way = Way.Hoof, head = new Vector3(0, 0.52f, 0.4f), neck = 26, side = 0.12f, hip = 0.42f, front = 0.26f, back = -0.32f, stride = 0.95f, swing = 30, dip = 5 } },
             { "fox", new Build { way = Way.Hoof, head = new Vector3(0, 0.44f, 0.27f), tail = new Vector3(0, 0.4f, -0.28f), neck = 48, side = 0.06f, hip = 0.34f, front = 0.2f, back = -0.2f, stride = 0.8f, swing = 32, dip = 5 } },
+            { "dog", new Build { way = Way.Hoof, head = new Vector3(0, 0.47f, 0.25f), tail = new Vector3(0, 0.44f, -0.27f), neck = 48, side = 0.075f, hip = 0.4f, front = 0.19f, back = -0.2f, stride = 0.8f, swing = 32, dip = 5 } },
             { "hare", new Build { way = Way.Hop, head = new Vector3(0, 0.22f, 0.17f), neck = 30, side = 0.05f, hip = 0.13f, front = 0.12f, back = -0.12f, stride = 1.1f, swing = 45, dip = 6 } },
             { "duck", new Build { way = Way.Swim, head = new Vector3(0, 0.11f, 0.17f), neck = 65, stride = 1, dry = -0.7f } },
             { "crow", new Build { way = Way.Wing, stride = 0.3f } },
@@ -42,11 +43,13 @@ namespace Villages
         Beast kind; Build build; List<Wild> pack = none; bool fawn;
         Transform body, head, tail; Transform[] legs, shins, wings;
         Pose pose; Vector3 home, target, from; float wait, speed, yaw, phase, own, look, lift, alarm, trust, still, fly, think, told, high, fond, petted; Someone seen, friend; float far;
-        Vector3 toPlace; bool placed;
+        Vector3 toPlace; bool placed; float rest;
 
         /// <summary>True while it runs or flies from somebody.</summary>
         public bool Fleeing => alarm > 0 || pose == Pose.Fly;
         public Beast Kind => kind;
+        /// <summary>The village dog belongs to the people: it never flees, comes when somebody waves and walks along for a while.</summary>
+        public bool Tame => kind.flee == 0;
 
         /// <summary>Who trusts fully holds still for a hand.</summary>
         public string Prompt => trust < 0.85f || Fleeing ? null : T("Stroke: {0}", T(kind.name));
@@ -56,9 +59,16 @@ namespace Villages
         /// <summary>A player has stroked it: it stays close to them for a while.</summary>
         public void Stroked(Someone one)
         {
-            Pop.Play(body.gameObject); Sfx.At(kind.id switch { "duck" => "quack", "crow" => "caw", "boar" => "grunt", _ => "soft" }, transform.position, 0.4f); Fx.Leaves(transform.position + Vector3.up * 0.4f, 0.4f, 3);
+            Pop.Play(body.gameObject); Sfx.At(kind.id switch { "duck" => "quack", "crow" => "caw", "boar" => "grunt", "dog" => "bark", _ => "soft" }, transform.position, 0.4f); Fx.Leaves(transform.position + Vector3.up * 0.4f, 0.4f, 3);
             if (V.Guest) return;
             trust = 1; friend = one; fond = 45; Game.I.chatter.Near(transform.position, 25, Talk.Tame, one.hero);
+        }
+
+        /// <summary>Somebody has waved: the dog comes running.</summary>
+        public void Called(Someone one)
+        {
+            if (!Tame || Flat(one.at - transform.position).magnitude > 45) return;
+            Sfx.At("bark", transform.position, 0.6f); if (!V.Guest) { friend = one; fond = 40; }
         }
 
         /// <summary>Settles all packs of balance.json in the valley.</summary>
@@ -78,6 +88,7 @@ namespace Villages
 
         static Vector3 Home(Beast b, int number, System.Random luck)
         {
+            if (b.flee == 0) return new Vector3(9, 0, 9);
             float R(float a, float c) => a + (float)luck.NextDouble() * (c - a);
             var way = Builds[b.id].way;
             for (int i = 0; i < 400; i++)
@@ -97,7 +108,7 @@ namespace Villages
         static Wild Create(Transform parent, Beast kind, Vector3 home, int number, System.Random luck)
         {
             var w = new GameObject(kind.id).AddComponent<Wild>(); w.transform.SetParent(parent, false);
-            w.kind = kind; var b = w.build = Builds[kind.id]; w.home = home; w.own = (float)luck.NextDouble() * 100; w.yaw = w.own * 3.6f;
+            w.kind = kind; var b = w.build = Builds[kind.id]; w.home = home; w.trust = w.Tame ? 1 : 0; w.own = (float)luck.NextDouble() * 100; w.yaw = w.own * 3.6f;
             w.body = new GameObject("body").transform; w.body.SetParent(w.transform, false);
             w.fawn = kind.id == "deer" && number >= 3; float size = w.fawn ? 0.62f : 0.92f + 0.16f * (float)luck.NextDouble(); w.transform.localScale = Vector3.one * size;
             var touch = w.gameObject.AddComponent<SphereCollider>(); touch.isTrigger = true; touch.radius = Mathf.Max(0.35f, b.hip * 0.7f); touch.center = Vector3.up * Mathf.Max(0.2f, b.hip);
@@ -162,7 +173,7 @@ namespace Villages
             if ((fond -= dt) > 0 && build.way != Way.Wing && Game.I.players.Contains(friend))
             {
                 float gap = Flat(friend.at - transform.position).magnitude;
-                if (gap > 2.6f && gap < 30) { pose = Pose.Move; wait = 0; target = friend.at + Flat(transform.position - friend.at).normalized * 1.8f; } else if (pose == Pose.Move) { pose = Pose.Stand; wait = 1; }
+                if (gap > 2.6f && gap < 45) { pose = Pose.Move; wait = 0; target = friend.at + Flat(transform.position - friend.at).normalized * 1.8f; } else if (pose == Pose.Move) { pose = Pose.Stand; wait = 1; }
                 return;
             }
             if (far < kind.alert * nerve * 1.2f && build.way == Way.Hoof && trust < 0.8f) { pose = Pose.Watch; wait = Mathf.Max(wait, 1.2f); return; }
@@ -179,6 +190,7 @@ namespace Villages
         void Wander()
         {
             pose = Pose.Move; wait = 0;
+            if (Tame && far < 25 && Random.value < 0.35f) { friend = seen; fond = Random.Range(15, 40f); }
             var middle = Vector3.Lerp(home, Land.Middle, build.way is Way.Hoof or Way.Hop ? 0.3f * Game.I.world.Night : 0);
             if (still > 6 && far < kind.alert * 1.3f && (kind.id is "duck" or "fox" || trust > 0.6f)) target = Somewhere(transform.position + Flat(seen.at - transform.position) * Mathf.Clamp01(1 - 2.6f / far), 1.5f);
             else if (pack[0] != this) target = Somewhere(pack[0].target, kind.space * 3);
@@ -213,7 +225,7 @@ namespace Villages
         void Go(float dt)
         {
             if (pose == Pose.Fly) { Soar(dt); return; }
-            var to = Flat(target - transform.position); bool run = alarm > 0, moves = pose == Pose.Move && to.magnitude > 0.2f;
+            var to = Flat(target - transform.position); bool run = alarm > 0 || Tame && fond > 0 && to.magnitude > 5, moves = pose == Pose.Move && to.magnitude > 0.2f;
             if (run && build.way == Way.Hop) to = Quaternion.Euler(0, 55 * Mathf.Sin(Time.time * 3.2f + own), 0) * to;   // a hare doubles back and forth
             float want = !moves ? 0 : run ? kind.run : kind.walk * (pack[0] != this && to.magnitude > 9 ? 1.8f : 1);
             if (moves)
@@ -271,15 +283,17 @@ namespace Villages
             else if (build.way == Way.Swim) { up.y = 0.015f * Mathf.Sin(t * 1.7f + own); pitch = 2 * Mathf.Sin(t * 1.1f + own) - run * 9 + (lift > 0.95f && Mathf.PerlinNoise(t * 0.4f, own) > 0.62f ? 62 : 0); }
             else if (pose == Pose.Fly) pitch = Mathf.Lerp(-28, 24, fly);
             else { up.y = 0.05f * go * Mathf.Abs(Mathf.Sin(phase * Mathf.PI)); pitch = pose == Pose.Graze ? 38 * Mathf.Max(0, Mathf.Sin(t * 7 + own)) : 0; }
+            // the dog sits down on its hind legs wherever it stops
+            rest = Mathf.MoveTowards(rest, Tame && pose == Pose.Stand && speed < 0.1f ? 1 : 0, dt * 2.5f); float sit = Mathf.SmoothStep(0, 1, rest); pitch -= 32 * sit; up.y -= 0.06f * sit;
             body.localPosition = Vector3.Lerp(body.localPosition, up, dt * 14); body.localRotation = Quaternion.Slerp(body.localRotation, Quaternion.Euler(pitch, 0, 0), dt * 9);
             for (int i = 0; i < legs.Length; i++)
             {
                 // walking sets one foot after the other, running throws the hind legs forward together
                 float at = phase + Mathf.Lerp(i switch { 0 => 0, 1 => 0.5f, 2 => 0.25f, _ => 0.75f }, i < 2 ? 0.04f * i : 0.5f + 0.06f * i, build.way == Way.Hop ? 1 : run), a = at * Mathf.PI * 2;
-                legs[i].localRotation = Quaternion.Euler(-build.swing * go * Mathf.Lerp(0.8f, 1.35f, run) * Mathf.Sin(a) - pitch * (go < 0.1f ? 1 : 0), 0, 0);
+                legs[i].localRotation = Quaternion.Euler(-build.swing * go * Mathf.Lerp(0.8f, 1.35f, run) * Mathf.Sin(a) - pitch * (go < 0.1f ? 1 : 0) - (i < 2 ? 66 * sit : 0), 0, 0);
                 if (shins.Length > 0) shins[i].localRotation = Quaternion.Euler(go * Mathf.Lerp(34, 62, run) * Mathf.Max(0, Mathf.Cos(a)), 0, 0);
             }
-            if (tail != null) tail.localRotation = Quaternion.Euler(Mathf.Lerp(-18, 6, go), 14 * Mathf.Sin(t * 1.6f + own) * (1 - run), 0);
+            if (tail != null) tail.localRotation = Quaternion.Euler(Mathf.Lerp(-18, 6, go), Tame ? 24 * Mathf.Sin(t * (far < 6 ? 14 : 5)) : 14 * Mathf.Sin(t * 1.6f + own) * (1 - run), 0);
             if (wings.Length > 0)
             {
                 bool air = pose == Pose.Fly && fly > 0; float beatWing = Mathf.Sin(t * (kind.id == "crow" ? 17 : 34) + own) * 48 * (fly > 0.72f ? 0.4f : 1) + 8;
@@ -291,7 +305,7 @@ namespace Villages
             bool eyes = seen != null && far < kind.alert * 1.1f && pose != Pose.Graze && alarm <= 0; var d = eyes ? transform.InverseTransformPoint(seen.at + Vector3.up * 1.4f) - build.head : Vector3.zero;
             float turn = eyes ? Mathf.Clamp(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -78, 78) : 40 * (1 - bow) * (1 - go) * (Mathf.PerlinNoise(own, t * 0.25f) - 0.5f);
             look = Mathf.Lerp(look, turn, dt * 5);
-            head.localRotation = Quaternion.Euler(bow * (build.neck + 5 * Mathf.Sin(t * 5 + own)) + go * (1 - run) * 6 * beat + run * 14, look, 0);
+            head.localRotation = Quaternion.Euler(bow * (build.neck + 5 * Mathf.Sin(t * 5 + own)) + go * (1 - run) * 6 * beat + run * 14 + 24 * sit, look, 0);
         }
 
         /// <summary>What the host tells the others about this animal.</summary>

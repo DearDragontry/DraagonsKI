@@ -365,8 +365,9 @@ namespace Villages.Tests
         {
             foreach (var b in LoadBalance().beasts)
             {
-                Assert.Greater(b.run, b.walk, b.id); Assert.Greater(b.alert, b.flee, b.id);
-                Assert.Less(b.flee * 0.45f, 7, b.id + ": somebody creeping gets close enough to see it well"); Assert.Less(b.words, Talk.Animal.Length, b.id);
+                Assert.Less(b.words, Talk.Animal.Length, b.id); Assert.Greater(b.run, b.walk, b.id); if (b.flee == 0) continue;   // the village dog
+                Assert.Greater(b.alert, b.flee, b.id);
+                Assert.Less(b.flee * 0.45f, 7, b.id + ": somebody creeping gets close enough to see it well");
             }
         }
 

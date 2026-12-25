@@ -425,6 +425,8 @@ Boar	Wildschwein
 Duck	Ente
 Crow	Krähe
 Finch	Fink
+Dog	Hund
+The dog likes you, {1}.	Der Hund mag dich, {1}.
 It lets you stroke it! I have never seen that.	Es lässt sich streicheln! So etwas habe ich noch nie gesehen.
 You have a way with animals, {1}.	Du kannst gut mit Tieren umgehen, {1}.
 Look, it is not afraid at all!	Schau, es hat gar keine Angst!

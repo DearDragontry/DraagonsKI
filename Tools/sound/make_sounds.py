@@ -50,6 +50,7 @@ SOUNDS = {
     "flap": (2, -20, take("wings/flap", 0, 1.3)),
     "quack": (2, -17, take("duck/quack")),
     "grunt": (2, -16, mix({"sound": "pig/oink", "pitch": -4})),
+    "bark": (2, -17, mix({"sound": "dog/bark"}, {"sound": "dog/bark", "pitch": 1, "at": .42})),
     "caw": (2, -17, take("crow/caw")),
     "frog": (2, -19, take("frog/croak")),
     "rooster": (1, -16, take("rooster/crow")),

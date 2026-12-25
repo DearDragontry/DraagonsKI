@@ -99,6 +99,27 @@ def fox():
     m.done()
 
 
+def dog():
+    """The small village dog of the lake dwellers: pricked ears, a pale chest, the tail curled over the back."""
+    m = Model("dog")
+    along(m, "hide_fur", ((0.4, -0.29, 0.05, 0.06), (0.41, -0.22, 0.1, 0.11), (0.41, 0.0, 0.1, 0.11), (0.41, 0.17, 0.12, 0.14), (0.43, 0.28, 0.07, 0.09)), 8)
+    m.ball("white_fur", (0, 0.38, 0.2), (0.17, 0.22, 0.2), 1).ball("oakDark_fur", (0, 0.49, -0.04), (0.15, 0.08, 0.4), 1)
+    m.done()
+    m = Model("dog_head")
+    m.cone("hide_fur", (0, -0.06, -0.05), 0.095, 0.075, 0.19, 7, (42, 0, 0)).ball("hide_fur", (0, 0.11, 0.1), (0.19, 0.17, 0.18), 2)
+    m.cone("white_fur", (0, 0.08, 0.13), 0.065, 0.036, 0.13, 7, (96, 0, 0)).ball("black", (0, 0.082, 0.265), (0.042, 0.034, 0.034), 1)
+    eyes(m, 0.06, 0.14, 0.165, 0.024)
+    ears(m, "oakDark_fur", 0.062, 0.17, 0.07, 0.1, 0.04, 14, -6)
+    m.done()
+    m = Model("dog_leg")
+    m.cone("hide_fur", (0, -0.2, 0), 0.034, 0.06, 0.24, 6).cone("white_fur", (0, -0.35, 0), 0.03, 0.034, 0.16, 6).box("white_fur", (0, -0.345, 0.02), (0.06, 0.035, 0.085))
+    m.done()
+    m = Model("dog_tail")
+    along(m, "hide_fur", ((0, 0.03, 0.028, 0.03), (0.09, -0.04, 0.042, 0.045), (0.18, -0.02, 0.045, 0.05), (0.21, 0.07, 0.036, 0.04)), 7)
+    m.ball("white_fur", (0, 0.2, 0.1), (0.07, 0.08, 0.09), 1)
+    m.done()
+
+
 def boar():
     m = Model("boar")
     along(m, "oakDark_fur", ((0.5, -0.5, 0.06, 0.09), (0.5, -0.42, 0.16, 0.2), (0.52, -0.15, 0.2, 0.25), (0.56, 0.14, 0.21, 0.29), (0.55, 0.34, 0.17, 0.24), (0.52, 0.42, 0.1, 0.14)), 9)
@@ -246,7 +267,7 @@ def logs():
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for f in (deer, hare, fox, boar, birds, fish, logs):
+    for f in (deer, hare, fox, dog, boar, birds, fish, logs):
         f()
     for ob in list(bpy.context.scene.objects):
         mm.write(ob)

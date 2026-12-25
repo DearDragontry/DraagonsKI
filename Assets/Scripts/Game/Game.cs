@@ -97,6 +97,7 @@ namespace Villages
                 if (players.Find(p => p.hero == who) is not Someone one) return;
                 if (one == players[0]) player.Wave(); else friends.Wave(one);
                 foreach (var v in villagers) if (v.person != null && (v.transform.position - one.at).magnitude < 14) v.Greeted(one);
+                foreach (var a in world.wild) a.Called(one);
                 chatter.Waved(one);
             };
             V.Stroked += (n, who) => { if (n >= 0 && n < world.wild.Count && players.Find(p => p.hero == who) is Someone one) { world.wild[n].Stroked(one); if (who == V.me) player.Stroke(); } };
