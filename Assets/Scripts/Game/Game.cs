@@ -89,7 +89,7 @@ namespace Villages
             V.Lifted += (h, who) => { var view = heaps[h]; Sfx.At("soft", view.transform.position); if (h.Count > 0) view.Show(); else { heaps.Remove(h); Destroy(view.gameObject); } };
             V.PartPlaced += (s, i) => views[s].Placed(i);
             V.SiteDone += OnSiteDone;
-            V.Founded += s => { world.Settle(V.sites); views[s] = SiteView.Create(world.transform, s); };
+            V.Founded += s => { world.Settle(new[] { s }); views[s] = SiteView.Create(world.transform, s); };
             V.Razed += s => { if (views.Remove(s, out var view)) Destroy(view.gameObject); world.Razed(); world.Settle(V.sites); };
             V.Wished += p => { if (Body(p) is Villager v) v.Wishes(); };
             V.Granted += (p, who) =>
@@ -124,9 +124,10 @@ namespace Villages
 
         void OnSiteDone(Site s)
         {
+            if (s.plan.Road) { Save(); return; }   // no feast for every three metres
             Sfx.Play("done"); Fx.Finished(s.plan);
-            hud.Banner(T("Finished: {0}", T(s.plan.name)), s.plan.villagers > 0 ? T("{0} villagers move in. Give them a task with [{1}].", s.plan.villagers, Options.KeyName(Act.Village)) : "");
-            var door = s.plan.pos + Quaternion.Euler(0, s.plan.yaw, 0) * Vector3.forward * (s.plan.half.y + 1);
+            hud.Banner(T("Finished: {0}", T(s.plan.name)), s.plan.villagers == 1 ? T("A villager moves in. Give them a task with [{0}].", Options.KeyName(Act.Village)) : s.plan.villagers > 0 ? T("{0} villagers move in. Give them a task with [{1}].", s.plan.villagers, Options.KeyName(Act.Village)) : "");
+            var door = s.plan.Door();
             if (s.plan.half.x > 1.2f && s.plan.deck <= 0) world.Trail(door, V.paths.Find(door, Vector3.zero));
             chatter.Near(s.plan.pos, 25, Talk.Built);
             SyncVillagers();
@@ -186,7 +187,7 @@ namespace Villages
             var me = players[0]; me.hero = V.me; me.at = player.transform.position; me.speed = player.Speed; me.cold = player.cold; me.name = Options.I.name; me.look = Options.I.look; me.yaw = player.transform.eulerAngles.y; me.works = player.Swinging; me.tool = player.Holds; me.sits = player.Sitting; me.count = V.Carried; me.item = (Item)Mathf.Max(0, Array.FindIndex(V.carry, c => c > 0));
             if (!hud.Paused || Friends.Live && !hud.Title)
             {
-                foreach (var s in V.stations) s.Tick(Time.deltaTime);
+                foreach (var s in V.stations) s.Tick(Time.deltaTime); V.Farm(Time.deltaTime);
                 time = (time + Time.deltaTime / V.B.daySeconds) % 1;
                 saveWait += Time.unscaledDeltaTime;
                 if (saveWait > V.B.autosaveSeconds) { saveWait = 0; Save(); }

@@ -12,7 +12,7 @@ namespace Villages
         public SiteData[] sites;
         public Person[] folk;
         public Hero[] heroes;
-        public int shells, epoch, paid, nextSite, nextPerson;
+        public int shells, epoch, paid, nextSite, nextPerson, bread;
         public int[] upgrades;
         public StationData[] stations;
         public Heap[] heaps;
@@ -26,7 +26,7 @@ namespace Villages
     }
 
     [Serializable]
-    public class SiteData { public string kind, done; public int id, cut; public float x, z, yaw; }
+    public class SiteData { public string kind, done; public int id, cut; public float x, z, yaw, grown, baked; public int grain; }
 
     [Serializable]
     public class StationData { public List<float> working = new List<float>(); public int ready; }
@@ -62,6 +62,9 @@ namespace Villages
         public readonly int id;
         public readonly Plan plan;
         public readonly bool[] done;
+        /// <summary>A field: how ripe it is, 0 to 1, and the grain still to be reaped. An oven: how far the next loaf is, and the grain in it.</summary>
+        public float grown, baked;
+        public int grain;
         public int DoneCount { get; private set; }
         readonly int[] open;
 
@@ -80,7 +83,7 @@ namespace Villages
     }
 
     /// <summary>All rules of the game without any scene objects, so they can be tested on their own.</summary>
-    public class Village
+    public partial class Village
     {
         public static readonly int Goods = Enum.GetValues(typeof(Item)).Length;
         public readonly Balance B;
@@ -91,9 +94,9 @@ namespace Villages
         public int me;
         public readonly Station[] stations;
         public readonly int[] upgrades;
-        /// <summary>Villagers per chain: wood, rods, clay, reed, stone.</summary>
+        /// <summary>Villagers per chain: wood, rods, clay, reed, stone, farming.</summary>
         public readonly int[] jobs = new int[JobRaw.Length];
-        public static readonly Item[] JobRaw = { Item.Log, Item.Rods, Item.Clay, Item.Reed, Item.Stone };
+        public static readonly Item[] JobRaw = { Item.Log, Item.Rods, Item.Clay, Item.Reed, Item.Stone, Item.Grain };
         /// <summary>What players have put on the ground.</summary>
         public readonly List<Heap> heaps = new List<Heap>();
         /// <summary>Where people can walk.</summary>
@@ -169,7 +172,7 @@ namespace Villages
         }
 
         /// <summary>A number of the village by which host and guests notice when they no longer see the same.</summary>
-        public int Sum { get { int s = Placed * 31 + Shells * 17 + sites.Count * 7 + folk.Count * 5 + Epoch; foreach (var h in heroes) s = s * 3 + h.Carried + h.xp; foreach (var h in heaps) s = s * 3 + h.Count; return s; } }
+        public int Sum { get { int s = Placed * 31 + Shells * 17 + sites.Count * 7 + folk.Count * 5 + Bread * 13 + Epoch; foreach (var x in sites) s += x.grain; foreach (var h in heroes) s = s * 3 + h.Carried + h.xp; foreach (var h in heaps) s = s * 3 + h.Count; return s; } }
 
         /// <summary>Numbers from another computer may be anything.</summary>
         bool Sane(Op op) => op.what switch
@@ -191,6 +194,7 @@ namespace Villages
                     if (op.a < 0 || op.a >= Plans.Catalog.Count) return false;
                     var plan = Plans.Sized(Plans.Catalog[op.a].id, op.b).At(new Vector3(op.x, 0, op.z), op.yaw);
                     if (Refuses(plan) != null) return false;
+                    if (plan.on != null) Shells -= B.loftShells[plan.stage - 1];
                     Found(plan);
                     return true;
                 case Deed.Raze:
@@ -262,6 +266,7 @@ namespace Villages
                     if (hero == null || !(Mathf.Abs(op.x) < 500 && Mathf.Abs(op.z) < 500)) return false;
                     Thrown?.Invoke(op.who, new Vector3(op.x, 0, op.z)); return true;
                 case Deed.Tag: if (op.a < 0 || op.a >= heroes.Count) return false; Tagged?.Invoke(op.who, op.a, op.b); return true;
+                case Deed.Reap or Deed.Stoke or Deed.Bake or Deed.Eat: return RunFarm(op, hero);
                 case Deed.Rain: Rained?.Invoke(op.x); return true;
                 case Deed.Join:
                     int seat = heroes.FindIndex(x => x.id == op.text);
@@ -323,9 +328,9 @@ namespace Villages
         /// <summary>Why a building may not stand there, in English, or null when it may.</summary>
         public string Refuses(Plan p)
         {
-            if (p.group == null || p.epoch > Epoch) return "This comes in a later epoch";
+            if (p.group == null && p.on == null || p.epoch > Epoch) return "This comes in a later epoch";
             if (sites.Count >= B.maxSites) return "The village has as many buildings as it can take";
-            bool line = IsLine(p);
+            if (p.on != null) return !sites.Exists(s => s.plan.id == p.on && Same(s.plan, p) && NextLoft(s)?.id == p.id) ? "Only a finished house gets a loft room" : Shells < B.loftShells[p.stage - 1] ? "Not enough shells" : null;
             if (p.deck > 0)
             {
                 if (Mathf.Min(Land.FromRiver(p.pos.x, p.pos.z), Land.FromBrook(p.pos.x, p.pos.z)) > -0.5f || p.pos.z < Land.ShoreZ + 4) return "A bridge has to cross river or brook";
@@ -350,7 +355,8 @@ namespace Villages
             foreach (var s in sites)
             {
                 if (s.plan.id == "ring") { if (Ring(p)) return "The palisade is in the way"; continue; }
-                if (line && IsLine(s.plan)) { if ((s.plan.pos - p.pos).magnitude < Mathf.Min(1.2f, 0.6f * (Arm(s.plan) + Arm(p)))) return "Something stands here already"; }
+                if (p.Road && s.plan.id == "gate" || s.plan.Road && p.id == "gate") continue;   // through the gate
+                if (Kin(p, s.plan)) { if (!(p.Road && Mathf.Abs(Mathf.Sin((s.plan.yaw - p.yaw) * Mathf.Deg2Rad)) > 0.5f) && (s.plan.pos - p.pos).magnitude < Mathf.Min(1.2f, 0.6f * (Arm(s.plan) + Arm(p)))) return "Something stands here already"; }
                 else if (p.Touches(s.plan, 0)) return "Something stands here already";
             }
             return null;
@@ -358,6 +364,10 @@ namespace Villages
         static Plan Round(Vector3 at, float r) => new Plan { pos = at, half = new Vector2(r, r) };
         /// <summary>Pieces that are set in a row and may touch each other.</summary>
         static bool IsLine(Plan p) => p.id is "wall" or "gate" or "fence";
+        /// <summary>Two pieces that go on from one another: of a fence or palisade, or of a way.</summary>
+        static bool Kin(Plan a, Plan b) => IsLine(a) && IsLine(b) || a.Road && b.Road;
+        /// <summary>How much faster somebody walks at a place.</summary>
+        public float RoadPace(Vector3 p) => paths.Road(p) ? 1 + B.roadPace : 1;
         /// <summary>Metres from the middle of such a piece to the end where the next one goes on.</summary>
         static float Arm(Plan p) => p.id == "gate" ? 2.1f : p.id == "fence" ? p.half.x - 0.1f : p.half.x;
         static Vector3 End(Plan p, int side) => p.pos + Quaternion.Euler(0, p.yaw, 0) * Vector3.right * (Arm(p) * side);
@@ -403,12 +413,12 @@ namespace Villages
                 for (int i = 0; i < 6; i++) q.pos += d * (Far(q.pos + d * Plans.MillAxle.x) + 0.75f);
                 return q;
             }
-            if (!IsLine(p)) return p;
+            if (!IsLine(p) && !p.Road) return p;
             if (Closing(p) is Plan fits) return fits;
             Vector3 along = Quaternion.Euler(0, p.yaw, 0) * Vector3.right; float len = Arm(p), best = 1.6f; var to = p.pos;
             foreach (var s in sites)
             {
-                if (!IsLine(s.plan)) continue;
+                if (!Kin(p, s.plan)) continue;
                 foreach (int e in new[] { -1, 1 }) foreach (int f in new[] { -1, 1 })
                 {
                     var q = End(s.plan, e) - along * (len * f); float d = (q - p.pos).magnitude;
@@ -438,13 +448,25 @@ namespace Villages
         public bool Found(string kind, Vector3 at, float yaw, int who = -1, int cut = 0) => Do(new Op { what = Deed.Found, who = who, a = Plans.Catalog.FindIndex(p => p.id == kind), b = cut, x = at.x, z = at.z, yaw = yaw });
 
         Site Found(Plan p) { var s = new Site(nextSite++, p); sites.Add(s); Ways(); Founded?.Invoke(s); return s; }
+        static bool Same(Plan a, Plan b) => (a.pos - b.pos).sqrMagnitude < 0.0001f && a.yaw == b.yaw;
+        /// <summary>The loft room that a finished house can get next, in its place, or null.</summary>
+        public Plan NextLoft(Site home)
+        {
+            if (!home.Complete || home.plan.villagers == 0 || folk.Count >= B.maxFolk) return null;
+            for (int stage = 1; Plans.Find(home.plan.id + "+" + stage) is Plan p; stage++)
+                if (sites.Find(s => s.plan.id == p.id && Same(s.plan, home.plan)) is Site there) { if (!there.Complete) return null; } else return p.epoch <= Epoch ? p.At(home.plan.pos, home.plan.yaw) : null;
+            return null;
+        }
+        /// <summary>Pays for the next loft room of a house and plans it. Then it is built like any other building.</summary>
+        public bool Extend(Site home) => NextLoft(home) is Plan p && Found(p.id, p.pos, p.yaw, me);
+
         /// <summary>Homes where people live stay.</summary>
         public bool CanRaze(Site s) => s.plan.group != null && !(s.Complete && s.plan.villagers > 0);
         public bool Raze(Site s) => Do(new Op { what = Deed.Raze, who = me, a = s.id });
         /// <summary>Buildings of the fixed first village, used by old saves and by the picture runs.</summary>
         public void Lay(Plan p) => Found(p);
 
-        void Ways() => paths.Lay(sites);
+        void Ways() => paths.Lay(sites, Epoch);
 
         // ---------- building ----------
         /// <summary>Places one part, a player with practised hands also the next ones. A player pays with what they carry, a villager with -1. False when the part is not open.</summary>
@@ -455,7 +477,7 @@ namespace Villages
             var on = Find(op.a);
             if (!SetPart(op, hero)) return false;
             var last = on.plan.slots[op.b]; int item = (int)last.item;
-            for (int n = 1; n < Mathf.Min(op.c, PartsPerClick) && hero != null && hero.carry[item] > 0; n++)
+            for (int n = 1; n < Mathf.Min(op.c, PartsPerClick) && hero != null && hero.carry[item] >= B.partCost; n++)
             {
                 if (FindOpen(last.item, on.ToWorld(on.plan.slots[op.b].Center), out int slot) != on) break;
                 op.b = slot; SetPart(op, hero);
@@ -468,7 +490,7 @@ namespace Villages
             var s = Find(op.a);
             if (s == null || op.b < 0 || op.b >= s.done.Length || !s.IsOpen(op.b)) return false;
             int item = (int)s.plan.slots[op.b].item;
-            if (hero != null) { if (hero.carry[item] <= 0) return false; hero.carry[item]--; }
+            if (hero != null) { if (hero.carry[item] < B.partCost) return false; hero.carry[item] -= B.partCost; }
             s.Mark(op.b);
             Placed++;
             Shells += B.values[item];
@@ -482,7 +504,7 @@ namespace Villages
             while (!Won && GoalsMet(Epoch))
             {
                 Shells += Mathf.RoundToInt(Placed * B.epochRewardShare);
-                Epoch++;
+                Epoch++; Ways();
                 EpochDone?.Invoke(Epoch - 1);
             }
             return true;
@@ -530,8 +552,8 @@ namespace Villages
             return best;
         }
 
-        /// <summary>How many parts of a good all building sites can take right now.</summary>
-        public int Needs(Item item) { int n = 0; foreach (var s in sites) n += s.Needs(item); return n; }
+        /// <summary>How much of a good all building sites can take right now.</summary>
+        public int Needs(Item item) { int n = 0; foreach (var s in sites) n += s.Needs(item); return n * B.partCost; }
 
         /// <summary>Height of a bridge at a place, or 0 beside it.</summary>
         public float Deck(float x, float z)
@@ -589,8 +611,8 @@ namespace Villages
         // ---------- saving ----------
         public SaveData Save() => new SaveData
         {
-            shells = Shells, epoch = Epoch, paid = paid, nextSite = nextSite, nextPerson = nextPerson, upgrades = upgrades, folk = folk.ToArray(), heroes = heroes.ToArray(), heaps = heaps.ToArray(), stations = Array.ConvertAll(stations, s => s.data),
-            sites = sites.ConvertAll(s => new SiteData { kind = s.plan.id, id = s.id, x = s.plan.pos.x, z = s.plan.pos.z, yaw = s.plan.yaw, cut = s.plan.cut, done = new string(Array.ConvertAll(s.done, x => x ? '1' : '0')) }).ToArray()
+            shells = Shells, bread = Bread, epoch = Epoch, paid = paid, nextSite = nextSite, nextPerson = nextPerson, upgrades = upgrades, folk = folk.ToArray(), heroes = heroes.ToArray(), heaps = heaps.ToArray(), stations = Array.ConvertAll(stations, s => s.data),
+            sites = sites.ConvertAll(s => new SiteData { kind = s.plan.id, id = s.id, x = s.plan.pos.x, z = s.plan.pos.z, yaw = s.plan.yaw, cut = s.plan.cut, grown = s.grown, baked = s.baked, grain = s.grain, done = new string(Array.ConvertAll(s.done, x => x ? '1' : '0')) }).ToArray()
         };
 
         /// <summary>Loads a save into a new village. Throws when it does not fit this version, before anything is changed. One from before free building is turned into its buildings, people and player.</summary>
@@ -606,6 +628,7 @@ namespace Villages
                 if (plan == null || s.done == null || s.done.Length != plan.slots.Count) throw new FormatException("Unknown building");
                 var site = new Site(s.id, plan.At(new Vector3(s.x, 0, s.z), s.yaw));
                 for (int k = 0; k < s.done.Length; k++) if (s.done[k] == '1') site.Mark(k);
+                site.grown = Mathf.Clamp01(s.grown); site.baked = Mathf.Clamp01(s.baked); site.grain = Mathf.Max(0, s.grain);
                 read.Add(site);
             }
             foreach (var h in d.heroes) if (h.strength < 1 || h.carry == null || h.carry.Length > Goods) throw new FormatException("Unknown player");
@@ -615,7 +638,7 @@ namespace Villages
             heroes.Clear(); heroes.AddRange(d.heroes); foreach (var h in heroes) Array.Resize(ref h.carry, Goods);
             heaps.AddRange(d.heaps ?? Array.Empty<Heap>()); foreach (var h in heaps) Array.Resize(ref h.goods, Goods);   // older saves have none
             folk.AddRange(d.folk); foreach (var p in folk) if (p.job >= 0) jobs[p.job]++;
-            Shells = d.shells; Epoch = d.epoch; paid = d.paid; nextSite = d.nextSite; nextPerson = d.nextPerson;
+            Shells = d.shells; Bread = d.bread; Epoch = d.epoch; paid = d.paid; nextSite = d.nextSite; nextPerson = d.nextPerson;
             d.upgrades.CopyTo(upgrades, 0);
             for (int i = 0; i < d.stations.Length; i++) stations[i].data = d.stations[i];
             Ways();

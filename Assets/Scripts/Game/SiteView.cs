@@ -16,14 +16,14 @@ namespace Villages
     {
         public Site site;
         readonly Dictionary<int, GameObject> ghosts = new Dictionary<int, GameObject>();
-        int ghostPhase = -1; GameObject plans, wheel; bool furnished; GameObject[] solid; readonly List<Vector3> smokes = new List<Vector3>();
+        int ghostPhase = -1; GameObject plans, wheel; bool furnished, home; GameObject[] solid; readonly List<Vector3> smokes = new List<Vector3>();
         Light[] hearths; float glow;   // brightness of the lights at night
 
         public static SiteView Create(Transform parent, Site s)
         {
             var v = new GameObject(s.plan.name).AddComponent<SiteView>();
             v.transform.SetParent(parent, false);
-            v.transform.SetPositionAndRotation(s.plan.pos, Quaternion.Euler(0, s.plan.yaw, 0));
+            v.transform.SetPositionAndRotation(s.plan.pos + Vector3.up * (!s.plan.Road ? 0 : s.id % 4 * 0.007f + (s.plan.id == "planks" ? 0.035f : 0)), Quaternion.Euler(0, s.plan.yaw, 0));
             v.site = s; v.solid = new GameObject[s.done.Length];
             for (int i = 0; i < s.done.Length; i++) if (s.done[i]) v.Solid(i);
             v.Refresh();
@@ -34,7 +34,7 @@ namespace Villages
         {
             var p = site.plan.slots[i];
             var go = Art.Make(p.model, transform, p.pos, p.rot, p.scale);
-            go.AddComponent<BoxCollider>();   // passt sich der Form des Teils an
+            go.AddComponent<BoxCollider>().isTrigger = p.model == "wheat";   // passt sich der Form des Teils an, und durch Weizen kann man gehen
             if (site.plan.deck <= 0 && site.plan.id != "field") Game.I.world.Stand(go.transform);
             return solid[i] = go;
         }
@@ -67,19 +67,21 @@ namespace Villages
             }
             int covered = System.Array.FindIndex(site.plan.phases, x => x.StartsWith("Wattle")), coat = System.Array.FindIndex(site.plan.phases, x => x is "Clay daub" or "White plaster");
             if (site.Complete && covered >= 0 && coat > covered) for (int i = 0; i < solid.Length; i++) if (site.plan.slots[i].phase == covered) solid[i].GetComponent<Renderer>().enabled = false;   // nobody sees the rods in the clay again
-            if (site.Complete && hearths == null && site.plan.villagers > 0 && site.plan.id != "timber") MoveIn();
-            if (site.Complete && !furnished && (site.plan.id is "oven" or "well" or "granary" or "pen" or "workshop" or "hall" or "timber" or "mill" or "torch" or "tower" or "bench" or "bridge" or "footbridge")) Furnish();
+            if (site.Complete && hearths == null && site.plan.villagers > 0 && site.plan.on == null && site.plan.id != "timber") MoveIn();
+            if (site.Complete && !home && site.plan.villagers > 0 && site.plan.on == null) { home = true; Loft.Create(gameObject, site); }
+            if (site.Complete && !furnished && (site.plan.id is "oven" or "well" or "granary" or "pen" or "workshop" or "hall" or "timber" or "mill" or "torch" or "tower" or "bench" or "bridge" or "footbridge" or "field")) Furnish();
         }
 
         /// <summary>What stands in and around a finished building that is no plain home.</summary>
         void Furnish()
         {
-            furnished = true; if (site.plan.id is not ("torch" or "tower" or "bench" or "bridge" or "footbridge")) Art.Make("d_" + site.plan.id, transform, Vector3.zero);
+            furnished = true; if (site.plan.id is not ("torch" or "tower" or "bench" or "bridge" or "footbridge" or "field")) { var inside = Art.Make("d_" + site.plan.id, transform, Vector3.zero); if (site.plan.id == "pen") Block(inside, new Vector3(2.35f, 0.21f, 1.35f), new Vector3(1.5f, 0.42f, 0.7f)); else Art.Firm(inside); }   // the gate of the pen lets through
             void Smoke(float x, float y, float z) { smokes.Add(transform.TransformPoint(x, y, z)); Fx.I.chimneys.Add(smokes[^1]); }
             void Lights(float power, float range, params Vector3[] at) { glow = power; hearths = System.Array.ConvertAll(at, p => World.PointLight(transform, p, range)); }
             switch (site.plan.id)
             {
-                case "oven": float a = 5 * Mathf.PI * 2 / 7; Smoke(0, 1.5f, 0); Lights(0.8f, 3.5f, new Vector3(Mathf.Cos(a) * 1.35f, 0.6f, Mathf.Sin(a) * 1.35f)); break;   // the glow in front of the mouth
+                case "field": Crop.Create(gameObject, site, System.Linq.Enumerable.Where(solid, g => g.name == "wheat")); break;
+                case "oven": Bakery.Create(gameObject, site); float a = 5 * Mathf.PI * 2 / 7; Smoke(0, 1.5f, 0); Lights(0.8f, 3.5f, new Vector3(Mathf.Cos(a) * 1.35f, 0.6f, Mathf.Sin(a) * 1.35f)); break;   // the glow in front of the mouth
                 case "workshop": Smoke(1.25f, 2.1f, 2.2f); Lights(1.5f, 4, new Vector3(1.25f, 0.6f, 3.7f)); break;
                 case "hall": Smoke(0, 5.4f, 0); Lights(9, 8, new Vector3(0, 1.5f, 0.05f)); hearths[0].shadows = LightShadows.Soft; break;   // the walls hold it back
                 case "timber": Smoke(3.48f, 6.9f, 1.46f); Lights(4, 6, new Vector3(-4.17f, 2.3f, 3.75f), new Vector3(-0.02f, 2.3f, 3.75f), new Vector3(5.4f, 2.6f, -0.9f)); break;
@@ -96,6 +98,8 @@ namespace Villages
             }
         }
 
+        static void Block(GameObject go, Vector3 center, Vector3 size) { var c = go.AddComponent<BoxCollider>(); c.center = center; c.size = size; }
+
         /// <summary>A finished home: warm light at night and smoke from the hearth.</summary>
         void MoveIn()
         {
@@ -106,8 +110,9 @@ namespace Villages
             if (hut) { Art.Make("d_hut", transform, Vector3.zero); Art.Make("d_basket", transform, new Vector3(-1.75f, 0, 2.35f)); }
             else
             {
-                Art.Make("d_home", transform, new Vector3(0, 0, back));
-                for (float z = back + 1.5f; z < -back; z += 3) Art.Make("d_bay", transform, new Vector3(0, 0, z));
+                var gable = Art.Make("d_home", transform, new Vector3(0, 0, back));   // the hide in the door lets through
+                Block(gable, new Vector3(-1.65f, 0.26f, -0.42f), new Vector3(1.7f, 0.52f, 0.32f)); Block(gable, new Vector3(2.3f, 0.4f, -0.62f), new Vector3(1.1f, 0.8f, 0.5f));   // log and firewood
+                for (float z = back + 1.5f; z < -back; z += 3) Art.Firm(Art.Make("d_bay", transform, new Vector3(0, 0, z)));
                 for (int i = 0; i < 2; i++) Art.Make("d_basket", transform, new Vector3(-0.95f + i * 0.5f, 0, back - 0.5f - i * 0.45f), i * 100, 1 - i * 0.25f);
             }
             smokes.Add(transform.position + Vector3.up * (hut ? 3.4f : 4.8f)); Fx.I.chimneys.Add(smokes[^1]);

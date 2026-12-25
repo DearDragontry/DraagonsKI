@@ -2,8 +2,8 @@ using System;
 
 namespace Villages
 {
-    /// <summary>Carried goods. Log, Rods, Clay, Reed and Stone are raw; the others come out of a workplace. Saves count by this order, so new ones go to the end.</summary>
-    public enum Item { Log, Post, Rods, Clay, Daub, Reed, Thatch, Stone, Tile }
+    /// <summary>Carried goods. Log, Rods, Clay, Reed, Stone and Grain are raw; the others come out of a workplace. Saves count by this order, so new ones go to the end.</summary>
+    public enum Item { Log, Post, Rods, Clay, Daub, Reed, Thatch, Stone, Tile, Grain }
 
     /// <summary>One purchasable upgrade, read from balance.json.</summary>
     [Serializable]
@@ -45,6 +45,17 @@ namespace Villages
         /// <summary>One child for every kidsPer villagers, but never more than kidsMost.</summary>
         public int kidsMost, kidsPer;
         public int villagerCarry, xpPerGather, xpBase, xpStep, milestoneBase, milestoneStep;
+        /// <summary>Goods that one part of a building takes.</summary>
+        public int partCost;
+        /// <summary>A field ripens in fieldSeconds and gives fieldGrain. An oven holds ovenGrain and makes a loaf of loafGrain in bakeSeconds, with a mill in the village millBread loaves.</summary>
+        public float fieldSeconds, bakeSeconds;
+        public int fieldGrain, ovenGrain, loafGrain, millBread, farmerCarry;
+        /// <summary>A loaf lasts mealSeconds. So long somebody works faster by the share fedPace.</summary>
+        public float mealSeconds, fedPace, moodMeal;
+        /// <summary>Shells for the first and the second loft room of a house.</summary>
+        public int[] loftShells;
+        /// <summary>How much faster everybody is on a way, as a share.</summary>
+        public float roadPace;
         public int maxSites, maxFolk, wishShells, wishMost;
         public float wishSeconds, wishPause, moodGain, moodLoss, moodGreet, moodPace;
         /// <summary>How many heaps may lie on the ground, and within how many metres a new one joins another.</summary>

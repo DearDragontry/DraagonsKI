@@ -335,19 +335,19 @@ Work and food	Arbeit und Essen
 Ways and walls	Wege und Wälle
 Meeting places	Treffpunkte
 Little things	Kleinigkeiten
-Poles and reed. A quick roof for two.	Stangen und Schilf. Ein schnelles Dach für zwei.
+Poles and reed. A quick roof for one.	Stangen und Schilf. Ein schnelles Dach für einen.
 Four bays under thatch.	Vier Joche unter Schilf.
 Small longhouse	Kleines Langhaus
 Five bays, room for a big family.	Fünf Joche, Platz für eine große Familie.
 Nine bays long, the pride of the village.	Neun Joche lang, der Stolz des Dorfes.
 Stone base, oak frame, tiled roof.	Steinsockel, Eichenrahmen, Ziegeldach.
-Fresh bread for everyone.	Frisches Brot für alle.
+Bakes bread from grain.	Backt Brot aus Getreide.
 Clean water close to the houses.	Sauberes Wasser nah bei den Häusern.
-A strip of golden wheat.	Ein Streifen goldener Weizen.
+Grain for bread. It grows again and again.	Getreide für Brot. Es wächst immer wieder nach.
 Keeps grain dry and mice away.	Hält das Korn trocken und Mäuse fern.
 The goats move in by themselves.	Die Ziegen ziehen von selbst ein.
 Pots and tiles are fired here.	Hier werden Töpfe und Ziegel gebrannt.
-Its wheel has to reach the river.	Ihr Rad muss in den Fluss reichen.
+Twice the bread from the same grain. The wheel has to reach the river.	Doppelt so viel Brot aus demselben Getreide. Das Rad muss in den Fluss reichen.
 For feasts, talks and rituals.	Für Feste, Gespräche und Rituale.
 An open roof for traders and gossip.	Ein offenes Dach für Händler und Klatsch.
 See the whole valley from the top.	Von oben sieht man das ganze Tal.
@@ -489,3 +489,31 @@ Has a wish	Hat einen Wunsch
 Fire	Feuer
 Forest, wood	Wald, Holz
 {0} wants to go here: {1}	{0} möchte hierhin: {1}
+A villager moves in. Give them a task with [{0}].	Ein Bewohner zieht ein. Gib ihm mit [{0}] eine Aufgabe.
+1 villager	1 Bewohner
+finer	feiner
+Grain	Getreide
+Farming	Ackerbau
+reap fields, bring grain to the oven	Felder ernten, Getreide zum Ofen bringen
+1 loaf	1 Brot
+{0} loaves	{0} Brote
+Bread	Brot
+Wheat ripens on finished fields. Farmers reap it and bring the grain to an oven. Whoever has eaten works faster.	Auf fertigen Feldern reift Weizen. Bauern ernten ihn und bringen das Getreide zum Ofen. Wer gegessen hat, arbeitet schneller.
+The wheat is growing: {0} %	Der Weizen wächst: {0} %
+Reap wheat	Weizen ernten
+Bread is baking: {0} %	Brot wird gebacken: {0} %
+The oven needs grain from a field	Der Ofen braucht Getreide von einem Feld
+Bread in the store: {0}	Brot im Vorrat: {0}
+{0} for one more villager: {1} shells	{0} für einen Bewohner mehr: {1} Muscheln
+Loft room planned	Dachkammer geplant
+Bring what it needs, or let the villagers do it.	Bring, was sie braucht, oder überlass es den Bewohnern.
+Loft room	Dachkammer
+Second loft room	Zweite Dachkammer
+Floor and beams	Boden und Balken
+Only a finished house gets a loft room	Nur ein fertiges Haus bekommt eine Dachkammer
+Not enough shells	Zu wenig Muscheln
+Stone path	Steinweg
+Plank path	Bohlenweg
+Lay the way	Weg legen
+Everybody walks faster on it. Set piece to piece.	Darauf laufen alle schneller. Setz Stück an Stück.
+As fast as stone, made of split oak.	So schnell wie Stein, aus gespaltener Eiche.

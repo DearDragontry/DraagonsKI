@@ -77,7 +77,7 @@ namespace Villages
         /// <summary>A building from above: a thatched or tiled roof, a deck, a field, or the glowing outline of a building site.</summary>
         void House(Painter2D p, Site s)
         {
-            var plan = s.plan; var turn = Quaternion.Euler(0, plan.yaw, 0); float hx = Mathf.Max(plan.half.x, 0.6f), hz = Mathf.Max(plan.half.y, 0.6f);
+            if (s.plan.on != null) return; var plan = s.plan; var turn = Quaternion.Euler(0, plan.yaw, 0); float hx = Mathf.Max(plan.half.x, 0.6f), hz = Mathf.Max(plan.half.y, 0.6f);
             Vector2 Q(float x, float z) => At(plan.pos + turn * new Vector3(x * hx, 0, z * hz));
             void Four(Color c, Vector2 a, Vector2 b, Vector2 d, Vector2 e) => Look.Poly(p, c, a.x, a.y, b.x, b.y, d.x, d.y, e.x, e.y);
             if (!s.Complete)
@@ -86,7 +86,7 @@ namespace Villages
                 p.strokeColor = Art.Col("ember"); p.lineWidth = 2.5f; p.BeginPath(); p.MoveTo(Q(-1, -1)); p.LineTo(Q(1, -1)); p.LineTo(Q(1, 1)); p.LineTo(Q(-1, 1)); p.ClosePath(); p.Stroke(); return;
             }
             bool roof = plan.slots.Exists(q => q.item is Item.Thatch or Item.Tile), tiled = plan.slots.Exists(q => q.item == Item.Tile);
-            if (!roof) { Four(Art.Col(plan.id == "field" ? "wheat" : plan.deck > 0 ? "oak" : "oakDark"), Q(-1, -1), Q(1, -1), Q(1, 1), Q(-1, 1)); return; }
+            if (!roof) { Four(Art.Col(plan.id == "field" ? "wheat" : plan.id == "path" ? "stone" : plan.deck > 0 ? "oak" : "oakDark"), Q(-1, -1), Q(1, -1), Q(1, 1), Q(-1, 1)); return; }
             string c0 = tiled ? "tile" : "thatch"; bool along = hx >= hz;   // the ridge runs along the longer side
             Four(Look.Ink, Q(-1.12f, -1.12f), Q(1.12f, -1.12f), Q(1.12f, 1.12f), Q(-1.12f, 1.12f));
             if (along) { Four(Look.Shade(c0, 0.08f), Q(-1, 0), Q(1, 0), Q(1, 1), Q(-1, 1)); Four(Look.Shade(c0, -0.22f), Q(-1, -1), Q(1, -1), Q(1, 0), Q(-1, 0)); }

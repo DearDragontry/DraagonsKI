@@ -33,7 +33,7 @@ namespace Villages
             }
             foreach (var item in new[] { Item.Log, Item.Rods, Item.Reed, Item.Clay, Item.Stone })
                 if (v.Epoch >= Plans.From(item)) Add(1, Wish.Bring, (int)item, luck.Next(2, 1 + v.B.baseCarry));
-            if (p.job < 0) { for (int j = 0; j < v.jobs.Length - (v.Epoch < 4 ? 1 : 0); j++) if (j == 0 || v.Epoch > 0) Add(1.2f, Wish.Work, j); }
+            if (p.job < 0) { for (int j = 0; j < v.jobs.Length; j++) if (Village.JobRaw[j] switch { Item.Log => true, Item.Stone => v.Epoch >= 4, Item.Grain => v.Farms, _ => v.Epoch > 0 }) Add(1.2f, Wish.Work, j); }
             else Add(1.5f, Wish.Rest, p.job);
             if (night > 0.3f) Add(7, Wish.Fire, 0); else if (night <= 0) for (int i = 0; i < Places.Length; i++) Add(0.9f, Wish.Walk, i);
             float pick = (float)luck.NextDouble() * sum;

@@ -165,7 +165,7 @@ namespace Villages
         Gather AddGather(string model, Item item, string verb, Vector3 pos, float scale, float radius)
         {
             var g = Art.Make(model, transform, pos, R(0, 360), scale).AddComponent<Gather>();
-            g.item = item; g.verb = verb;
+            g.item = item; g.verb = verb; if (item is Item.Clay or Item.Stone) Art.Firm(g.gameObject);
             if (item == Item.Clay) { var flat = g.gameObject.AddComponent<BoxCollider>(); flat.isTrigger = true; flat.size = new Vector3(radius * 1.7f, 0.6f, radius * 1.7f); }   // a pit lies in the ground, one stands in it
             else { var c = g.gameObject.AddComponent<SphereCollider>(); c.isTrigger = true; c.radius = radius; c.center = new Vector3(0, item == Item.Stone ? 0.3f : 1, 0); }
             gathers.Add(g);

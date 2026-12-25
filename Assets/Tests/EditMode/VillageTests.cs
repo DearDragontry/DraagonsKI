@@ -120,7 +120,8 @@ namespace Villages.Tests
         [Test] public void PartsFollowBuildingOrderAndCostWhatIsCarried()
         {
             var v = New(); var hut = Place(v, "hut", 10, 12); int cover = hut.plan.slots.FindIndex(s => s.phase == 1);
-            Assert.IsFalse(v.Place(hut, cover)); Assert.IsFalse(v.Place(hut, 0, 0), "empty hands"); v.Gather(Item.Log, 1);
+            Assert.IsFalse(v.Place(hut, cover)); Assert.IsFalse(v.Place(hut, 0, 0), "empty hands"); v.Gather(Item.Log, v.B.partCost - 1); Assert.IsFalse(v.Place(hut, 0, 0), "not enough for a part"); v.Gather(Item.Log, 1);
+            Assert.AreEqual(hut.Needs(Item.Log) * v.B.partCost, v.Needs(Item.Log)); Assert.AreEqual(0, v.B.villagerCarry % v.B.partCost, "nobody carries half a part");
             Assert.IsTrue(v.Place(hut, 0, 0)); Assert.AreEqual(0, v.Carried); Assert.IsFalse(v.Place(hut, 0)); Assert.AreEqual(1, v.Placed);
         }
 
@@ -139,9 +140,9 @@ namespace Villages.Tests
         [Test] public void HousesBringVillagersWhoTakeTasks()
         {
             var v = New(); Assert.IsFalse(v.Assign(0, 1));
-            Finish(v, 0); Assert.AreEqual(6, v.Population); Assert.IsTrue(v.Assign(0, 6)); Assert.IsFalse(v.Assign(1, 1)); Assert.IsFalse(v.Assign(1, -1));
-            Assert.AreEqual(6, v.folk.FindAll(p => p.job == 0).Count); v.Assign(v.folk[2], -1); Assert.AreEqual(-1, v.folk[2].job); Assert.AreEqual(5, v.jobs[0]);
-            var names = new HashSet<string>(); foreach (var p in v.folk) names.Add(p.Name); Assert.AreEqual(6, names.Count);
+            Finish(v, 0); Assert.AreEqual(3, v.Population); Assert.IsTrue(v.Assign(0, 3)); Assert.IsFalse(v.Assign(1, 1)); Assert.IsFalse(v.Assign(1, -1));
+            Assert.AreEqual(3, v.folk.FindAll(p => p.job == 0).Count); v.Assign(v.folk[2], -1); Assert.AreEqual(-1, v.folk[2].job); Assert.AreEqual(2, v.jobs[0]);
+            var names = new HashSet<string>(); foreach (var p in v.folk) names.Add(p.Name); Assert.AreEqual(3, names.Count);
         }
 
         static bool Want(Village v, int n, Wish wish, int thing, int need = 1) => v.Do(new Op { what = Deed.Wish, who = -1, a = n, b = (int)wish, c = thing, x = need });
@@ -154,7 +155,7 @@ namespace Villages.Tests
             v.Gather(Item.Reed, 1); v.Do(new Op { what = Deed.Give, a = 0 }); Assert.AreEqual(Wish.None, one.wish); Assert.AreEqual(1, one.Bond(0)); Assert.Greater(one.mood, mood); Assert.AreEqual(shells + v.B.wishShells, v.Shells);
             Want(v, 1, Wish.Work, 0); v.Assign(0, 1); Assert.AreEqual(0, v.folk[1].job, "the one who wishes for it gets the task");
             Want(v, 1, Wish.Rest, 0); v.Assign(0, -1); Want(v, 2, Wish.Build, Plans.Catalog.FindIndex(p => p.id == "bench"));
-            var bench = Place(v, "bench", 20, 20); v.Gather(Item.Log, 1); v.Place(bench, 0, 0); Assert.AreEqual(4, granted); Assert.AreEqual(1, v.folk[2].Bond(0));
+            var bench = Place(v, "bench", 20, 20); v.Gather(Item.Log, v.B.partCost); v.Place(bench, 0, 0); Assert.AreEqual(4, granted); Assert.AreEqual(1, v.folk[2].Bond(0));
         }
 
         [Test] public void WishesComeByThemselvesFitTheVillageAndFade()
@@ -182,6 +183,71 @@ namespace Villages.Tests
             for (int i = 0; i < sent.Count; i++) Assert.IsTrue(guest.Apply(Op.Read(r)), sent[i].what + " " + i);
             foreach (var p in host.folk) p.left = 0; foreach (var p in guest.folk) p.left = 0;   // only the host counts these
             Assert.AreEqual(JsonUtility.ToJson(host.Save()), JsonUtility.ToJson(guest.Save())); Assert.AreEqual(1, guest.folk[1].Bond(1)); Assert.AreEqual(1, guest.heroes[1].Carried);
+        }
+
+        // ---------- bread ----------
+        /// <summary>A village with a finished field and oven, the wheat is ripe.</summary>
+        static (Village v, Site field, Site oven) Farmland()
+        {
+            var v = New(); for (int e = 0; e < 3; e++) Finish(v, e);
+            v.Farm(v.B.fieldSeconds); return (v, v.sites.Find(s => s.plan.id == "field"), v.sites.Find(s => s.plan.id == "oven"));
+        }
+
+        [Test] public void WheatRipensIsReapedAndGrowsAgain()
+        {
+            var (v, field, oven) = Farmland(); var b = v.B; Assert.IsTrue(v.Farms); Assert.AreEqual(b.fieldGrain, v.Ripe(field)); Assert.AreEqual(0, v.Ripe(oven)); Assert.AreSame(field, v.Nearest(v.Ripe, field.plan.pos));
+            Assert.IsTrue(v.Reap(field, 99, 0)); int mine = Mathf.Min(b.fieldGrain, b.baseCarry); Assert.AreEqual(mine, v.carry[(int)Item.Grain], "a player reaps what they can carry"); Assert.AreEqual(b.fieldGrain - mine, v.Ripe(field));
+            Assert.IsTrue(v.Reap(field, 99)); Assert.AreEqual(0, v.Ripe(field)); Assert.AreEqual(0, field.grown); Assert.IsFalse(v.Reap(field, 1)); Assert.IsFalse(v.Reap(oven, 1));
+            v.Farm(b.fieldSeconds / 2); Assert.AreEqual(0, v.Ripe(field)); v.Farm(b.fieldSeconds / 2); Assert.AreEqual(b.fieldGrain, v.Ripe(field));
+            Assert.IsTrue(v.Stoke(oven, 99, 0)); Assert.AreEqual(0, v.Carried); Assert.AreEqual(mine, oven.grain); Assert.IsFalse(v.Stoke(oven, 1, 0), "empty hands");
+            Assert.IsTrue(v.Stoke(oven, 99)); Assert.AreEqual(0, v.OvenRoom(oven)); Assert.IsFalse(v.Stoke(oven, 1), "the oven is full"); Assert.IsFalse(v.Stoke(field, 1));
+        }
+
+        [Test] public void BreadIsBakedAndEatenAndAMillDoublesIt()
+        {
+            var (v, _, oven) = Farmland(); var b = v.B; v.Stoke(oven, b.loafGrain * 2); foreach (var p in v.folk) p.full = 9999; var one = v.folk[1]; one.full = 0; float mood = one.mood;
+            v.Farm(b.bakeSeconds / 2); Assert.AreEqual(0, v.Bread); v.Farm(b.bakeSeconds / 2); Assert.AreEqual(0, v.Bread, "eaten at once"); Assert.AreEqual(b.mealSeconds, one.full); Assert.Greater(one.mood, mood); Assert.AreEqual(b.loafGrain, oven.grain);
+            for (int e = 3; e < Plans.EpochNames.Length; e++) Finish(v, e); Assert.AreEqual(1, v.Count("mill")); foreach (var p in v.folk) if (p != one) p.full = 9999;
+            v.Farm(b.bakeSeconds); Assert.AreEqual(b.millBread, v.Bread); Assert.AreEqual(0, oven.grain); v.Farm(b.bakeSeconds * 9); Assert.AreEqual(b.millBread, v.Bread, "no bread without grain");
+            v.Farm(b.mealSeconds); Assert.AreEqual(b.millBread - 1, v.Bread, "one was hungry again"); Assert.AreEqual(b.mealSeconds, one.full);
+        }
+
+        [Test] public void BreadIsSavedAndGuestsBakeAlong()
+        {
+            var (v, field, oven) = Farmland(); v.Reap(field, 3); v.Stoke(oven, 5); v.Farm(v.B.bakeSeconds); v.Farm(1);
+            string text = JsonUtility.ToJson(v.Save()); var guest = New(); guest.Load(JsonUtility.FromJson<SaveData>(text)); Assert.AreEqual(text, JsonUtility.ToJson(guest.Save())); Assert.AreEqual(v.B.fieldGrain - 3, guest.Ripe(guest.Find(field.id)));
+            guest.Ask = _ => { }; v.Applied += op => Assert.IsTrue(guest.Apply(op), op.what.ToString()); int grain = guest.Find(oven.id).grain;
+            guest.Farm(v.B.bakeSeconds); Assert.AreEqual(grain, guest.Find(oven.id).grain, "only the host bakes"); v.Farm(v.B.bakeSeconds); Assert.Less(guest.Find(oven.id).grain, grain);
+            v.Reap(field, 99); v.Farm(v.B.fieldSeconds); Assert.IsTrue(v.Reap(field, 2)); Assert.AreEqual(v.Ripe(field), guest.Ripe(guest.Find(field.id)), "ripe on the host is ripe for all"); Assert.AreEqual(v.Bread, guest.Bread);
+            var old = v.Save(); foreach (var s in old.sites) { s.grown = 0; s.grain = -5; } var w = New(); w.Load(old); Assert.IsTrue(w.sites.TrueForAll(s => s.grain == 0));
+        }
+
+        // ---------- loft rooms ----------
+        [Test] public void AHouseGetsTwoLoftRoomsForShellsAndGoods()
+        {
+            foreach (var kind in Plans.Catalog.FindAll(p => p.villagers > 0 && p.on == null))
+            {
+                var v = New(); for (int e = 0; e < Plans.EpochNames.Length; e++) Finish(v, e);
+                var home = v.sites.Find(s => s.plan.id == kind.id); int before = v.Population, houses = v.Count(kind.id), sum = v.B.loftShells[0] + v.B.loftShells[1];
+                for (int stage = 1; stage <= 2; stage++)
+                {
+                    int shells = v.Shells; Assert.GreaterOrEqual(shells, sum); Assert.IsTrue(v.Extend(home), kind.id); var loft = v.sites[v.sites.Count - 1]; Assert.AreEqual(shells - v.B.loftShells[stage - 1], v.Shells); Assert.AreEqual(home.plan.pos, loft.plan.pos);
+                    Assert.IsFalse(v.Extend(home), "one after the other"); Assert.IsFalse(v.CanRaze(loft)); Assert.AreEqual(before + stage - 1, v.Population);
+                    foreach (var part in loft.plan.slots) { var at = part.Center; Assert.IsTrue(Mathf.Abs(at.x) < home.plan.half.x && Mathf.Abs(at.z) < home.plan.half.y, "inside the footprint: " + part.model); }
+                    Assert.IsFalse(v.Place(loft, 0, 0), "costs goods"); Sample.Raise(v, loft); Assert.AreEqual(before + stage, v.Population);
+                }
+                Assert.IsFalse(v.Extend(home), "two are enough"); Assert.AreEqual(houses, v.Count(kind.id)); Assert.IsFalse(v.CanRaze(home));
+                string text = JsonUtility.ToJson(v.Save()); var w = New(); w.Load(JsonUtility.FromJson<SaveData>(text)); Assert.AreEqual(text, JsonUtility.ToJson(w.Save())); Assert.IsNull(w.NextLoft(w.Find(home.id)));
+            }
+        }
+
+        [Test] public void ALoftRoomNeedsAFinishedHouseAndShells()
+        {
+            var v = New(); var hut = Place(v, "hut", 10, 12); Sample.Raise(v, hut, 5); Assert.IsFalse(v.Extend(hut)); Sample.Raise(v, hut); Assert.IsFalse(v.Extend(hut), "not in the first epoch");
+            Finish(v, 0); while (v.Shells >= v.B.loftShells[0] && v.Buy(0)) { } if (v.Shells < v.B.loftShells[0]) Assert.IsFalse(v.Extend(hut), "too few shells");
+            Assert.IsFalse(v.Found("hut+1", new Vector3(30, 0, 30), 0), "not without a house"); Assert.IsFalse(v.Found("hut+2", hut.plan.pos, hut.plan.yaw), "not the second before the first");
+            Finish(v, 1); var house = v.sites.Find(s => s.plan.id == "house4"); var door = house.plan.Door(); Assert.IsTrue(v.Extend(house)); Sample.Raise(v, v.sites[v.sites.Count - 1]); var middle = house.plan.pos;
+            var way = v.paths.Find(door + Vector3.up * 0, middle); Assert.Less((way[way.Count - 1] - middle).magnitude, 1.5f, "still in by the door");
         }
 
         // ---------- goods on the ground ----------
@@ -223,7 +289,7 @@ namespace Villages.Tests
                 d.stations = new StationData[count == 9 ? 3 : 4]; for (int i = 0; i < d.stations.Length; i++) d.stations[i] = new StationData(); d.jobs[3] = 5; d.carry[(int)Item.Reed] = 2;
                 for (int i = 0; i < count; i++) d.buildings[i] = new string(i < 9 ? '1' : '0', first[i].slots.Count);
                 var w = New(); w.Load(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(d)));
-                Assert.AreEqual(776, w.Placed); Assert.AreEqual(4, w.Epoch); Assert.AreEqual(700, w.Shells); Assert.AreEqual(3, w.Strength); Assert.AreEqual(5, w.jobs[3]); Assert.AreEqual(2, w.carry[(int)Item.Reed]); Assert.AreEqual(9, w.sites.Count); Assert.Greater(w.Population, 20);
+                Assert.AreEqual(776, w.Placed); Assert.AreEqual(4, w.Epoch); Assert.AreEqual(700, w.Shells); Assert.AreEqual(3, w.Strength); Assert.AreEqual(5, w.jobs[3]); Assert.AreEqual(2, w.carry[(int)Item.Reed]); Assert.AreEqual(9, w.sites.Count); Assert.Greater(w.Population, 15);
                 w.Milestone += (n, reward) => Assert.Greater(n, 776, "no reward twice");
                 Sample.Raise(w, Place(w, "well", 40, 40)); Assert.AreEqual(2, w.Count("well"));
             }
@@ -260,6 +326,56 @@ namespace Villages.Tests
                     foreach (var q in path) { for (float t = 0; t <= 1; t += 0.05f) { steps++; foreach (var o in all) if (o.Covers(Vector3.Lerp(prev, q, t))) { inside++; break; } } prev = q; }
                 }
             Assert.Less(inside, steps * 0.01f);   // the grid has cells of a metre, so a corner may be cut
+        }
+
+        [Test] public void NobodyWalksWithTheHeadInTheThatch()
+        {
+            var v = New(); for (int e = 0; e < 3; e++) Finish(v, e);
+            foreach (var s in v.sites.FindAll(s => s.plan.villagers > 0))
+            {
+                Vector3 Beside(float x, float away) => s.plan.pos + Quaternion.Euler(0, s.plan.yaw, 0) * new Vector3(x, 0, s.plan.half.y + away);
+                for (float x = -s.plan.half.x; x <= s.plan.half.x; x += 0.5f) Assert.IsFalse(v.paths.Open(Beside(x, 0.25f)), s.plan.id);
+            }
+            var luck = new System.Random(5); var ends = new List<Vector3>(); while (ends.Count < 14) { var p = new Vector3(luck.Next(-40, 40), 0, luck.Next(-20, 50)); if (v.paths.Open(p)) ends.Add(p); }
+            var roofs = v.sites.FindAll(s => s.plan.villagers > 0).ConvertAll(s => { var p = s.plan.At(s.plan.pos, s.plan.yaw); p.half += Vector2.one * 0.25f; return p; }); int under = 0, steps = 0;
+            foreach (var a in ends) foreach (var b in ends) { var prev = a; foreach (var q in v.paths.Find(a, b)) { for (float t = 0; t <= 1; t += 0.05f) { steps++; if (roofs.Exists(r => r.Covers(Vector3.Lerp(prev, q, t)))) under++; } prev = q; } }
+            Assert.Less(under, steps * 0.01f);
+        }
+
+        [Test] public void InAndOutOfAHouseByTheDoor()
+        {
+            foreach (string kind in new[] { "hut", "house4", "house9" })
+                foreach (float yaw in new[] { 0f, 20, 45, 90, 200 })
+                {
+                    var v = New(); v.Lay(Plans.Find(kind).At(new Vector3(-20.3f, 0, 20.6f), yaw)); Sample.Raise(v, v.sites[0]); var p = v.sites[0].plan; var prev = p.pos; bool inside = true;
+                    foreach (var q in v.paths.Find(prev, p.pos + (p.pos - p.Door()) * 2))
+                        for (float t = 0; t <= 1; t += 0.02f)
+                        {
+                            var at = Vector3.Lerp(prev, q, t); if (t == 1) prev = q;
+                            if (!inside || p.Covers(at)) continue;
+                            inside = false; Assert.Less((at - p.Door(0)).magnitude, 1.6f, kind + " " + yaw);
+                        }
+                    Assert.IsFalse(inside, kind + " " + yaw);
+                }
+        }
+
+        [Test] public void WaysLeadAroundWorkplacesOnceTheyAreThere()
+        {
+            var v = New(); var pit = Land.ClayPit; Assert.IsTrue(v.paths.Open(pit)); Finish(v, 0); Assert.AreEqual(1, v.Epoch);
+            foreach (var w in Plans.Workplaces) Assert.AreEqual(w.epoch > 1, v.paths.Open(w.pos), w.pos.ToString());
+            var prev = pit + Vector3.left * 6; foreach (var q in v.paths.Find(prev, pit + Vector3.right * 6)) { for (float t = 0; t < 1; t += 0.05f) Assert.Greater((Vector3.Lerp(prev, q, t) - pit).magnitude, 1.9f); prev = q; }
+        }
+
+        [Test] public void EverybodyTakesTheLaidWayAndIsFasterOnIt()
+        {
+            var v = New(); Finish(v, 0); Assert.AreEqual(0.25f, 1 - 1 / (1 + v.B.roadPace), 0.02f, "a way costs three quarters in Paths, as much as the time on it");
+            Vector3 a = new Vector3(-30, 0, 30), b = new Vector3(18, 0, 30); float Bend(List<Vector3> way) { float most = 0; foreach (var p in way) most = Mathf.Max(most, Mathf.Abs(p.z - 30)); return most; }
+            Assert.Less(Bend(v.paths.Find(a, b)), 1); Site last = null; float x = -24;
+            for (int i = 0; i < 12; i++, x += 3) { var p = v.Snap(Plans.Find("path").At(new Vector3(x + 0.3f, 0, 33.2f), 0)); if (last != null) p = v.Snap(Plans.Find("path").At(last.plan.pos + Vector3.right * 3.4f, 0)); Assert.IsNull(v.Refuses(p)); last = Place(v, "path", p.pos.x, p.pos.z, p.yaw); Sample.Raise(v, last); }
+            Assert.AreEqual(33, last.plan.pos.x - v.sites[v.sites.Count - 12].plan.pos.x, 0.01f, "piece to piece without a gap"); Assert.IsNotNull(v.Refuses(Plans.Find("path").At(last.plan.pos, 0)));
+            var way = v.paths.Find(a, b); Assert.Greater(Bend(way), 2, "the way is worth it"); Assert.Less(way.Count, 14, "straight, not from cell to cell"); foreach (var p in way) Assert.IsTrue(v.paths.Open(p));
+            Assert.AreEqual(1 + v.B.roadPace, v.RoadPace(last.plan.pos)); Assert.AreEqual(1, v.RoadPace(last.plan.pos + Vector3.forward * 4)); Assert.Less(Bend(v.paths.Find(new Vector3(-10, 0, 28), new Vector3(-6, 0, 28))), 3.1f);
+            var cross = Place(v, "planks", 0, 33.2f, 90); Assert.IsNotNull(cross, "ways may cross"); Assert.IsNull(Place(v, "hut", 0, 33.2f), "but nothing is built on them");
         }
 
         [Test] public void WaysCrossTheRiverOnTheBridge()
@@ -401,6 +517,7 @@ namespace Villages.Tests
         {
             var v = New();
             foreach (Item item in Enum.GetValues(typeof(Item))) { Assert.Greater(v.B.values[(int)item], 0); Assert.IsNotEmpty(Names.Of(item)); Assert.IsNotNull(Resources.Load<GameObject>("Models/" + Names.Model(item)), item.ToString()); }
+            foreach (var p in Plans.Catalog) if (p.group != null) Assert.IsNotNull(Resources.Load<Texture2D>("Previews/" + p.id), "picture for the build window: " + p.id);
             Assert.AreEqual(v.stations.Length, World.StationPos.Length); Assert.AreEqual(Plans.EpochNames.Length, Plans.EpochYears.Length); Assert.AreEqual(Plans.EpochNames.Length, Plans.EpochFacts.Length);
         }
 

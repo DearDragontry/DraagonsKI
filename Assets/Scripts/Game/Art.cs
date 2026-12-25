@@ -149,6 +149,13 @@ namespace Villages
         /// <summary>One of the three grown shapes of a tree or bush.</summary>
         public static string Variant(string model, int n) => model + new[] { "", "b", "c" }[n % 3];
 
+        /// <summary>Makes a model solid in its own shape. Its file needs isReadable 1, or the build leaves the shape out.</summary>
+        public static GameObject Firm(GameObject go)
+        {
+            foreach (var f in go.GetComponentsInChildren<MeshFilter>()) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
+            return go;
+        }
+
         public static GameObject Make(string model, Transform parent, Vector3 pos, float yaw = 0, float scale = 1)
             => Make(model, parent, pos, Quaternion.Euler(0, yaw, 0), Vector3.one * scale);
     }

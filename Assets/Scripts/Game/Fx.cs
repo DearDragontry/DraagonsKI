@@ -55,7 +55,7 @@ namespace Villages
             if (raw == Item.Log) Burst(Kind.Chip, at, 9 * amount, Art.Col("cut"), Art.Col("oak"), 0.09f, push, 1.1f, 0.05f, 0.12f, 0.8f);
             else if (raw == Item.Clay) { Burst(Kind.Chip, at, 7 * amount, Art.Col("clay"), Art.Col("daub"), 0.2f, push, 0.9f, 0.05f, 0.13f, 0.7f); Burst(Kind.Dust, at, 2 * amount, Earth, Earth, 0.2f, push * 0.3f, 0.2f, 0.15f, 0.3f, 0.9f, 0.4f); }
             else if (raw == Item.Stone) { Burst(Kind.Chip, at, 6 * amount, Art.Col("stone"), Art.Col("stoneDark"), 0.12f, push, 0.9f, 0.03f, 0.09f, 0.7f); Burst(Kind.Dust, at, 2 * amount, Smoky, Smoky, 0.2f, push * 0.3f, 0.2f, 0.12f, 0.25f, 0.9f, 0.4f); }
-            else if (raw == Item.Reed) Burst(Kind.Straw, at, 9 * amount, Art.Col("reed"), Art.Col("wheat"), 0.25f, push * 0.8f, 0.9f, 0.14f, 0.3f, 0.9f);
+            else if (raw is Item.Reed or Item.Grain) Burst(Kind.Straw, at, 9 * amount, Art.Col("reed"), Art.Col("wheat"), 0.25f, push * 0.8f, 0.9f, 0.14f, 0.3f, 0.9f);
             else { Burst(Kind.Straw, at, 5 * amount, Art.Col("oak"), Art.Col("leafLight"), 0.2f, push * 0.8f, 0.8f, 0.12f, 0.25f, 0.9f); Burst(Kind.Leaf, at, 4 * amount, Art.Col("leafLight"), Art.Col("leaf"), 0.4f, push * 0.4f, 0.7f, 0.08f, 0.14f, 1.8f); }
         }
 

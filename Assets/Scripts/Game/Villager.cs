@@ -30,8 +30,8 @@ namespace Villages
         /// <summary>Who sits where on the logs by the fire, two on each.</summary>
         static readonly Dictionary<int, Villager> seats = new Dictionary<int, Villager>();
         int seat = -1; float sit;
-        static bool Blocked(Vector3 p) => Plans.FirePlace.Exists(o => o.Covers(p)) || V.sites.Exists(s => s.DoneCount > 0 && s.plan.deck <= 0 && s.plan.id is not ("gate" or "field") && s.plan.Covers(p));
-        float Pace => V.VillagerPace * (person == null ? 1 : 1 - V.B.moodPace / 2 + V.B.moodPace * person.mood);
+        static bool Blocked(Vector3 p) => Plans.FirePlace.Exists(o => o.Covers(p)) || V.sites.Exists(s => s.DoneCount > 0 && s.plan.deck <= 0 && !s.plan.Road && s.plan.id is not ("gate" or "field") && s.plan.Covers(p));
+        float Pace => V.VillagerPace * (person == null ? 1 : (1 - V.B.moodPace / 2 + V.B.moodPace * person.mood) * (person.full > 0 ? 1 + V.B.fedPace : 1));
 
         /// <summary>The villager with number n of the village. The number decides how they look, so everybody is the same again after loading. Players <paramref name="wear"/> a colour of their own.</summary>
         public static Villager Create(Transform parent, Vector3 pos, int n, string wear = null, bool young = false)
@@ -220,10 +220,15 @@ namespace Villages
                 var raw = Village.JobRaw[job];
                 var station = V.StationFor(raw);
                 var me = transform.position;
-                if (station != null && station.data.ready > 0 && Wanted(station.product))
+                if (raw == Item.Grain)
+                {
+                    if (V.Nearest(V.Ripe, me) is Site field && V.Nearest(V.OvenRoom, field.plan.pos) != null) yield return Farm(field); else yield return Linger();
+                    continue;
+                }
+                if (station != null && station.data.ready >= V.B.partCost && Wanted(station.product))
                 {
                     brings = station.product; yield return Walk(StationPos(station), 1.8f);
-                    while (count < V.B.villagerCarry && station.Take()) count++;
+                    while (count < V.B.villagerCarry && (count % V.B.partCost > 0 || station.data.ready >= V.B.partCost) && station.Take()) count++;   // half a part helps nobody
                     yield return Deliver(station.product);
                 }
                 else if (Wanted(raw))
@@ -238,8 +243,32 @@ namespace Villages
                     while (count > 0 && station.Put()) count--;
                     Hold(raw, 0);   // was nicht mehr passt, bleibt liegen
                 }
-                else yield return new WaitForSeconds(1.5f);
+                else yield return Linger();
             }
+        }
+
+        /// <summary>A task but nothing to do: not with the head in the thatch, and not on one spot for ever.</summary>
+        IEnumerator Linger()
+        {
+            if (V.paths.Open(transform.position) && Random.value < 0.85f) yield return new WaitForSeconds(1.5f);
+            else yield return Walk(FreeSpot(), 0.2f, 0.5f, 12);
+        }
+
+        /// <summary>Reaps a field and brings the grain to the nearest oven.</summary>
+        IEnumerator Farm(Site field)
+        {
+            var spot = field.ToWorld(new Vector3(Random.Range(-0.7f, 0.7f) * field.plan.half.x, 0, Random.Range(-0.5f, 0.5f) * field.plan.half.y));
+            yield return Walk(spot, 0.6f);
+            Hold(Item.Grain, 0); yield return Swing(Item.Grain, spot);
+            int some = Mathf.Min(V.B.farmerCarry, V.Ripe(field)); if (some == 0 || !V.Reap(field, some)) yield break;
+            Hold(Item.Grain, some);
+            for (int i = 0; i < 20 && count > 0; i++)
+            {
+                if (!(V.Nearest(V.OvenRoom, transform.position) is Site oven)) { yield return new WaitForSeconds(2); continue; }
+                yield return Walk(oven.plan.pos, 2);
+                int fits = Mathf.Min(count, V.OvenRoom(oven)); if (fits > 0 && V.Stoke(oven, fits)) { Hold(Item.Grain, count - fits); Sfx.At("soft", transform.position, 0.6f); }
+            }
+            Hold(Item.Grain, 0);
         }
 
         /// <summary>One of the houses close by.</summary>
@@ -253,7 +282,7 @@ namespace Villages
         /// <summary>Runs into a house, waits there until the rain is over and comes out by the door.</summary>
         IEnumerator Dry(Site house)
         {
-            var turn = Quaternion.Euler(0, house.plan.yaw, 0); var door = house.plan.pos + turn * Vector3.forward * (house.plan.half.y + 1);
+            var turn = Quaternion.Euler(0, house.plan.yaw, 0); var door = house.plan.Door();
             yield return Walk(door, 0.5f, 1.7f, 40);
             if ((Flat(transform.position - door)).magnitude > 2) yield break;
             yield return Walk(house.plan.pos + turn * new Vector3(Random.Range(-0.4f, 0.4f) * house.plan.half.x, 0, Random.Range(-0.3f, 0.3f) * house.plan.half.y), 0.3f, 1.2f, 8);
@@ -311,6 +340,19 @@ namespace Villages
 
         static Vector3 StationPos(Station s) => World.StationPos[System.Array.IndexOf(V.stations, s)];
 
+        /// <summary>Works on something for as long as one harvest takes.</summary>
+        IEnumerator Swing(Item raw, Vector3 at)
+        {
+            float hit = Mathf.PI / 6;
+            for (float t = 0; t < V.B.villagerGatherSeconds; t += Time.deltaTime * Pace)
+            {
+                blow = -70 + 45 * Mathf.Sin(t * 9);
+                if (t >= hit) { hit += 2 * Mathf.PI / 9; Sfx.At(raw == Item.Log ? "chop" : raw == Item.Clay ? "soft" : raw == Item.Stone ? "stone" : "cut", transform.position, 0.45f); Fx.Work(raw, Vector3.Lerp(at, transform.position, 0.35f) + Vector3.up * (raw is Item.Clay or Item.Stone ? 0.2f : 1), transform.position, 0.6f); }
+                yield return null;
+            }
+            blow = 0;
+        }
+
         IEnumerator Harvest(Item raw)
         {
             Transform best = null; float bestD = float.MaxValue; Tree tree = null;
@@ -319,14 +361,7 @@ namespace Villages
             else foreach (var g in Game.I.world.gathers) if (g.item == raw && g.isActiveAndEnabled) Try(g.transform, null);
             if (best == null) { yield return new WaitForSeconds(2); yield break; }
             yield return Walk(best.position, raw == Item.Clay ? 2.4f : 1.1f);
-            float hit = Mathf.PI / 6; Hold(raw, 0);   // the good tells which tool they take
-            for (float t = 0; t < V.B.villagerGatherSeconds; t += Time.deltaTime * Pace)
-            {
-                blow = -70 + 45 * Mathf.Sin(t * 9);
-                if (t >= hit) { hit += 2 * Mathf.PI / 9; Sfx.At(raw == Item.Log ? "chop" : raw == Item.Clay ? "soft" : raw == Item.Stone ? "stone" : "cut", transform.position, 0.45f); Fx.Work(raw, Vector3.Lerp(best.position, transform.position, 0.35f) + Vector3.up * (raw is Item.Clay or Item.Stone ? 0.2f : 1), transform.position, 0.6f); }
-                yield return null;
-            }
-            blow = 0;
+            Hold(raw, 0); yield return Swing(raw, best.position);   // the good tells which tool they take
             if (tree != null && tree.Standing) Game.I.world.Fell(tree, -1, transform.right);
             Hold(raw, V.B.villagerCarry);
 
@@ -355,7 +390,7 @@ namespace Villages
         IEnumerator Deliver(Item what)
         {
             Hold(what, count);
-            while (count > 0)
+            while (count >= V.B.partCost)
             {
                 var s = V.FindOpen(what, transform.position, out int slot);
                 if (s == null) break;
@@ -363,7 +398,7 @@ namespace Villages
                 yield return Walk(p, 1.6f, 1, 999, s);
                 if (s.Needs(what) == 0) { if (s.Complete && (transform.position - p).magnitude < 25) Wave(); continue; }   // somebody else was faster: on to where it is still needed
                 yield return new WaitForSeconds(0.6f / Pace);
-                if (V.Place(s, slot)) { Hold(what, count - 1); Sfx.At(Names.Sound(what), p, 0.6f); }   // war jemand schneller, sucht die Schleife das nächste Teil
+                if (V.Place(s, slot)) { Hold(what, count - V.B.partCost); Sfx.At(Names.Sound(what), p, 0.6f); }   // war jemand schneller, sucht die Schleife das nächste Teil
             }
             // nobody needs it any more: raw goods go to the workplace, the rest stays where it is
             var spare = System.Array.Find(V.stations, s => s.raw == what); brings = null;
@@ -386,7 +421,7 @@ namespace Villages
         {
             item = what; count = n;
             if (held != null) Destroy(held);
-            if (n > 0) held = Art.Make(Names.Model(item), transform, new Vector3(0.27f, 1.5f, 0));
+            if (n > 0) held = Art.Make(Names.Model(item), transform, item == Item.Grain ? new Vector3(0.33f, 1.32f, 0.1f) : new Vector3(0.27f, 1.5f, 0));   // the wide ears not before the face
         }
 
         /// <summary>Walks to a place, at most for some seconds. With a load for a building site they turn round as soon as that does not need it any more.</summary>
@@ -403,7 +438,7 @@ namespace Villages
                     if (Time.time > until || mate != with || job < 0 && follow != led || site != null && (Time.frameCount + person.n) % 15 == 0 && site.Needs(item) == 0)   // who shall come along does not finish the stroll first
                     { walking = false; yield break; }
                     if (d.magnitude <= near || Flat(to - transform.position).magnitude <= stop || Close(path[i], out _) && Close(transform.position, out _)) break;   // the player stands where they want to go
-                    transform.position += d.normalized * Mathf.Min(V.B.villagerSpeed * Pace * factor * (transform.position.y < -0.35f ? 0.5f : 1) * Time.deltaTime, d.magnitude);
+                    transform.position += d.normalized * Mathf.Min(V.B.villagerSpeed * Pace * V.RoadPace(transform.position) * factor * (transform.position.y < -0.35f ? 0.5f : 1) * Time.deltaTime, d.magnitude);
                     Game.I.world.OnGround(transform);
                     transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d), Time.deltaTime * 9);
                     yield return null;

@@ -12,7 +12,7 @@ namespace Villages
     /// <summary>Display, title and pause menu, settings, and the village window with upgrades and tasks.</summary>
     public class Hud : MonoBehaviour
     {
-        public static readonly (string icon, string name, string text)[] Jobs = { ("log", "Wood", "fell, split, set posts"), ("rods", "Rods", "cut and weave"), ("clay", "Clay", "dig, tread, plaster"), ("reed", "Reed", "cut, dry, thatch"), ("stone", "Stone", "gather, set bases and stairs") };
+        public static readonly (string icon, string name, string text)[] Jobs = { ("log", "Wood", "fell, split, set posts"), ("rods", "Rods", "cut and weave"), ("clay", "Clay", "dig, tread, plaster"), ("reed", "Reed", "cut, dry, thatch"), ("stone", "Stone", "gather, set bases and stairs"), ("grain", "Farming", "reap fields, bring grain to the oven") };
 
         Game game; VisualElement bubbles, root, play, menu, village, build, map, black, tasks, load, coldBox, banner, cross, prompt, keys;
         Label nextTitle, chill, epoch, years, count, shells, people, toast, bannerTitle, bannerText;
@@ -59,7 +59,7 @@ namespace Villages
             });
             cross.style.position = Position.Absolute; cross.style.left = cross.style.top = Length.Percent(50); cross.style.width = cross.style.height = 16; cross.style.marginLeft = cross.style.marginTop = -8; play.Add(cross);
             prompt = Note(56, 3).parent; prompt.Clear(); prompt.style.alignItems = Align.Center; toast = Note(74, 8);
-            keys = Sign(play, 300); keys.style.left = 28; keys.style.top = StyleKeyword.Auto; keys.style.bottom = 24; signs.Add(keys);
+            keys = Sign(play, 232); Pad(keys, 9, 14); keys.style.left = 28; keys.style.top = StyleKeyword.Auto; keys.style.bottom = 24; signs.Add(keys);
             var top = Across(play); top.style.top = Length.Percent(11);
             banner = Look.Paint(new VisualElement { pickingMode = PickingMode.Ignore }, (p, w, h) => Look.House(p, w, h, 54)); banner.style.maxWidth = 1000; banner.style.paddingTop = 72; banner.style.paddingBottom = 26; banner.style.paddingLeft = banner.style.paddingRight = 74; banner.style.alignItems = Align.Center; banner.style.opacity = 0; top.Add(banner);
             bannerTitle = Text(banner, 44, true); bannerText = Text(banner, 24); bannerTitle.style.unityTextAlign = bannerText.style.unityTextAlign = TextAnchor.UpperCenter;
@@ -317,6 +317,7 @@ namespace Villages
                 ("house", T("Build"), T("Press {0}, choose a building and look for a place. Then carry the material to the glowing plan and set it there.", K(Act.Build))),
                 ("slots", T("Work it"), T("From the first farmers on, workplaces turn raw goods into posts, daub and thatch. Put material down and lend a hand: hold [{0}].", K(Act.Help))),
                 ("people", T("Villagers"), T("Villagers move into finished houses. Give them tasks and buy upgrades: {0}.", K(Act.Village))),
+                ("bread", T("Bread"), T("Wheat ripens on finished fields. Farmers reap it and bring the grain to an oven. Whoever has eaten works faster.")),
                 ("songs", T("Wishes"), T("Villagers come to you and tell you what they wish for. Look at them and hold [{0}]. Happy people work faster.", K(Act.Use))),
                 ("fire", T("Warm up"), T("When you get cold, warm up by the fire or inside a finished house."))
             }) Slab(c, icon, name, text, out _);
@@ -565,7 +566,7 @@ namespace Villages
             int e = Mathf.Min(v.Epoch, Plans.EpochNames.Length - 1);
             epoch.text = T(Plans.EpochNames[e]); years.text = T(Plans.EpochYears[e]);
             count.text = T("{0} parts set", v.Placed); bar.Set(v.Progress);
-            shells.text = v.Shells.ToString(); people.text = T("{0} villagers", v.Population) + (v.Idle > 0 ? "\n" + T("{0} free", v.Idle) + " [" + Options.KeyName(Act.Village) + "]" : "");
+            shells.text = v.Shells.ToString(); people.text = (v.Population == 1 ? T("1 villager") : T("{0} villagers", v.Population)) + (v.Idle > 0 ? "\n" + T("{0} free", v.Idle) + " [" + Options.KeyName(Act.Village) + "]" : "") + (v.Bread > 0 || v.Farms ? "\n" + (v.Bread == 1 ? T("1 loaf") : T("{0} loaves", v.Bread)) : "");
             if (Time.frameCount % 10 == 0) ShowTasks(v);
             ShowLoad(v);
             coldBox.style.visibility = game.player.cold > 0.3f ? Visibility.Visible : Visibility.Hidden;
@@ -587,7 +588,7 @@ namespace Villages
             foreach (var (act, what) in new[] { (Act.Jump, game.player.Sitting ? T("Stand up") : T("Jump")), (Act.Build, T("Choose a building")), (Act.Village, T("Manage the village")), (Act.Map, T("Map")), (Act.Wave, T("Wave")), (Act.Throw, T("Throw a stick")) }) lines.Add(Options.Hint(act, what));
             lines.Add("[Esc] " + T("Menu"));
             string now = string.Join("\n", lines); if (now == keysShown) return;
-            keysShown = now; keys.Clear(); foreach (string line in lines) Hint(keys, line, 19);
+            keysShown = now; keys.Clear(); foreach (string line in lines) Hint(keys, line, 15);
         }
 
         /// <summary>A row of words in which everything in square brackets is a key.</summary>
@@ -648,7 +649,7 @@ namespace Villages
                 for (int i = 0; i < s.done.Length; i++) if (s.IsOpen(i)) { open++; item = s.plan.slots[i].item; }
                 var row = Row(tasks, 7); Look.Icon(row, item, 38);
                 var words = new VisualElement { pickingMode = PickingMode.Ignore }; words.style.flexGrow = words.style.flexShrink = 1; words.style.flexBasis = 0; row.Add(words);
-                Text(words, 23).text = T(s.plan.name); Small(words, T("{0}: {1} to go", Names.Of(item), open)).style.fontSize = 20;
+                Text(words, 23).text = T(s.plan.name); Small(words, T("{0}: {1} to go", Names.Of(item), open * v.B.partCost)).style.fontSize = 20;
                 var done = Text(row, 21, true); done.text = s.DoneCount * 100 / s.done.Length + " %"; done.style.color = Art.Col("ember");
             }
         }
@@ -719,7 +720,7 @@ namespace Villages
                 Text(card, 25, true).text = T(p.name);
                 var line = Small(card, open ? T(p.text) : T("from “{0}” on", T(Plans.EpochNames[p.epoch]))); line.style.flexGrow = 1; line.style.fontSize = 20;
                 var need = Row(card, 6); need.style.flexWrap = Wrap.Wrap; var parts = new int[Village.Goods]; foreach (var s in p.slots) parts[(int)s.item]++;
-                for (int i = 0; i < parts.Length; i++) if (parts[i] > 0) { var pair = Row(need, 0); Look.Icon(pair, (Item)i, 24).style.marginRight = 3; var n = Text(pair, 20); n.text = parts[i].ToString(); n.style.marginRight = 8; }
+                for (int i = 0; i < parts.Length; i++) if (parts[i] > 0) { var pair = Row(need, 0); Look.Icon(pair, (Item)i, 24).style.marginRight = 3; var n = Text(pair, 20); n.text = (parts[i] * v.B.partCost).ToString(); n.style.marginRight = 8; }
                 var go = Btn(card, goal.id != null && v.Count(p.id) < goal.count ? T("Build ({0} of {1})", v.Count(p.id), goal.count) : T("Build"), () => { Close(); game.builder.Begin(p); }, open);
                 go.style.marginTop = 5; go.style.height = 42; go.style.justifyContent = Justify.Center; go.label.style.fontSize = 24; go.Strong = goal.id != null && v.Count(p.id) < goal.count;
             }

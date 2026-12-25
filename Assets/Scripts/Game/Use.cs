@@ -132,10 +132,11 @@ namespace Villages
 
         public static StationView Create(Transform parent, string model, Vector3 pos, Station s)
         {
-            var v = Art.Make(model, parent, pos).AddComponent<StationView>();
+            var v = Art.Firm(Art.Make(model, parent, pos)).AddComponent<StationView>();
             v.s = s;
             v.verb = s.product == Item.Tile ? Verbs[3] : s.raw == Item.Log ? Verbs[0] : s.raw == Item.Clay ? Verbs[1] : Verbs[2];
             var c = v.gameObject.AddComponent<BoxCollider>(); c.isTrigger = true; c.size = new Vector3(3.2f, 2.2f, 2.8f); c.center = new Vector3(0, 1, 0);
+            if (s.raw == Item.Reed) { var full = v.gameObject.AddComponent<BoxCollider>(); full.size = new Vector3(3.5f, 1.9f, 1); full.center = new Vector3(0.1f, 0.95f, 0.05f); }   // the bundles hang between the thin poles
             return v;
         }
 
@@ -355,13 +356,85 @@ namespace Villages
         }
     }
 
+    /// <summary>A finished house, as long as it can get another loft room.</summary>
+    public class Loft : MonoBehaviour, IUse
+    {
+        Site s; float held;
+        static Village V => Game.I.V;
+        public static void Create(GameObject go, Site s) => go.AddComponent<Loft>().s = s;
+        public string Prompt
+        {
+            get
+            {
+                if (!(V.NextLoft(s) is Plan next)) return null;
+                string what = T("{0} for one more villager: {1} shells", T(next.name), V.B.loftShells[next.stage - 1]);
+                return V.Refuses(next) == null ? Options.Hint(Act.Use, T("{0} (hold)", what)) : what;
+            }
+        }
+        /// <summary>Nobody spends shells by a stray click.</summary>
+        public void Use(float dt)
+        {
+            held = Time.time - last < 0.2f ? held + dt : 0; last = Time.time;
+            if (held < 0.7f || !V.Extend(s)) return;
+            held = 0; Sfx.Play("wood"); Game.I.hud.Banner(T("Loft room planned"), T("Bring what it needs, or let the villagers do it."));
+        }
+        float last;
+        public void Help(float dt) { }
+    }
+
+    /// <summary>A finished field: the wheat grows, ripe it can be reaped.</summary>
+    public class Crop : MonoBehaviour, IUse
+    {
+        Site s; readonly List<Transform> plants = new List<Transform>(); float t; int shown = -1;
+        static Village V => Game.I.V;
+        public static void Create(GameObject go, Site s, IEnumerable<GameObject> plants) { var c = go.AddComponent<Crop>(); c.s = s; foreach (var p in plants) c.plants.Add(p.transform); }
+        public Gear Needs => V.Ripe(s) > 0 && V.Room > 0 ? Names.ToolFor(Item.Grain) : Gear.None;
+        public string Prompt => V.Ripe(s) == 0 ? T("The wheat is growing: {0} %", Mathf.FloorToInt(s.grown * 100)) : V.Room > 0 ? Options.Hint(Act.Use, T("{0} (hold)", T("Reap wheat"))) : Player.Full;
+        public void Use(float dt)
+        {
+            if (V.Ripe(s) == 0 || V.Room <= 0) return;
+            t += dt * V.GatherSpeed; Game.I.player.Swing(t / V.B.gatherSeconds);
+            if (t < V.B.gatherSeconds) return;
+            t = 0; V.Reap(s, 1, V.me); Sfx.Play("cut");
+            var me = Game.I.player.transform; Fx.Work(Item.Grain, me.position + me.forward + Vector3.up * 0.8f, me.position);
+        }
+        public void Help(float dt) { }
+
+        void Update()
+        {
+            int ripe = V.Ripe(s), now = ripe > 0 ? 100 + ripe : Mathf.FloorToInt(s.grown * 50); if (now == shown) return;
+            bool turned = shown < 0 || shown >= 100 != ripe > 0; shown = now;
+            for (int i = 0; i < plants.Count; i++)
+            {
+                plants[i].gameObject.SetActive(ripe == 0 || i * V.B.fieldGrain < ripe * plants.Count); plants[i].localScale = new Vector3(1, Mathf.Lerp(0.15f, 1, s.grown), 1);
+                if (turned) Art.Dye(plants[i].gameObject, _ => ripe > 0 ? "wheat_wheat" : "leafLight_wheat");
+            }
+        }
+    }
+
+    /// <summary>A finished oven: takes grain and bakes bread for the store.</summary>
+    public class Bakery : MonoBehaviour, IUse
+    {
+        Site s; float t;
+        static Village V => Game.I.V;
+        public static void Create(GameObject go, Site s) => go.AddComponent<Bakery>().s = s;
+        static int Mine => V.carry[(int)Item.Grain];
+        public string Prompt => (Mine > 0 && V.OvenRoom(s) > 0 ? Options.Hint(Act.Use, T("Put down: {0}", Names.Of(Item.Grain))) : s.grain >= V.B.loafGrain ? T("Bread is baking: {0} %", Mathf.FloorToInt(s.baked * 100)) : T("The oven needs grain from a field")) + "\n" + T("Bread in the store: {0}", V.Bread);
+        public void Use(float dt)
+        {
+            t -= dt; if (t > 0 || Mine == 0 || V.OvenRoom(s) == 0) return;
+            t = 0.15f; V.Stoke(s, 1, V.me); Sfx.Play("soft");
+        }
+        public void Help(float dt) { }
+    }
+
     /// <summary>Names and hand models of the goods.</summary>
     public static class Names
     {
-        static readonly string[] names = { "Log", "Post", "Rods", "Clay", "Daub", "Reed", "Thatch", "Stone", "Roof tile" };
+        static readonly string[] names = { "Log", "Post", "Rods", "Clay", "Daub", "Reed", "Thatch", "Stone", "Roof tile", "Grain" };
         /// <summary>The tool for getting a raw good.</summary>
-        public static Gear ToolFor(Item raw) => raw switch { Item.Log => Gear.Axe, Item.Rods => Gear.Knife, Item.Reed => Gear.Sickle, Item.Clay => Gear.Spade, Item.Stone => Gear.Pick, _ => Gear.None };
-        static readonly string[] models = { "i_log", "i_post", "i_rods", "i_clay", "i_daub", "i_reed", "i_thatch", "i_stone", "i_tile" };
+        public static Gear ToolFor(Item raw) => raw switch { Item.Log => Gear.Axe, Item.Rods => Gear.Knife, Item.Reed or Item.Grain => Gear.Sickle, Item.Clay => Gear.Spade, Item.Stone => Gear.Pick, _ => Gear.None };
+        static readonly string[] models = { "i_log", "i_post", "i_rods", "i_clay", "i_daub", "i_reed", "i_thatch", "i_stone", "i_tile", "i_grain" };
         public static string Of(Item i) => T(names[(int)i]);
         public static string Model(Item i) => models[(int)i];
         /// <summary>The noise it makes when it is set into a building.</summary>

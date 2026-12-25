@@ -26,6 +26,9 @@ namespace Villages
         /// <summary>One line about what it is good for.</summary>
         public string text = "";
         public int epoch, villagers;
+        /// <summary>A loft room: the kind of house it belongs to, and whether it is the first or the second. It is a building of its own in the same place.</summary>
+        public string on;
+        public int stage;
         public Vector3 pos;
         public float yaw;
         /// <summary>Half footprint for walking around it; zero when villagers may walk through.</summary>
@@ -37,8 +40,14 @@ namespace Villages
         /// <summary>Length in centimetres when it was made to measure, 0 for the usual one, see Plans.Sized.</summary>
         public int cut;
 
+        /// <summary>A piece of a way that everybody walks faster on.</summary>
+        public bool Road => id is "path" or "planks";
+
         /// <summary>The same building at another place. The parts are shared.</summary>
         public Plan At(Vector3 at, float turned) { var p = (Plan)MemberwiseClone(); p.pos = at; p.yaw = turned; return p; }
+
+        /// <summary>Where the door is, on the ground some metres outside the footprint. A longhouse is open at one end, all others face forward.</summary>
+        public Vector3 Door(float before = 1) => pos + Quaternion.Euler(0, yaw, 0) * (id.StartsWith("house") ? new Vector3(0.75f, 0, -half.y - before) : new Vector3(0, 0, half.y + before));
 
         /// <summary>A corner of the footprint in the world, from 0 to 3 around it, moved out by a margin.</summary>
         public Vector3 Corner(int i, float margin = 0) => pos + Quaternion.Euler(0, yaw, 0) * new Vector3((i == 0 || i == 3 ? -1 : 1) * (half.x + margin), 0, (i < 2 ? -1 : 1) * (half.y + margin));
@@ -112,7 +121,7 @@ namespace Villages
         public static Plan Find(string id) => Catalog.Find(p => p.id == id);
 
         /// <summary>From which epoch on a good can be had: clay, stone and the first workplaces come with the farmers, roof tiles with the timber house.</summary>
-        public static int From(Item item) => item switch { Item.Log or Item.Rods or Item.Reed => 0, Item.Tile => 5, _ => 1 };
+        public static int From(Item item) => item switch { Item.Log or Item.Rods or Item.Reed => 0, Item.Tile => 5, Item.Grain => 2, _ => 1 };
 
         /// <summary>Shortest and longest piece in centimetres of what can be made to measure, 0 for all other buildings.</summary>
         public static (int least, int most) Span(string id) => id switch { "fence" => (15, 420), "wall" => (40, 1230), "footbridge" or "bridge" => (500, 2000), _ => (0, 0) };
@@ -134,18 +143,18 @@ namespace Villages
             const string homes = "Homes", work = "Work and food", ways = "Ways and walls", heart = "Meeting places", cosy = "Little things";
             return new List<Plan>
             {
-                In(homes, "Poles and reed. A quick roof for two.", Hut()),
-                In(homes, "Four bays under thatch.", Longhouse("house4", "Small longhouse", 1, 6, 4)),
-                In(homes, "Five bays, room for a big family.", Longhouse("house5", "Longhouse", 2, 8, 5)),
-                In(homes, "Nine bays long, the pride of the village.", Longhouse("house9", "Great longhouse", 3, 12, 9)),
-                In(homes, "Stone base, oak frame, tiled roof.", Baked("timber", "Timber-framed house", 5, 6, new Vector2(5.4f, 4.9f), "Stone base", "Timber frame", "Wattle", "White plaster", "Tiled roof", "Windows and door", "Chimney and stairs")),
-                In(work, "Fresh bread for everyone.", Oven()),
+                In(homes, "Poles and reed. A quick roof for one.", Hut()),
+                In(homes, "Four bays under thatch.", Longhouse("house4", "Small longhouse", 1, 3, 4)),
+                In(homes, "Five bays, room for a big family.", Longhouse("house5", "Longhouse", 2, 4, 5)),
+                In(homes, "Nine bays long, the pride of the village.", Longhouse("house9", "Great longhouse", 3, 6, 9)),
+                In(homes, "Stone base, oak frame, tiled roof.", Baked("timber", "Timber-framed house", 5, 3, new Vector2(5.4f, 4.9f), "Stone base", "Timber frame", "Wattle", "White plaster", "Tiled roof", "Windows and door", "Chimney and stairs")),
+                In(work, "Bakes bread from grain.", Oven()),
                 In(work, "Clean water close to the houses.", Well()),
-                In(work, "A strip of golden wheat.", Field()),
+                In(work, "Grain for bread. It grows again and again.", Field()),
                 In(work, "Keeps grain dry and mice away.", Baked("granary", "Granary", 4, 0, new Vector2(2.2f, 2.2f), "Stone feet", "Floor", "Clay wall", "Thatched roof")),
                 In(work, "The goats move in by themselves.", Baked("pen", "Animal pen with stable", 4, 0, new Vector2(4.6f, 4.4f), "Fence posts", "Wattle fence", "Shelter", "Thatched roof")),
                 In(work, "Pots and tiles are fired here.", Baked("workshop", "Workshop with kiln", 4, 0, new Vector2(3.4f, 3.5f), "Posts and beams", "Thatched roof", "Wattle walls", "Kiln")),
-                In(work, "Its wheel has to reach the river.", Mill()),
+                In(work, "Twice the bread from the same grain. The wheel has to reach the river.", Mill()),
                 In(heart, "For feasts, talks and rituals.", Baked("hall", "Meeting house", 4, 0, new Vector2(3.4f, 3.7f), "Ancestor stones", "Carved pillars", "Thatched roof", "Wattle walls", "Painted clay")),
                 In(heart, "An open roof for traders and gossip.", Market()),
                 In(heart, "See the whole valley from the top.", Tower()),
@@ -158,8 +167,49 @@ namespace Villages
                 In(cosy, "Light for dark evenings.", Thing("torch", "Fire basket", 1, Item.Stone, new Vector2(0.4f, 0.4f), ("basket_fire", 0, 0, 0, 1))),
                 In(cosy, "A few pots by the door.", Thing("pots", "Clay pots", 1, Item.Clay, new Vector2(0.8f, 0.6f), ("pot", -0.4f, 0, 0, 1.1f), ("pot", 0.25f, 0.2f, 60, 0.9f), ("pot", 0.1f, -0.35f, 130, 0.75f))),
                 In(cosy, "Linen that flutters in the wind.", Thing("banner", "Linen banner", 2, Item.Rods, new Vector2(0.7f, 0.3f), ("banner", 0, 0, 0, 1))),
-                Palisade()
-            };
+                Palisade(),
+                In(ways, "Everybody walks faster on it. Set piece to piece.", Way("path", "Stone path", Item.Stone, "roadStone")),
+                In(ways, "As fast as stone, made of split oak.", Way("planks", "Plank path", Item.Post, "roadPlank"))
+            }.WithLofts();
+        }
+
+        /// <summary>Adds the loft rooms of all homes at the end, where they change no number in a save.</summary>
+        static List<Plan> WithLofts(this List<Plan> all)
+        {
+            foreach (var home in all.FindAll(p => p.villagers > 0))
+            {
+                float far = home.half.y - 0.6f;   // the gable of a longhouse
+                for (int stage = 1; stage <= 2; stage++)
+                {
+                    int side = stage == 1 ? 1 : -1;   // at the far end first, then above the door on the other side
+                    all.Add(home.id == "hut" ? Loft(home, stage, new Vector3(side * 1.65f, 1.35f, 0), 90 * side, 1.42f, 0.75f, false)
+                        : home.id == "timber" ? Loft(home, stage, new Vector3(-4, 3.4f, side * 1.6f), -90, 1.45f, 1, false)
+                        : Loft(home, stage, new Vector3(side * 2.75f, 2.5f, side * (far - 1.5f)), 90 * side, 0.973f, 1, true));
+                }
+            }
+            return all;
+        }
+
+        /// <summary>A room under the roof with a dormer. The foot of its front lies on the roof, which rises by slope metres per metre. In a longhouse it has a floor on the posts and a ladder.</summary>
+        static Plan Loft(Plan home, int stage, Vector3 foot, float facing, float slope, float size, bool floor)
+        {
+            bool tiled = home.id == "timber"; string white = tiled ? "White" : "";
+            var p = new Plan { id = home.id + "+" + stage, on = home.id, stage = stage, name = stage == 1 ? "Loft room" : "Second loft room", epoch = Mathf.Max(1, home.epoch), villagers = 1, half = home.half, phases = new[] { "Floor and beams", tiled ? "White plaster" : "Clay daub", tiled ? "Tiled roof" : "Thatched roof" } };
+            var turn = Quaternion.Euler(0, facing, 0); Vector3 At(float x, float y, float z) => foot + turn * (new Vector3(x, y, z / slope) * size);
+            if (floor)
+            {
+                const float high = 2.2f; float z = foot.z, inward = -Mathf.Sign(z);
+                foreach (int e in new[] { -1, 1 }) Beam(p, Item.Post, 0, "post", new Vector3(-1.5f, high, z + e * 1.4f), new Vector3(1.5f, high, z + e * 1.4f), 0.16f);
+                for (int i = -2; i <= 2; i++) Add(p, Item.Post, 0, "plank", new Vector3(i * 0.6f, high + 0.1f, z - 1.5f), Quaternion.LookRotation(Vector3.up, Vector3.forward), new Vector3(2.2f, 3, 1));
+                Add(p, Item.Post, 0, "loftLadder", new Vector3(-0.9f, 0, z + inward * 2.3f), Quaternion.Euler(-inward * 17, 0, 0), Vector3.one);
+            }
+            foreach (int e in new[] { -1, 1 }) Beam(p, Item.Post, 0, "post", At(e * 0.6f, 0, -0.12f), At(e * 0.6f, 0.75f, -0.12f), 0.1f);
+            Beam(p, Item.Post, 0, "post", At(0, 1.25f, -0.05f), At(0, 1.25f, -1.1f), 0.1f);
+            var deep = new Vector3(size, size, size / slope);
+            Add(p, Item.Daub, 1, "loftFront" + white, foot, turn, deep);
+            foreach (int e in new[] { -1, 1 }) Add(p, Item.Daub, 1, "loftCheek" + white, At(e * 0.65f, 0, 0), turn, deep);
+            foreach (string half in new[] { "L", "R" }) Add(p, tiled ? Item.Tile : Item.Thatch, 2, "loft" + (tiled ? "Tile" : "Reed") + half, foot, turn, deep);
+            return p;
         }
 
         /// <summary>The fixed village of the first version: saves from then only tick the parts off, in this order.</summary>
@@ -190,6 +240,9 @@ namespace Villages
 
         /// <summary>The stones of the fire and the three logs to sit on, for walking around them. The first is the fire.</summary>
         public static readonly List<Plan> FirePlace = new List<Plan> { new Plan { id = "fire", half = new Vector2(1.2f, 1.2f) }, SeatLog(30), SeatLog(150), SeatLog(270) };
+        /// <summary>The workplaces and the clay pit with the epoch they come in, for walking around them.</summary>
+        public static readonly List<Plan> Workplaces = new List<Plan> { Workplace(Land.Stations[0], 1, 1.2f, 1.3f), Workplace(Land.Stations[1], 1, 1.6f, 1.6f), Workplace(Land.Stations[2], 1, 1.8f, 0.6f), Workplace(Land.Stations[3], 5, 1.3f, 1), Workplace(Land.ClayPit, 1, 2.4f, 2.4f) };
+        static Plan Workplace(Vector3 at, int epoch, float x, float z) => new Plan { id = "work", pos = at, epoch = epoch, half = new Vector2(x, z) };
         static Plan SeatLog(float a) => new Plan { id = "seat", pos = Dir(a) * 2.3f, yaw = 90 - a, half = new Vector2(1, 0.4f) };
 
         static Vector3 Dir(float degrees) => new Vector3(Mathf.Cos(degrees * Mathf.Deg2Rad), 0, Mathf.Sin(degrees * Mathf.Deg2Rad));
@@ -202,7 +255,7 @@ namespace Villages
 
         static Plan Hut()
         {
-            var p = new Plan { id = "hut", name = "Round hut", epoch = 0, villagers = 2, half = new Vector2(2.6f, 2.6f), phases = new[] { "Pole frame", "Reed cover" } };
+            var p = new Plan { id = "hut", name = "Round hut", epoch = 0, villagers = 1, half = new Vector2(2.6f, 2.6f), phases = new[] { "Pole frame", "Reed cover" } };
             const float r = 2.4f, h = 3.4f;
             var apex = new Vector3(0, h, 0);
             for (int i = 0; i < 10; i++)
@@ -467,6 +520,13 @@ namespace Villages
         {
             var p = new Plan { id = id, name = name, epoch = epoch, half = half, phases = new[] { "Set it up" } };
             foreach (var (model, x, z, yaw, size) in parts) Add(p, item, 0, model, new Vector3(x, 0, z), Quaternion.Euler(0, yaw, 0), Vector3.one * size);
+            return p;
+        }
+
+        /// <summary>Three metres of a way, in two parts.</summary>
+        static Plan Way(string id, string name, Item item, string model)
+        {
+            var p = Thing(id, name, 1, item, new Vector2(1.5f, 0.8f), (model, -0.75f, 0, 0, 1), (model, 0.75f, 0, 180, 1)); p.phases = new[] { "Lay the way" };
             return p;
         }
 

@@ -8,7 +8,7 @@ namespace Villages
     /// <summary>Choosing a place: the planned building follows the eyes of the player, turns with the mouse wheel and says why it does not fit.</summary>
     public class Builder : MonoBehaviour
     {
-        const float Reach = 28, Turn = 15;
+        const float Reach = 28, Turn = 5, Fine = 1;
         Plan kind, plan; bool razing; float yaw; GameObject ghost; Site aimed; readonly List<Renderer> marked = new List<Renderer>(); float ready;
         static Village V => Game.I.V;
         static Material good, bad;
@@ -44,7 +44,7 @@ namespace Villages
             string stop = "[" + Options.KeyName(Act.Help) + "] " + T("Cancel");
             if (razing) return TakeDown(eye, yes, stop);
             float wheel = mouse?.scroll.ReadValue().y ?? 0;
-            if (Mathf.Abs(wheel) > 0.01f) yaw += Mathf.Sign(wheel) * Turn; if (Options.Pressed(Act.Turn)) yaw += 45;
+            if (Mathf.Abs(wheel) > 0.01f) yaw += Mathf.Sign(wheel) * (Keyboard.current?.shiftKey.isPressed == true ? Fine : Turn); if (Options.Pressed(Act.Turn)) yaw += 45;
             var before = plan.slots; plan = V.Snap(kind.At(Spot(eye), yaw)); if (plan.slots != before) Preview();   // bridges and fences fit their length to the place
             string why = V.Refuses(plan);
             ghost.transform.SetPositionAndRotation(plan.pos, Quaternion.Euler(0, plan.yaw, 0));
@@ -58,7 +58,7 @@ namespace Villages
                     if (kind.villagers > 0 || kind.group == "Meeting places" || kind.group == "Work and food" || kind.deck > 0) { Stop(); return null; }   // rows of stakes and little things go on
                 }
             }
-            return T(kind.name) + (plan.cut > 0 ? " · " + T("{0} m long", Number(plan.cut / 100f, "0.#")) : "") + "\n" + (why != null ? T(why) : "[" + Options.KeyName(Act.Use) + "] " + T("Build here")) + " · [" + T("Mouse wheel") + "] " + Options.Hint(Act.Turn, T("Turn")) + " · " + stop;
+            return T(kind.name) + (plan.cut > 0 ? " · " + T("{0} m long", Number(plan.cut / 100f, "0.#")) : "") + "\n" + (why != null ? T(why) : "[" + Options.KeyName(Act.Use) + "] " + T("Build here")) + " · [" + T("Mouse wheel") + "] " + Options.Hint(Act.Turn, T("Turn")) + " " + Mathf.RoundToInt(Mathf.Repeat(yaw, 360)) + "° · [Shift] " + T("finer") + " · " + stop;
         }
 
         /// <summary>Where the eyes meet the ground, not further than one can judge.</summary>
@@ -69,7 +69,8 @@ namespace Villages
             last.y = 0; return last;
         }
 
-        string TakeDown(Transform eye, bool yes, string stop)
+        /// <summary>One frame of looking for a building to take down, and the blow itself when the player says yes.</summary>
+        public string TakeDown(Transform eye, bool yes, string stop)
         {
             var at = Spot(eye); Site best = null; float least = 2.5f;
             foreach (var s in V.sites)
@@ -82,7 +83,7 @@ namespace Villages
             Mark(best);
             if (best == null) return T("Look at the building you want to take down") + " · " + stop;
             if (!V.CanRaze(best)) return T("{0}: people live here", T(best.plan.name)) + " · " + stop;
-            if (yes) { Fx.Finished(best.plan); Sfx.Play("fall", 0.7f); V.Raze(best); aimed = null; marked.Clear(); return null; }
+            if (yes) { Fx.Finished(best.plan); Sfx.Play("fall", 0.7f); V.Raze(best); Mark(null); return null; }
             return "[" + Options.KeyName(Act.Use) + "] " + T("Take down: {0}", T(best.plan.name)) + " · " + stop;
         }
 

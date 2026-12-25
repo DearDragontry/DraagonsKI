@@ -126,7 +126,7 @@ namespace Villages
         static Vector3 Door(Vector3 p)
         {
             Site near = null; foreach (var s in V.sites) if (s.Complete && s.plan.villagers > 0 && (near == null || (s.plan.pos - p).sqrMagnitude < (near.plan.pos - p).sqrMagnitude)) near = s;
-            return near == null ? p : near.plan.pos + Quaternion.Euler(0, near.plan.yaw, 0) * Vector3.forward * (near.plan.half.y + 0.8f);
+            return near == null ? p : near.plan.Door(0.8f);
         }
 
         void Go(Kid k, float dt)

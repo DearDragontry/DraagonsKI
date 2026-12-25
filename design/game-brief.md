@@ -71,13 +71,22 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 
 ## Regeln der Steam-Fassung
 
-**Bauen.** Ein Gebäude darf stehen, wo der Boden eben und trocken ist und nichts anderes steht (`Village.Refuses`). Brücken müssen Wasser queren, die Mühle muss den Fluss erreichen, Palisaden rasten aneinander ein (`Village.Snap`). Häuser, in denen jemand wohnt, bleiben stehen; wer sonst abreißt, gibt die Muscheln zurück. Welche Bauten eine Epoche verlangt, steht in `Plans.Goals`.
+**Bauen.** Ein Gebäude darf stehen, wo der Boden eben und trocken ist und nichts anderes steht (`Village.Refuses`). Brücken müssen Wasser queren, die Mühle muss den Fluss erreichen, Palisaden rasten aneinander ein (`Village.Snap`). Häuser, in denen jemand wohnt, bleiben stehen; wer sonst abreißt, gibt die Muscheln zurück. Welche Bauten eine Epoche verlangt, steht in `Plans.Goals`. Das Mausrad dreht in Schritten von 5 Grad, mit Umschalt von 1 Grad, R um 45 Grad.
 
 **Formeln** (Werte in `balance.json`, beide wachsen in gleichen Schritten, damit man das nächste Ziel im Kopf ausrechnen kann):
 - Erfahrung bis zur nächsten Kraftstufe = `xpBase + xpStep × Stufe` (72 + 36 × Stufe)
-- Muscheln für Meilenstein n (ab 0) = `milestoneBase + milestoneStep × n` (30 + 15 × n)
+- Muscheln für Meilenstein n (ab 0) = `milestoneBase + milestoneStep × n` (15 + 8 × n)
+- Kosten eines Teils = `partCost` Stück der passenden Ware (2). Ein Langhaus mit 115 Teilen braucht also 230 Waren
+- Muscheln je fertige Epoche = gesetzte Teile × `epochRewardShare` (0,5)
+- Bewohner je Haus (`Plans`): Rundhütte 1, Langhaus 3, 4 und 6, Fachwerkhaus 3. Mit den doppelten Kosten dauert ein Durchgang nach Überschlag etwa dreimal so lange wie vorher
 
 **Wünsche** (`Folk.Think`): bauen, etwas bringen, eine Aufgabe, eine Pause, Gesellschaft am Feuer, ein Ausflug. Ein Wunsch folgt immer aus der Lage: was dem Dorf fehlt, was die Person den ganzen Tag tut, die Tageszeit. Höchstens 5 zugleich, nach 7 Minuten verfällt er. Erfüllt: Stimmung +0,25, 15 Muscheln, Freundschaft mit genau diesem Spieler. Verfallen: Stimmung −0,12. Tempo = 0,85 + 0,3 × Stimmung.
+
+**Bauern und Brot** (`Core/Farm.cs`, `Crop` und `Bakery` in `Use.cs`). Auf fertigen Feldern reift Weizen in `fieldSeconds` (180 s) und gibt `fieldGrain` (8) Getreide, danach wächst er neu. Bauern (sechste Aufgabe) und Spieler ernten ihn und bringen ihn zum Ofen, der bis zu `ovenGrain` (16) fasst. Je `loafGrain` (2) Getreide werden in `bakeSeconds` (15 s) ein Brot im Vorrat, mit einer fertigen Mühle `millBread` (2). Jeder isst alle `mealSeconds` (480 s) ein Brot, wird davon um `moodMeal` (0,04) zufriedener und arbeitet um `fedPace` (25 %) schneller. Niemand verhungert, ohne Brot ist alles wie vorher. Ein Feld ernährt so 10 bis 11 Bewohner, mit Mühle doppelt so viele (8 ÷ 2 ÷ 180 × 480).
+
+**Häuser ausbauen** (`Plans.Loft`, `Village.NextLoft`, `Village.Extend`). Jedes fertige Wohnhaus bekommt ab Epoche 2 nacheinander zwei Dachkammern mit Gaube, im Langhaus auch mit Zwischenboden und Leiter. Sie kosten `loftShells` (40, dann 80) Muscheln und je nach Haus 8 bis 16 Teile, gebaut wird wie bei jedem Bau, auch von den Bewohnern. In jede zieht ein Bewohner ein. Eine Dachkammer ist im Code ein eigener Bau am selben Platz (`Plan.on`), sie zählt nicht als Haus für die Ziele einer Epoche und lässt sich nicht abreißen.
+
+**Wege** (`Plans.Way`, `Paths`, `Village.RoadPace`). Flache Steine oder Bohlen (Pfosten), je Stück 3 m und zwei Teile. Die Stücke rasten Ende an Ende ein, dürfen sich kreuzen und durch das Tor führen. Darauf gehen Spieler und Bewohner um `roadPace` (35 %) schneller. In der Wegsuche kostet ein Meter Weg drei Viertel eines Meters Wiese, deshalb nehmen Bewohner ihn genau dann, wenn er Zeit spart. Auf kurzen Strecken unter 10 m gehen sie geradeaus.
 
 **Wildtiere** (`Wild.cs`, Werte unter `beasts` in `balance.json`). 116 Tiere in 28 Gruppen: Hirsche, Hasen, Füchse, Wildschweine, Enten, Krähen, Finken. Fluchtabstand = `flee` × (0,45 bei stillem bis 1,25 bei rennendem Spieler) × (1 − 0,65 × Vertrauen). Vertrauen wächst, solange jemand ruhig zwischen `flee` und `alert` bleibt, voll nach `shy` Sekunden. Flieht eines, flieht die Gruppe. Nachts ziehen sie näher zum Dorf, Enten und Füchse kommen neugierig zu dem, der lange stillsteht. Ein zutrauliches Tier (Vertrauen ab 0,85) lässt sich streicheln und bleibt danach 45 Sekunden bei diesem Spieler. Der Dorfhund (`flee` 0) wohnt im Dorf, kommt auf Winken aus bis zu 45 m angelaufen, begleitet Spieler eine Weile und setzt sich, wo er stehen bleibt. In See, Teich und Fluss springt ab und zu ein Fisch (`Fish.cs`).
 
@@ -98,7 +107,7 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 **Mehrere Spieler.** Jede Änderung am Dorf ist ein `Op`. Der Gastgeber prüft und wendet sie an und schickt sie weiter, dieselben Ops ergeben überall dasselbe Dorf. Kraft und Last gehören jedem Spieler selbst, Muscheln und Verbesserungen allen. Bis zu vier spielen zusammen (`Core/Party.cs`), über Steam (Freunde-Lobby und Valves Relay, `Game/Steam.cs`) oder per Adresse im Heimnetz (`Core/Link.cs`, Port 27418). Das Dorf liegt beim Gastgeber, ein Gast bekommt den Spielstand und danach jede Änderung. Orte von Spielern, Bewohnern und Tieren gehen zehnmal je Sekunde herum. Weicht die Prüfzahl `Village.Sum` ab, holt sich der Gast das Dorf neu. Solange Freunde da sind, hält kein Menü die Zeit an. Jeder Spieler trägt eine eigene Farbe. Mit F winkt man, Bewohner in 14 m Nähe winken zurück. Auf den Stämmen am Feuer und auf Bänken kann man sitzen, wo gerade niemand sitzt; andere sehen das.
 
 ## Features
-- [x] Freies Bauen mit 24 Bauten in fünf Gruppen, Fluss, Bach, See, Teich und Wald
+- [x] Freies Bauen mit 26 Bauten in fünf Gruppen, Fluss, Bach, See, Teich und Wald
 - [x] Bewohner mit Namen, Stimmung und Wünschen, die jeden Spieler einzeln kennen
 - [x] Wald mit bemoosten Stämmen, Pilzen und Wildtieren, die jeden Spieler einzeln bemerken
 - [x] Zusammen spielen: 1 bis 4 Spieler, über Steam oder per Adresse
@@ -106,6 +115,9 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 - [x] Sieben Epochen; Stein und Dachziegel als neue Waren. Ältere Spielstände laden weiter
 - [x] Muscheln, Meilensteine, sieben Verbesserungen, Kraft steigt durch Arbeit
 - [x] Bewohner mit Aufgaben
+- [x] Wege aus Stein und Bohlen, auf denen alle schneller sind
+- [x] Häuser mit zwei Dachkammern ausbauen
+- [x] Bauern, Felder, Ofen und Mühle: Brot macht schneller
 - [x] Kälte, Tag und Nacht
 - [x] Speichern, Startmenü
 - [x] Titelbild, Pausenmenü, fünf Spielstände
