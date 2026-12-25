@@ -81,7 +81,7 @@ Shader "Hidden/Villages/Haze"
                 float bank = Noise(p.xz * 0.11 + _Time.y * float2(0.05, 0.02), 12);
                 float river = smoothstep(-5, 1.5, SAMPLE_TEXTURE2D_LOD(_HazeStream, sampler_LinearClamp, (p.xz - _HazeStreamArea.xy) * _HazeStreamArea.zw, 0).b);
                 float high = max(p.y, 0);   // between the houses it lies lower, below the windows
-                mist = _HazeMist.w * max(max(lake, 0.55 * wood) * exp(-high / 1.1), 0.8 * river * exp(-high / 0.7)) * smoothstep(0.2, 0.8, bank);
+                mist = _HazeMist.w * max(max(lake, 0.55 * wood) * exp(-high / 1.1), 2 * river * exp(-high / 0.9)) * smoothstep(0.2, 0.8, bank);
             }
             air += thin * wide; shade += thin * wide * (1 - lit);
             float stop = 1 - exp(-mist * wide);
