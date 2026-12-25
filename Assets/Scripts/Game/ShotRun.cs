@@ -162,7 +162,6 @@ namespace Villages
             yield return new WaitForSeconds(guest ? 1 : 25); if (!guest) Check(G.players.Count == 1, "Gast ist wieder gegangen");
         }
 
-        /// <summary>Every kind of animal: calm while somebody stands still nearby, and away when somebody comes running.</summary>
         /// <summary>Rain on village, lake and forest, whether people run for a roof, and the rainbow afterwards.</summary>
         IEnumerator Showers()
         {
@@ -181,11 +180,13 @@ namespace Villages
             var one = G.villagers.Find(v => v.Idle); var two = G.villagers.Find(v => v != one && v.Idle);
             if (one != null && two != null)
             {
-                var at = new Vector3(3, 0, 26); one.transform.position = at; two.transform.position = at + new Vector3(1.5f, 0, 0); one.Meet(two, Talk.Gossip[6], Talk.Gossip[7], V.me);
-                G.player.Teleport(at + new Vector3(0.7f, 0.1f, -4), 0); yield return new WaitForSeconds(3); yield return Snap("85_plausch");
+                var at = new Vector3(3, 0, 26); foreach (var v in G.villagers) if (v != one && v != two && (v.transform.position - at).magnitude < 14) v.transform.position += new Vector3(0, 0, 30);
+                one.transform.position = at; two.transform.position = at + new Vector3(1.5f, 0, 0); one.Meet(two, Talk.Gossip[6], Talk.Gossip[7], V.me);
+                G.player.Teleport(at + new Vector3(0.75f, 0.1f, -3.2f), 0, 4); yield return new WaitForSeconds(2); yield return Snap("85_plausch");
             }
         }
 
+        /// <summary>Every kind of animal: calm while somebody stands still nearby, and away when somebody comes running.</summary>
         IEnumerator Animals()
         {
             G.SetTime(0.4f); G.player.enabled = false; Bare(true); float wide = G.player.cam.fieldOfView;

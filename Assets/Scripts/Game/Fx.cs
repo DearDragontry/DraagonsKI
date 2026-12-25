@@ -11,7 +11,7 @@ namespace Villages
     public class Fx : MonoBehaviour
     {
         public enum Kind { Smoke, Dust, Spark, Chip, Straw, Leaf, Firefly, Pollen, Butterfly, Spray, Rain, Drop }
-        public static readonly int[] Limits = { 420, 160, 140, 160, 160, 420, 90, 60, 10, 60, 900, 220 };
+        public static readonly int[] Limits = { 420, 160, 140, 160, 160, 420, 90, 60, 10, 60, 1300, 220 };
 
         public static Fx I { get; private set; }
         /// <summary>Where houses let their smoke out.</summary>
@@ -136,7 +136,7 @@ namespace Villages
                 for (puffs[i] += dt * 2.2f * Mathf.Sqrt(share); puffs[i] > 1; puffs[i]--)
                     Burst(Kind.Smoke, chimneys[i], 1, Smoky, Art.Col("white"), 0.12f, new Vector3(0.05f, 0.8f, 0), 0.1f, 0.6f, 1.25f, 7, 0.62f, false, 110);
 
-            if (Rain.Now > 0) Pour(from, dt * 1100 * share * Rain.Now);
+            if (Rain.Now > 0) Pour(from, dt * 1500 * share * Rain.Now);
             if (Options.I.quality == 0) return;
             var eye = Game.I.player.cam.transform.position;
             for (spray += dt * 11 * share; spray > 1; spray--)   // where the waterfall hits the lake
@@ -157,13 +157,13 @@ namespace Villages
                 if (Beside(eye, 26, Random.value < 0.5f, out var at)) Burst(Kind.Firefly, at + Vector3.up * 1.3f, 1, Color.Lerp(Art.Col("ember"), Art.Col("leafLight"), 0.35f), Art.Col("wheat"), 1.5f, Vector3.zero, 0.25f, 0.11f, 0.17f, 8, 1, false);
         }
 
-        /// <summary>Rain around the eye. Every drop falls to what lies below it, so it stays dry under a roof, and something splashes there.</summary>
+        /// <summary>Rain around the eye, but not right in front of it. Every drop falls to what lies below it, so it stays dry under a roof, and something splashes there.</summary>
         void Pour(Vector3 eye, float n)
         {
             const float high = 8, fast = 13; var way = new Vector3(0.12f, -1, 0.04f); var p = new ParticleSystem.EmitParams(); var s = systems[(int)Kind.Rain];
             for (drops += n; drops > 1; drops--)
             {
-                float a = Random.value * Mathf.PI * 2, r = 24 * Mathf.Sqrt(Random.value); var from = eye + new Vector3(r * Mathf.Cos(a), high, r * Mathf.Sin(a));
+                float a = Random.value * Mathf.PI * 2, r = 24 * Mathf.Sqrt(Random.Range(0.003f, 1)); var from = eye + new Vector3(r * Mathf.Cos(a), high, r * Mathf.Sin(a));
                 float deep = Physics.Raycast(from, way, out var hit, 40, ~0, QueryTriggerInteraction.Ignore) ? hit.distance / way.magnitude : 40; deep = Mathf.Min(deep, from.y - Lake.Level);
                 var c = Color.Lerp(Art.Col("day"), Color.white, 0.6f); c.a = 0.42f;
                 p.position = from; p.velocity = way * fast; p.startLifetime = deep / fast; p.startSize = 3; p.startColor = c; p.rotation3D = Quaternion.LookRotation(way).eulerAngles; s.Emit(p, 1);

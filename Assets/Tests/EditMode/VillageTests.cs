@@ -365,6 +365,11 @@ namespace Villages.Tests
         {
             foreach (var b in LoadBalance().beasts)
             {
+                foreach (var part in new[] { "", "_head", "_leg", "_tail" })   // the editor reads every mesh, a build only those that say so
+                {
+                    string meta = "Assets/Resources/Models/" + b.id + part + ".obj.meta";
+                    if (System.IO.File.Exists(meta)) StringAssert.Contains("isReadable: 1", System.IO.File.ReadAllText(meta), b.id + part);
+                }
                 Assert.Less(b.words, Talk.Animal.Length, b.id); Assert.Greater(b.run, b.walk, b.id); if (b.flee == 0) continue;   // the village dog
                 Assert.Greater(b.alert, b.flee, b.id);
                 Assert.Less(b.flee * 0.45f, 7, b.id + ": somebody creeping gets close enough to see it well");
