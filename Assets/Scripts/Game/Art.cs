@@ -62,6 +62,7 @@ namespace Villages
         {
             var m = new Material(Resources.Load<Material>("Leaf")) { name = name, color = Col(color), enableInstancing = true };
             m.SetTexture("_MaskMap", Masks.Get(mask)); m.SetFloat("_Pattern", (int)Pattern.Leaf); m.SetFloat("_PatternStrength", 0.06f);
+            if (mask is "tuft" or "fern" or "bloom") m.SetFloat("_Displace", 0.2f);   // makes room for buildings, see Common in Village.hlsl
             m.SetFloat("_Sway", mask switch { "broad" or "needle" => 0.03f, "ivy" => 0.012f, "banner" or "sign" => 0.13f, _ => 0.06f });
             return m;
         }

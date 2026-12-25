@@ -16,10 +16,6 @@ Wells lined with split oak planks are among the oldest wooden structures still s
 Some villages guarded themselves with a palisade and a ditch for a time. The longest houses measured up to 45 metres.	Manche Dörfer schützten sich zeitweise mit Palisade und Graben. Die längsten Häuser maßen bis zu 45 Meter.
 Around 4900 BC people met inside a ring of palisades at Goseck, probably for feasts and rituals too. Stores on stone feet kept grain dry and mice away.	In Goseck trafen sich Menschen um 4900 v. Chr. in einem Kreis aus Palisaden, wohl auch für Feste und Rituale. Speicher auf Steinfüßen hielten Korn trocken und Mäuse fern.
 Six thousand years later: the timber-framed house at Heugasse 3 in Esslingen dates from 1261/62. Roof tiles guarded against fire and slowly replaced thatch.	Sechstausend Jahre später: Das Fachwerkhaus in der Heugasse 3 in Esslingen ist auf 1261/62 datiert. Dachziegel schützten vor Feuer und lösten langsam das Reet ab.
-Round hut by the fire	Rundhütte am Feuer
-Round hut by the lake	Rundhütte am See
-Potters' longhouse	Langhaus der Töpfer
-Herders' longhouse	Langhaus der Hirten
 Great longhouse	Großes Langhaus
 Longhouse	Langhaus
 Granary	Getreidespeicher
@@ -121,7 +117,6 @@ Saved villages	Spielstände
 Settings	Einstellungen
 How to play	So wird gespielt
 Quit	Beenden
-Build a Stone Age village, part by part.	Baue ein Steinzeitdorf, Teil für Teil.
 Paused	Pause
 Continue	Weiterspielen
 Save	Speichern
@@ -130,14 +125,11 @@ Save and return to title	Speichern und zum Titelbild
 Save and quit	Speichern und beenden
 All places are taken. Clear one for a new village.	Alle Plätze sind belegt. Leere einen Platz für ein neues Dorf.
 Every village has its own place and saves there by itself.	Jedes Dorf hat seinen eigenen Platz und speichert dort von selbst.
-Free place	Freier Platz
 Really clear?	Wirklich leeren?
 Clear	Leeren
 Play	Spielen
-A cleared village is not deleted. It is kept in the save folder as “alt_dorf…”.	Ein geleertes Dorf wird nicht gelöscht, sondern im Spielordner als „alt_dorf…“ aufgehoben.
 Gather	Sammeln
 Build	Bauen
-Carry the material to the glowing plan and set it there with the same button.	Trage das Material zum leuchtenden Bauplan und setze es dort mit derselben Taste ein.
 Work it	Verarbeiten
 Warm up	Wärmen
 When you get cold, warm up by the fire or inside a finished house.	Wird dir kalt, wärme dich am Feuer oder in einem fertigen Haus.
@@ -181,7 +173,6 @@ Upgrades	Verbesserungen
 Finish a hut, then the first villagers move in.	Baue eine Hütte fertig, dann ziehen die ersten Bewohner ein.
 You are very cold. Go to the fire or into a finished house.	Dir ist sehr kalt. Geh ans Feuer oder in ein fertiges Haus.
 Empty hands	Hände leer
-All buildings are finished.	Alle Bauten sind fertig.
 Wood	Holz
 fell, split, set posts	fällen, spalten, Pfosten setzen
 cut and weave	schneiden und flechten
@@ -190,8 +181,6 @@ cut, dry, thatch	schneiden, trocknen, decken
 gather, set bases and stairs	sammeln, Sockel und Treppen setzen
 Start game	Spiel starten
 a village by hand	ein Dorf von Hand
-{0} of {1} parts	{0} von {1} Teilen
-{0} of {1} parts built	{0} von {1} Teilen gebaut
 last played	zuletzt gespielt
 Fell trees, cut reed and rods, dig clay and later gather stone: hold {0}.	Fälle Bäume, schneide Schilf und Ruten, stich Lehm und sammle später Stein: {0} halten.
 From the first farmers on, workplaces turn raw goods into posts, daub and thatch. Put material down and lend a hand: hold {0}.	Ab den ersten Bauern machst du an Werkplätzen Pfosten, Strohlehm und Reetbündel. Lege Material ab und hilf mit: {0} halten.
@@ -205,7 +194,6 @@ from {0} parts	ab {0} Teilen
 {0} villagers	{0} Bewohner
 {0} free	{0} frei
 Fell a birch (hold {0}) and carry the logs to the glowing plan.	Fälle eine Birke ({0} halten) und trage die Stämme zum leuchtenden Bauplan.
-{0}: {1} × {2} to go	{0}: noch {1} × {2}
 Polished axe	Geschliffenes Beil
 Harvest 35 % faster	Ernten 35 % schneller
 Carrying basket	Tragekorb
@@ -221,3 +209,171 @@ Set 1 more part per click	1 Teil mehr pro Klick setzen
 Work songs	Arbeitslieder
 Villagers 25 % faster	Bewohner 25 % schneller
 Language	Sprache
+Give {0}: {1} ({2} of {3})	{0} geben: {1} ({2} von {3})
+{0} needs: {1} ({2} of {3})	{0} braucht: {1} ({2} von {3})
+{0} follows you to {1}	{0} folgt dir. Ziel: {1}
+Take {0} along to {1}	{0} mitnehmen. Ziel: {1}
+Cancel	Abbrechen
+Build here	Hier bauen
+Mouse wheel	Mausrad
+Turn	Drehen
+Look at the building you want to take down	Sieh das Gebäude an, das weg soll
+{0}: people live here	{0}: Hier wohnt jemand
+Take down: {0}	Abreißen: {0}
+{0} is happy. +{1} shells	{0} freut sich. +{1} Muscheln
+friend	mein Freund
+From a Stone Age camp to a market town, part by part.	Vom Steinzeitlager zur Marktstadt, Teil für Teil.
+{0} parts set, {1} villagers	{0} Teile gesetzt, {1} Bewohner
+Empty slot	Freier Platz
+A cleared village is not deleted. Its file stays in the save folder and only gets a new name.	Ein geleertes Dorf wird nicht gelöscht. Seine Datei bleibt im Speicherordner und bekommt nur einen neuen Namen.
+Press {0}, choose a building and look for a place. Then carry the material to the glowing plan and set it there.	Drücke {0}, wähle ein Gebäude und suche einen Platz. Trage dann das Material zum leuchtenden Plan und setze es dort ein.
+Wishes	Wünsche
+Villagers come to you and tell you what they wish for. Look at them and hold {0}. Happy people work faster.	Bewohner kommen zu dir und sagen, was sie sich wünschen. Sieh sie an und halte {0}. Wer zufrieden ist, arbeitet schneller.
+Your name in the village	Dein Name im Dorf
+Mood	Stimmung
+Nobody has a wish right now. Happy people work faster.	Gerade hat niemand einen Wunsch. Wer zufrieden ist, arbeitet schneller.
+Press [{0}], choose the hut and look for a nice place.	Drücke [{0}], wähle die Hütte und suche einen schönen Platz.
+Every goal is reached. Build as you like with [{0}].	Alle Ziele sind erreicht. Baue mit [{0}], was dir gefällt.
+done	fertig
+Building sites	Baustellen
+{0}: {1} to go	{0}: noch {1}
+What shall we build?	Was bauen wir?
+from “{0}” on	ab „{0}“
+Build ({0} of {1})	Bauen ({0} von {1})
+Take down a building	Gebäude abreißen
+Climb up	Hinaufklettern
+{0} wishes for: {1}. Choose a place	{0} wünscht sich: {1}. Platz aussuchen
+Give {0} the task: {1}	{0} die Aufgabe geben: {1}
+Let {0} rest	{0} ausruhen lassen
+{0} would like to sit by the fire with you	{0} möchte mit dir am Feuer sitzen
+Greet {0}	{0} grüßen
+This comes in a later epoch	Das kommt erst in einer späteren Epoche
+The village has as many buildings as it can take	Mehr Gebäude passen nicht ins Dorf
+A bridge has to cross river or brook	Eine Brücke muss über Fluss oder Bach führen
+Both ends have to reach dry land	Beide Enden müssen auf trockenem Boden liegen
+Too far away from the village	Zu weit weg vom Dorf
+Too close to the water	Zu nah am Wasser
+The ground is not level here	Der Boden ist hier nicht eben
+The wheel has to reach the river	Das Rad muss in den Fluss reichen
+The fire needs its place	Das Feuer braucht seinen Platz
+Workplaces stand here	Hier stehen Werkplätze
+The clay pit is here	Hier ist die Lehmgrube
+The palisade is in the way	Die Palisade ist im Weg
+Something stands here already	Hier steht schon etwas
+Wouldn't it be grand to have this here: {0}?	Wäre das nicht herrlich hier: {0}?
+I keep thinking about it: {0}. That is what we need!	Ich denke ständig daran: {0}. Das brauchen wir!
+My neighbour says I dream too much. But look, there is room for it: {0}.	Mein Nachbar sagt, ich träume zu viel. Aber schau, Platz wäre da: {0}.
+If you find the time: {0}. It would make me so happy.	Wenn du Zeit findest: {0}. Das würde mich so freuen.
+Could you bring me {0}? My back is not what it was.	Bringst du mir {0}? Mein Rücken ist nicht mehr der alte.
+I am making something. All I still need is {0}.	Ich bastle an etwas. Mir fehlt nur noch {0}.
+You always carry so much. Would you spare me {0}?	Du trägst immer so viel. Hast du {0} für mich übrig?
+I am tired of standing around. Let me do this: {0}!	Ich habe genug vom Herumstehen. Lass mich das machen: {0}!
+My hands want something to do. {0}, that would suit me.	Meine Hände wollen etwas tun. {0}, das wäre etwas für mich.
+Give me a task! I am good at this: {0}.	Gib mir eine Aufgabe! Das kann ich gut: {0}.
+Day in, day out the same work. May I rest for a while?	Tagein, tagaus dieselbe Arbeit. Darf ich mich eine Weile ausruhen?
+My arms are sore. A quiet afternoon would do me good.	Mir tun die Arme weh. Ein ruhiger Nachmittag täte mir gut.
+I would like to sit in the sun and do nothing. Just once.	Ich möchte in der Sonne sitzen und nichts tun. Nur einmal.
+The evening is mild. Will you sit by the fire with me?	Der Abend ist mild. Setzt du dich mit mir ans Feuer?
+I know a good story. Come to the fire, I will tell it.	Ich kenne eine gute Geschichte. Komm ans Feuer, ich erzähle sie dir.
+It is dark and I don't like to be alone. Keep me company by the fire?	Es ist dunkel und ich bin ungern allein. Leistest du mir am Feuer Gesellschaft?
+I have not left the village for ages. Take me to this place: {0}!	Ich war ewig nicht aus dem Dorf. Nimm mich mit! Mein Ziel: {0}.
+Is it true what they say about {0}? Show me, I will follow you.	Ist es dort so schön, wie alle sagen? {0}! Zeig mir den Weg, ich folge dir.
+I would so love to see {0}. Will you walk ahead?	{0}, da möchte ich so gern einmal hin. Gehst du voraus?
+Thank you, {1}! I won't forget that.	Danke, {1}! Das vergesse ich dir nicht.
+You are a good soul, {1}.	Du bist eine gute Seele, {1}.
+Oh! For me? You have made my day.	Oh! Für mich? Du hast mir den Tag gerettet.
+That is what I call a neighbour. Thank you!	Das nenne ich gute Nachbarschaft. Danke!
+Look at that! The whole village will hear about it.	Schau an! Das erzähle ich im ganzen Dorf.
+Never mind. I will manage on my own.	Schon gut. Ich schaffe das allein.
+Forget it, it was only a thought.	Vergiss es, war nur so ein Gedanke.
+Nobody listens to me.	Auf mich hört ja keiner.
+Good day, {1}!	Guten Tag, {1}!
+Ah, {1}! Good to see you.	Ah, {1}! Schön, dich zu sehen.
+Hello there!	Hallo du!
+Fine weather for thatching, isn't it?	Gutes Wetter zum Dachdecken, nicht wahr?
+Mind the mud, {1}.	Pass auf den Matsch auf, {1}.
+{1}, my friend! Come, come!	{1}! Komm her, komm her!
+There you are, {1}! I was just talking about you.	Da bist du ja, {1}! Gerade habe ich von dir erzählt.
+{1}! I have saved you a place by the fire.	{1}! Ich habe dir einen Platz am Feuer freigehalten.
+Still awake, {1}?	Noch wach, {1}?
+Listen. The owl.	Hör mal. Die Eule.
+Come closer to the fire, it is getting cold.	Komm näher ans Feuer, es wird kalt.
+The stars are bright tonight.	Die Sterne leuchten hell heute Nacht.
+That looks heavy, {1}!	Das sieht schwer aus, {1}!
+Careful with your back!	Denk an deinen Rücken!
+You carry like an ox.	Du trägst wie ein Ochse.
+You are shivering, {1}! Off to the fire with you.	Du zitterst ja, {1}! Ab ans Feuer mit dir.
+Your lips are blue. Warm yourself!	Deine Lippen sind blau. Wärm dich auf!
+Timber! Did you see that?	Baum fällt! Hast du das gesehen?
+That was a mighty one!	Das war ein mächtiger!
+Whoa, watch where it falls!	Oha, pass auf, wohin er fällt!
+Two at once! Then nothing can go wrong today.	Gleich zwei! Dann kann heute nichts schiefgehen.
+You two are always together.	Ihr zwei seid immer zusammen.
+Many hands, quick end. Good that you are all here!	Viele Hände, schnelles Ende. Gut, dass ihr alle da seid!
+It is finished! Look at it!	Es ist fertig! Schau es dir an!
+Our village is growing.	Unser Dorf wächst.
+My grandmother would not believe this.	Meine Großmutter würde das nicht glauben.
+Shh. A deer, over there.	Psst. Ein Reh, da drüben.
+Did you see the fox?	Hast du den Fuchs gesehen?
+The hares are bold this year.	Die Hasen sind frech dieses Jahr.
+the lake	der See
+the river	der Fluss
+the old forest	der alte Wald
+the brook	der Bach
+The Market Town	Die Marktstadt
+around AD 1400	um 1400 n. Chr.
+Towns grew around their markets, and nearly every stream turned a mill: the Domesday Book of 1086 already counts about six thousand of them in England.	Städte wuchsen um ihre Märkte, und fast jeder Bach trieb eine Mühle: Das Domesday Book von 1086 zählt in England schon rund sechstausend.
+Homes	Häuser
+Work and food	Arbeit und Essen
+Ways and walls	Wege und Wälle
+Meeting places	Treffpunkte
+Little things	Kleinigkeiten
+Poles and reed. A quick roof for two.	Stangen und Schilf. Ein schnelles Dach für zwei.
+Four bays under thatch.	Vier Joche unter Schilf.
+Small longhouse	Kleines Langhaus
+Five bays, room for a big family.	Fünf Joche, Platz für eine große Familie.
+Nine bays long, the pride of the village.	Neun Joche lang, der Stolz des Dorfes.
+Stone base, oak frame, tiled roof.	Steinsockel, Eichenrahmen, Ziegeldach.
+Fresh bread for everyone.	Frisches Brot für alle.
+Clean water close to the houses.	Sauberes Wasser nah bei den Häusern.
+A strip of golden wheat.	Ein Streifen goldener Weizen.
+Keeps grain dry and mice away.	Hält das Korn trocken und Mäuse fern.
+The goats move in by themselves.	Die Ziegen ziehen von selbst ein.
+Pots and tiles are fired here.	Hier werden Töpfe und Ziegel gebrannt.
+Its wheel has to reach the river.	Ihr Rad muss in den Fluss reichen.
+For feasts, talks and rituals.	Für Feste, Gespräche und Rituale.
+An open roof for traders and gossip.	Ein offenes Dach für Händler und Klatsch.
+See the whole valley from the top.	Von oben sieht man das ganze Tal.
+Crosses the brook in the west.	Führt im Westen über den Bach.
+Footbridge	Steg
+Crosses the river in the east.	Führt im Osten über den Fluss.
+River bridge	Flussbrücke
+Four sharpened stakes. Line them up.	Vier Stücke Pfahlreihe. Setze sie aneinander.
+The way through the palisade.	Der Weg durch die Palisade.
+Low and woven. Keeps hens in and goats out.	Niedrig und geflochten. Hühner bleiben drin, Ziegen draußen.
+Someone will sit down here.	Hier setzt sich bestimmt jemand hin.
+Log bench	Baumbank
+Light for dark evenings.	Licht für dunkle Abende.
+Fire basket	Feuerkorb
+A few pots by the door.	Ein paar Töpfe neben der Tür.
+Clay pots	Tontöpfe
+Linen that flutters in the wind.	Leinen, das im Wind flattert.
+Linen banner	Leinenfahne
+Round hut	Rundhütte
+Village gate	Dorftor
+Piles	Pfähle
+Beams	Balken
+Planks	Bohlen
+Handrail	Geländer
+Wheat field	Weizenfeld
+Wattle edge	Flechtrand
+Seed	Aussaat
+Market hall	Markthalle
+Stalls	Stände
+Goods	Waren
+Lookout tower	Aussichtsturm
+Watermill	Wassermühle
+Water wheel	Wasserrad
+Set it up	Aufstellen
+Choose a building	Gebäude aussuchen
+Turn the building	Gebäude drehen

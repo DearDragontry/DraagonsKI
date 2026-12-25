@@ -16,7 +16,7 @@ namespace Villages
     public class Tree : MonoBehaviour, IUse
     {
         GameObject crown, stump; CapsuleCollider body;
-        int hits; bool landed; float swing, regrow, falling = -1; Vector3 fallAxis; Quaternion upright;
+        int hits; bool landed, gone; float swing, regrow, falling = -1; Vector3 fallAxis; Quaternion upright;
 
         public static Tree Create(Transform parent, string model, Vector3 pos, float yaw, float scale)
         {
@@ -29,7 +29,9 @@ namespace Villages
             return t;
         }
 
-        public bool Standing => falling < 0 && regrow <= 0;
+        public bool Standing => !gone && falling < 0 && regrow <= 0;
+        /// <summary>Takes it away for good, because something is built here.</summary>
+        public void Clear() { gone = true; gameObject.SetActive(false); }
         public string Prompt => !Standing ? null : Game.I.V.Room > 0 ? T("Fell the tree (hold)") : Player.Full;
 
         public void Use(float dt)
@@ -44,7 +46,7 @@ namespace Villages
             var me = Game.I.player.transform.position; Fx.Work(Item.Log, transform.position + (me - transform.position).normalized * 0.35f + Vector3.up * 1.1f, me); Fx.Leaves(transform.position + Vector3.up * 3.5f, 1.2f, 4);
             if (hits < v.B.chopHits) return;
             v.Gather(Item.Log, v.B.logsPerTree);
-            Fell(Game.I.player.transform.right);
+            Game.I.world.Fell(this, v.me, Game.I.player.transform.right);
         }
         public void Help(float dt) { }
 
@@ -99,7 +101,7 @@ namespace Villages
     /// <summary>A workplace in the world. Shows every piece that lies on it.</summary>
     public class StationView : MonoBehaviour, IUse
     {
-        Station s; float t, sound;
+        Station s; float t, sound, helped;
         readonly List<GameObject> shown = new List<GameObject>();
         int shownWork = -1, shownReady = -1;
         static readonly string[] Verbs = { "Split logs", "Tread clay with straw", "Turn the reed", "Shape and fire tiles" };
@@ -133,8 +135,8 @@ namespace Villages
             t -= dt;
             if (t > 0) return;
             var v = Game.I.V;
-            if (v.carry[(int)s.raw] > 0 && s.Put()) v.carry[(int)s.raw]--;
-            else if (v.Room > 0 && s.Take()) v.carry[(int)s.product]++;
+            if (v.carry[(int)s.raw] > 0 && s.Free > 0) s.Put(v.me);
+            else if (v.Room > 0 && s.data.ready > 0) s.Take(v.me);
             else return;
             t = 0.15f;
             Sfx.Play("soft");
@@ -143,8 +145,8 @@ namespace Villages
         public void Help(float dt)
         {
             if (s.data.working.Count == 0) return;
-            s.Tick(dt * (Game.I.V.B.helpFactor - 1));
-            sound -= dt;
+            helped += dt; sound -= dt;
+            if (helped > 0.2f) { Game.I.V.Do(new Op { what = Deed.Help, who = Game.I.V.me, a = System.Array.IndexOf(Game.I.V.stations, s), x = helped * (Game.I.V.B.helpFactor - 1) }); helped = 0; }
             if (sound > 0) return;
             sound = 0.45f;
             Sfx.Play(s.raw == Item.Log ? "chop" : "soft", 0.7f); Pop.Play(gameObject);
@@ -189,9 +191,14 @@ namespace Villages
         /// <summary>Gives it another home. It walks there, or stands there at once.</summary>
         public void Move(Vector3 to, float within, bool now)
         {
-            home = to; radius = within; var c = Random.insideUnitCircle * within; target = to + new Vector3(c.x, 0, c.y); wait = 0;
+            penned = true;
+            home = to; radius = within; target = Somewhere(); wait = 0;
             if (now) { transform.localPosition = target; Game.I.world.OnGround(transform); }
         }
+
+        /// <summary>A place near home where nothing is built, or home itself.</summary>
+        Vector3 Somewhere() { for (int i = 0; i < 8; i++) { var c = Random.insideUnitCircle * radius; var p = home + new Vector3(c.x, 0, c.y); if (penned || Game.I.V.paths.Open(p)) return p; } return home; }
+        bool penned;
 
         Roamer Begin(Vector3 to, float within) { own = Random.Range(0, 100f); home = to; radius = within; target = transform.localPosition; wait = Random.Range(0, 6f); return this; }
 
@@ -215,7 +222,7 @@ namespace Villages
             head.localRotation = Quaternion.Euler(Mathf.SmoothStep(0, 78, bow) + bow * 4 * Mathf.Sin(Time.time * 5 + own), 30 * (1 - bow) * (1 - swing) * (Mathf.PerlinNoise(own, Time.time * 0.3f) - 0.5f), 0);
             if (wait > 0) return;
             var d = target - transform.localPosition; d.y = 0;
-            if (d.magnitude < 0.1f) { var c = Random.insideUnitCircle * radius; target = home + new Vector3(c.x, 0, c.y); wait = Random.Range(2, 9f); if (!hen && Random.value < 0.2f) Sfx.At("goat", transform.position, 0.5f); return; }
+            if (d.magnitude < 0.1f) { target = Somewhere(); wait = Random.Range(2, 9f); if (!hen && Random.value < 0.2f) Sfx.At("goat", transform.position, 0.5f); return; }
             transform.localPosition += d.normalized * Mathf.Min((hen ? 0.45f : 0.7f) * Time.deltaTime, d.magnitude);
             Game.I.world.OnGround(transform);
             transform.localRotation = Quaternion.Slerp(transform.localRotation, Quaternion.LookRotation(d), Time.deltaTime * 4);

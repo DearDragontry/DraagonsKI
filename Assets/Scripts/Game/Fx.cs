@@ -11,7 +11,7 @@ namespace Villages
     public class Fx : MonoBehaviour
     {
         public enum Kind { Smoke, Dust, Spark, Chip, Straw, Leaf, Firefly, Pollen, Butterfly, Spray }
-        public static readonly int[] Limits = { 260, 160, 140, 160, 160, 420, 90, 60, 10, 60 };
+        public static readonly int[] Limits = { 420, 160, 140, 160, 160, 420, 90, 60, 10, 60 };
 
         public static Fx I { get; private set; }
         /// <summary>Where houses let their smoke out.</summary>
@@ -56,6 +56,8 @@ namespace Villages
             else { Burst(Kind.Straw, at, 5 * amount, Art.Col("oak"), Art.Col("leafLight"), 0.2f, push * 0.8f, 0.8f, 0.12f, 0.25f, 0.9f); Burst(Kind.Leaf, at, 4 * amount, Art.Col("leafLight"), Art.Col("leaf"), 0.4f, push * 0.4f, 0.7f, 0.08f, 0.14f, 1.8f); }
         }
 
+        /// <summary>A happy villager: a little shower of sparks.</summary>
+        public static void Joy(Vector3 at) => Burst(Kind.Pollen, at, 16, Art.Col("flame"), Art.Col("white"), 0.35f, Vector3.up * 0.9f, 0.9f, 0.05f, 0.11f, 1.6f, 1, false);
         /// <summary>Drops thrown up where something moves in shallow water.</summary>
         public static void Splash(Vector3 at) => Burst(Kind.Chip, new Vector3(at.x, Lake.Level + 0.05f, at.z), 7, Art.Col("day"), Art.Col("white"), 0.25f, Vector3.up * 1.5f, 0.6f, 0.03f, 0.07f, 0.5f);
 
@@ -126,8 +128,10 @@ namespace Villages
                 Burst(Kind.Spark, new Vector3(0, 0.5f, 0), 1, Art.Col("ember"), Art.Col("flame"), 0.28f, new Vector3(0.12f, 1.7f, 0), 0.5f, 0.03f, 0.075f, 2.1f, 1, false, 60);
             for (smoke += dt * 2.6f * Mathf.Sqrt(share); smoke > 1; smoke--)
                 Burst(Kind.Smoke, new Vector3(0, 1.35f, 0), 1, Color.Lerp(Smoky, Art.Col("stoneDark"), 0.4f), Smoky, 0.1f, new Vector3(0.05f, 1.05f, 0), 0.08f, 0.35f, 0.6f, 4.6f, 0.3f, false, 80);
+            var from = Game.I.player.cam.transform.position;
             while (puffs.Count < chimneys.Count) puffs.Add(Random.value);
             for (int i = 0; i < chimneys.Count; i++)
+                if ((chimneys[i] - from).sqrMagnitude < 90 * 90)
                 for (puffs[i] += dt * 2.2f * Mathf.Sqrt(share); puffs[i] > 1; puffs[i]--)
                     Burst(Kind.Smoke, chimneys[i], 1, Smoky, Art.Col("white"), 0.12f, new Vector3(0.05f, 0.8f, 0), 0.1f, 0.6f, 1.25f, 7, 0.62f, false, 110);
 
@@ -155,9 +159,9 @@ namespace Villages
         static bool Beside(Vector3 eye, float reach, bool reeds, out Vector3 at)
         {
             var world = Game.I.world; at = default;
-            for (int i = 0; i < 24; i++)
+            for (int i = 0; i < 70; i++)
             {
-                if (reeds) { var g = world.gathers[Random.Range(0, world.gathers.Count)]; if (g.item != Item.Reed) continue; at = g.transform.position; }
+                if (reeds) { var g = world.gathers[Random.Range(0, world.gathers.Count)]; if (g.item != Item.Reed || !g.isActiveAndEnabled) continue; at = g.transform.position; }
                 else { var t = world.trees[Random.Range(0, world.trees.Count)]; if (!t.Standing) continue; at = t.transform.position; }
                 if ((at - eye).sqrMagnitude < reach * reach) return true;
             }

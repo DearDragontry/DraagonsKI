@@ -1,13 +1,24 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using static Villages.Lang;
 
 namespace Villages
 {
-    /// <summary>A villager who runs one whole chain: gather, process, carry, build. Without a task they stroll.</summary>
-    public class Villager : MonoBehaviour
+    /// <summary>
+    /// A villager who runs one whole chain: gather, process, carry, build. Without a task they stroll. They look at whoever comes close, tell their
+    /// wishes to the nearest player and follow whoever shows them the way. The host moves them; for a guest they only copy what the host says.
+    /// </summary>
+    public class Villager : MonoBehaviour, IUse
     {
-        public int job = -1;
+        /// <summary>Name, task, mood and wish. Null for people who only stand for a picture.</summary>
+        public Person person;
+        int job => person?.job ?? -1;
+        /// <summary>The player they follow, or -1.</summary>
+        public int follow = -1;
+        /// <summary>Seconds until they start to talk to a player on their own again.</summary>
+        public float quiet;
+        bool told = true; float wave, look;
         public float Size { get; private set; }
         public bool Sitting => sit > 0;
         Transform[] limbs, joints; Renderer[] near, far; Renderer body, face, lap; Vector3 at; float posed; bool whole; Transform head; GameObject held; public bool Carries(Renderer r) => held != null && r.transform.IsChildOf(held.transform);
@@ -17,10 +28,10 @@ namespace Villages
         const float Neck = 1.36f;
         static Village V => Game.I.V;
         /// <summary>Who sits where on the logs by the fire, two on each.</summary>
-        static readonly Villager[] seats = new Villager[6];
+        static readonly Dictionary<int, Villager> seats = new Dictionary<int, Villager>();
         int seat = -1; float sit;
-        static bool Blocked(Vector3 p) => Plans.FirePlace.Exists(o => o.Covers(p)) || V.sites.Exists(s => s.DoneCount > 0 && s.plan.Covers(p));
-        float Pace => V.VillagerPace;
+        static bool Blocked(Vector3 p) => Plans.FirePlace.Exists(o => o.Covers(p)) || V.sites.Exists(s => s.DoneCount > 0 && s.plan.deck <= 0 && s.plan.id is not ("gate" or "field") && s.plan.Covers(p));
+        float Pace => V.VillagerPace * (person == null ? 1 : 1 - V.B.moodPace / 2 + V.B.moodPace * person.mood);
 
         /// <summary>The villager with number n of the village. The number decides how they look, so everybody is the same again after loading.</summary>
         public static Villager Create(Transform parent, Vector3 pos, int n)
@@ -58,12 +69,87 @@ namespace Villages
         public static Vector3 FreeSpot()
         {
             Vector3 spot;
-            do { var c = Random.insideUnitCircle * 20; spot = new Vector3(c.x, 0, c.y + 2); }
-            while (Blocked(spot));
-            return spot;
+            // where people live: around the fire, or around one of the buildings
+            var s = V.sites.Count > 0 && Random.value < 0.5f ? V.sites[Random.Range(0, V.sites.Count)] : null; var heart = s != null && s.Complete ? s.plan.pos : new Vector3(0, 0, 2); float wide = heart.z == 2 ? 18 : 12;
+            for (int i = 0; ; i++) { var c = Random.insideUnitCircle * wide; spot = heart + new Vector3(c.x, 0, c.y); if (V.paths.Open(spot) || i > 60) return spot; }
         }
 
-        void OnEnable() => StartCoroutine(Live());
+        void OnEnable() { if (person != null && !V.Guest) StartCoroutine(Live()); }
+        /// <summary>Gives the body its person, and with it a life.</summary>
+        public Villager Be(Person p)
+        {
+            person = p;
+            var c = gameObject.AddComponent<CapsuleCollider>(); c.isTrigger = true; c.radius = 0.42f; c.height = 1.9f; c.center = new Vector3(0, 0.95f, 0);
+            if (isActiveAndEnabled) OnEnable();
+            return this;
+        }
+
+        // ---------- talking with the players ----------
+        /// <summary>A new wish: they will come and say so.</summary>
+        public void Wishes() => told = false;
+        public void Wave(float seconds = 1.6f) => wave = seconds;
+
+        public string Prompt
+        {
+            get
+            {
+                if (person == null) return null;
+                string name = person.Name;
+                switch (person.wish)
+                {
+                    case Wish.Bring: return V.carry[person.thing] > 0 ? T("Give {0}: {1} ({2} of {3})", name, Names.Of((Item)person.thing), person.have, person.need) : T("{0} needs: {1} ({2} of {3})", name, Names.Of((Item)person.thing), person.have, person.need);
+                    case Wish.Build: return T("{0} wishes for: {1}. Choose a place", name, T(Plans.Catalog[person.thing].name));
+                    case Wish.Work: return T("Give {0} the task: {1}", name, T(Hud.Jobs[person.thing].name));
+                    case Wish.Rest: return T("Let {0} rest", name);
+                    case Wish.Walk: return follow == V.me ? T("{0} follows you to {1}", name, T(Folk.Places[person.thing].name)) : T("Take {0} along to {1}", name, T(Folk.Places[person.thing].name));
+                    case Wish.Fire: return T("{0} would like to sit by the fire with you", name);
+                }
+                return job < 0 ? T("Greet {0}", name) : null;
+            }
+        }
+
+        float used;
+        public void Use(float dt)
+        {
+            if (Time.time < used) return;
+            used = Time.time + 0.6f; int me = V.me;
+            switch (person.wish)
+            {
+                case Wish.Bring: if (V.carry[person.thing] > 0) { V.Do(new Op { what = Deed.Give, who = me, a = person.n }); Sfx.Play("soft"); } break;
+                case Wish.Build: Game.I.builder.Begin(Plans.Catalog[person.thing]); break;
+                case Wish.Work: V.Assign(person, person.thing); Sfx.Play("wood"); break;
+                case Wish.Rest: V.Assign(person, -1); Sfx.Play("soft"); break;
+                default: V.Do(new Op { what = Deed.Greet, who = me, a = person.n, b = person.wish == Wish.Walk ? 1 : 0 }); used = Time.time + 3; break;
+            }
+        }
+        public void Help(float dt) { }
+
+        /// <summary>Goes to the nearest player and says what is on their mind.</summary>
+        IEnumerator Tell()
+        {
+            told = true; var to = Game.I.Nearest(transform.position, out float far);
+            if (to == null || far > 45) yield break;
+            for (int i = 0; i < 5 && far > 3.2f; i++) { yield return Walk(to.at, 2.4f, 1, 3); far = Flat(to.at - transform.position).magnitude; }
+            if (far > 8 || person.wish == Wish.None) yield break;
+            Wave(); for (float t = 0; t < 2.6f; t += Time.deltaTime) { Face(to.at); yield return null; }
+        }
+
+        /// <summary>Walks after a player who shows the way.</summary>
+        IEnumerator Follow()
+        {
+            for (float left = 240; left > 0 && follow >= 0 && person.wish == Wish.Walk; )
+            {
+                var who = Game.I.players.Find(p => p.hero == follow); if (who == null) break;
+                float far = Flat(who.at - transform.position).magnitude; if (far > 70) break;
+                float start = Time.time;
+                if (far > 3.4f) yield return Walk(who.at, 2.6f, far > 8 ? 2 : 1.6f, 1); else { Face(who.at); yield return null; }
+                left -= Time.time - start + Time.deltaTime;
+            }
+            follow = -1;
+        }
+
+        static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
+        void Face(Vector3 at) { var d = Flat(at - transform.position); if (d.sqrMagnitude > 0.01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d), Time.deltaTime * 6); }
 
         IEnumerator Live()
         {
@@ -71,11 +157,14 @@ namespace Villages
             StandUp();
             while (true)
             {
+                if (follow >= 0) { yield return Follow(); continue; }
+                if (!told && person.wish != Wish.None) { yield return Tell(); continue; }
+                if (person.wish == Wish.Fire && TakeSeat()) { yield return Rest(); continue; }
                 if (job < 0)
                 {
-                    if (Game.I.world.Night > 0.1f && Random.value < 0.5f && TakeSeat()) { yield return Rest(); continue; }
+                    if ((Game.I.world.Night > 0.1f || Random.value < 0.25f) && Random.value < 0.5f && TakeSeat()) { yield return Rest(); continue; }
                     yield return Walk(FreeSpot(), 0.2f, 0.5f);
-                    yield return new WaitForSeconds(Random.Range(2, 7f));
+                    for (float t = Random.Range(2, 7f); t > 0 && follow < 0 && told; t -= Time.deltaTime) yield return null;
                     continue;
                 }
                 var raw = Village.JobRaw[job];
@@ -105,21 +194,28 @@ namespace Villages
 
         bool TakeSeat()
         {
-            int first = Random.Range(0, seats.Length);
-            for (int i = 0; i < seats.Length; i++) { int n = (first + i) % seats.Length; if (seats[n] == null) { seats[seat = n] = this; return true; } }
-            return false;
+            var free = new List<int>(); bool Free(int n) => !seats.TryGetValue(n, out var who) || who == null;
+            for (int n = 0; n < 6; n++) if (Free(n)) free.Add(n);
+            // by day a bench will do, in the evening everybody wants to the fire
+            if (person.wish != Wish.Fire && Game.I.world.Night < 0.3f) { free.Clear(); foreach (var s in V.sites) if (s.plan.id == "bench" && s.Complete) for (int k = 0; k < 2; k++) if (Free(10 + s.id * 2 + k)) free.Add(10 + s.id * 2 + k); }
+            if (free.Count == 0) return false;
+            seat = free[Random.Range(0, free.Count)]; seats[seat] = this;
+            return true;
         }
-        void StandUp() { if (seat >= 0 && seats[seat] == this) seats[seat] = null; seat = -1; sit = 0; }
+        void StandUp() { if (seat >= 0 && seats.TryGetValue(seat, out var who) && who == this) seats.Remove(seat); seat = -1; sit = 0; }
 
         /// <summary>An evening by the fire: walks in front of a log and sits down on it until there is work, morning or enough of it.</summary>
         IEnumerator Rest()
         {
-            var log = Plans.FirePlace[1 + seat / 2]; var place = log.pos + Quaternion.Euler(0, log.yaw, 0) * new Vector3(seat % 2 * 0.76f - 0.38f, 0, 0); var front = place * 0.76f;
+            bool fire = seat < 6; var log = fire ? Plans.FirePlace[1 + seat / 2] : V.Find((seat - 10) / 2)?.plan;
+            if (log == null) { StandUp(); yield break; }
+            var ahead = fire ? -log.pos.normalized : Quaternion.Euler(0, log.yaw, 0) * Vector3.back; var place = log.pos + Quaternion.Euler(0, log.yaw, 0) * new Vector3(seat % 2 * 0.76f - 0.38f, 0, 0); var front = place + ahead * 0.55f;
+            bool Stay() => told && follow < 0 && (person.wish == Wish.Fire || job < 0 && (!fire || Game.I.world.Night > 0.1f));
             yield return Walk(front, 0.1f, 0.5f);
-            var facing = Quaternion.LookRotation(-log.pos);
-            for (float left = Random.Range(20, 60f); left > 0 && job < 0 && Game.I.world.Night > 0.1f || sit > 0; left -= Time.deltaTime)
+            var facing = Quaternion.LookRotation(ahead);
+            for (float left = Random.Range(20, 60f); left > 0 && Stay() || sit > 0; left -= Time.deltaTime)
             {
-                bool up = left <= 0 || job >= 0 || Game.I.world.Night <= 0.1f;
+                bool up = left <= 0 && person.wish != Wish.Fire || !Stay();
                 sit = Mathf.MoveTowards(sit, up ? 0 : 1, Time.deltaTime * 1.5f);
                 transform.rotation = Quaternion.Slerp(transform.rotation, facing, Time.deltaTime * 6);
                 transform.position = Vector3.Lerp(front, place, sit); Game.I.world.OnGround(transform);
@@ -136,7 +232,7 @@ namespace Villages
             Transform best = null; float bestD = float.MaxValue; Tree tree = null;
             // etwas Zufall, damit nicht alle zum selben Busch laufen
             if (raw == Item.Log) { foreach (var t in Game.I.world.trees) if (t.Standing) Try(t.transform, t); }
-            else foreach (var g in Game.I.world.gathers) if (g.item == raw) Try(g.transform, null);
+            else foreach (var g in Game.I.world.gathers) if (g.item == raw && g.isActiveAndEnabled) Try(g.transform, null);
             if (best == null) { yield return new WaitForSeconds(2); yield break; }
             yield return Walk(best.position, raw == Item.Clay ? 2.4f : 1.1f);
             float hit = Mathf.PI / 6;
@@ -147,12 +243,13 @@ namespace Villages
                 yield return null;
             }
             blow = 0;
-            if (tree != null) tree.Fell(transform.right);
+            if (tree != null && tree.Standing) Game.I.world.Fell(tree, -1, transform.right);
             Hold(raw, V.B.villagerCarry);
 
             void Try(Transform t, Tree tr)
             {
                 float d = (t.position - transform.position).magnitude + Random.Range(0, 12f);
+                if (t.position.x > Land.RiverX(t.position.z) != transform.position.x > Land.RiverX(transform.position.z)) d += 60;   // not across the river for a log
                 if (d < bestD) { bestD = d; best = t; tree = tr; }
             }
         }
@@ -179,15 +276,10 @@ namespace Villages
             if (n > 0) held = Art.Make(Names.Model(item), transform, new Vector3(0.27f, 1.5f, 0));
         }
 
-        IEnumerator Walk(Vector3 to, float stop, float factor = 1)
+        /// <summary>Walks to a place, at most for some seconds.</summary>
+        IEnumerator Walk(Vector3 to, float stop, float factor = 1, float limit = 999)
         {
-            var obstacles = new List<Plan>(Plans.FirePlace); bool palisade = false;
-            foreach (var s in V.sites)
-            {
-                if (s.DoneCount == 0) continue;
-                if (s.plan.half.x > 0) obstacles.Add(s.plan); else palisade = true;
-            }
-            var path = Route.Find(transform.position, to, obstacles, palisade);
+            var path = V.paths.Find(transform.position, to); to.y = 0; float until = Time.time + limit;
             walking = true;
             for (int i = 0; i < path.Count; i++)
             {
@@ -195,8 +287,9 @@ namespace Villages
                 while (true)
                 {
                     var d = path[i] - transform.position; d.y = 0;
-                    if (d.magnitude <= near || Close(path[i], out _) && Close(transform.position, out _)) break;   // the player stands where they want to go
-                    transform.position += d.normalized * Mathf.Min(V.B.villagerSpeed * Pace * factor * Time.deltaTime, d.magnitude);
+                    if (Time.time > until) { walking = false; yield break; }
+                    if (d.magnitude <= near || Flat(to - transform.position).magnitude <= stop || Close(path[i], out _) && Close(transform.position, out _)) break;   // the player stands where they want to go
+                    transform.position += d.normalized * Mathf.Min(V.B.villagerSpeed * Pace * factor * (transform.position.y < -0.35f ? 0.5f : 1) * Time.deltaTime, d.magnitude);
                     Game.I.world.OnGround(transform);
                     transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d), Time.deltaTime * 9);
                     yield return null;
@@ -205,8 +298,14 @@ namespace Villages
             walking = false;
         }
 
+        float lastTurn;
         const float Room = 1.3f;
-        static bool Close(Vector3 p, out Vector3 away) { away = p - Game.I.player.transform.position; bool level = Mathf.Abs(away.y) < 1.5f; away.y = 0; return level && away.magnitude < Room; }
+        static bool Close(Vector3 p, out Vector3 away)
+        {
+            away = default;
+            foreach (var one in Game.I.players) { away = p - one.at; bool level = Mathf.Abs(away.y) < 1.5f; away.y = 0; if (level && away.magnitude < Room) return true; }
+            return false;
+        }
 
         /// <summary>Makes room for the player, a little to the side so that nobody gets stuck face to face. Not into a house.</summary>
         void StepAside()
@@ -235,7 +334,8 @@ namespace Villages
         void Update()
         {
             swing = Mathf.MoveTowards(swing, walking ? 1 : 0, Time.deltaTime * 5); at = transform.position;
-            if (sit == 0 && blow == 0) { StepAside(); KeepApart(); }
+            if (person != null && V.Guest) Copy(); else if (sit == 0 && blow == 0) { StepAside(); KeepApart(); }
+            wave = Mathf.Max(0, wave - Time.deltaTime);
             var fromFire = new Vector3(transform.position.x, 0, transform.position.z);
             if (sit == 0 && fromFire.sqrMagnitude < 1.5f) { transform.position = fromFire.normalized * 1.25f; Game.I.world.OnGround(transform); }   // nobody stands in the ring of stones
             // breathing and looking around, each in their own time
@@ -247,6 +347,27 @@ namespace Villages
             if (lap != null && lap.enabled != sit > 0.5f) body.enabled = !(lap.enabled = sit > 0.5f);
             if (!face.isVisible || whole && Time.time - posed < 0.04f) return;
             posed = Time.time; Pose(phase, swing, count > 0, blow);
+        }
+
+        // ---------- for the other players ----------
+        Vector3 toPlace; float toYaw, toBlow; bool toWalk, toSit; bool placed;
+        /// <summary>What the host tells the others about this villager many times a second.</summary>
+        public void Write(System.IO.BinaryWriter w)
+        {
+            var p = transform.position; w.Write((short)(p.x * 100)); w.Write((short)(p.y * 100)); w.Write((short)(p.z * 100)); w.Write((byte)(transform.eulerAngles.y / 360 * 255));
+            w.Write((byte)((walking ? 1 : 0) | (sit > 0.5f ? 2 : 0) | (blow != 0 ? 4 : 0) | (count << 4))); w.Write((byte)item); w.Write((sbyte)follow);
+        }
+        public void Read(System.IO.BinaryReader r)
+        {
+            toPlace = new Vector3(r.ReadInt16(), r.ReadInt16(), r.ReadInt16()) / 100f; toYaw = r.ReadByte() / 255f * 360; int f = r.ReadByte(); var what = (Item)r.ReadByte(); follow = r.ReadSByte();
+            toWalk = (f & 1) != 0; toSit = (f & 2) != 0; toBlow = (f & 4) != 0 ? 1 : 0; if (what != item || f >> 4 != count) Hold(what, f >> 4);
+            if (!placed || (toPlace - transform.position).sqrMagnitude > 100) { placed = true; transform.position = toPlace; }
+        }
+        void Copy()
+        {
+            if (!placed) return;
+            transform.position = Vector3.Lerp(transform.position, toPlace, 1 - Mathf.Exp(-9 * Time.deltaTime)); transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0, toYaw, 0), 1 - Mathf.Exp(-9 * Time.deltaTime));
+            walking = toWalk; sit = Mathf.MoveTowards(sit, toSit ? 1 : 0, Time.deltaTime * 1.5f); blow = toBlow > 0 ? -70 + 45 * Mathf.Sin(Time.time * 9) : 0;
         }
 
         public void Whole(bool on)
@@ -262,12 +383,17 @@ namespace Villages
         {
             float still = 1 - swing, breath = Mathf.Sin(Time.time * 1.7f + own);
             head.localPosition = new Vector3(0, Neck + 0.005f * breath, 0);
-            head.localRotation = Quaternion.Euler(8 * (Mathf.PerlinNoise(Time.time * 0.3f, own + 50) - 0.5f), Mathf.Clamp(220 * (Mathf.PerlinNoise(Time.time * 0.22f, own) - 0.5f), -55, 55) * (0.25f + 0.75f * still), 0);
+            // whoever comes close is looked at
+            float turn = 0, near = 0;
+            if (person != null && Game.I.Nearest(transform.position, out float far) is Someone one && far < 7) { turn = Mathf.DeltaAngle(transform.eulerAngles.y, Mathf.Atan2(one.at.x - transform.position.x, one.at.z - transform.position.z) * Mathf.Rad2Deg); near = Mathf.Abs(turn) < 100 ? 1 : 0; turn = Mathf.Clamp(turn, -75, 75); }
+            look = Mathf.MoveTowards(look, near, Time.deltaTime * 2.5f); lastTurn = near > 0 ? Mathf.Lerp(lastTurn, turn, 0.2f) : lastTurn;
+            head.localRotation = Quaternion.Euler(8 * (Mathf.PerlinNoise(Time.time * 0.3f, own + 50) - 0.5f), Mathf.Clamp(220 * (Mathf.PerlinNoise(Time.time * 0.22f, own) - 0.5f), -55, 55) * (0.25f + 0.75f * still) * (1 - look) + lastTurn * look, 0);
             float a = Mathf.Sin(phase) * 30 * swing, lift = Mathf.Cos(phase) * 42 * swing, rest = 2 * still * breath;
             if (sit > 0) { Bend(0, -84 * sit, 4, 78 * sit); Bend(1, -84 * sit, -4, 78 * sit); Bend(2, -28 * sit + rest, -3, -50 * sit); Bend(3, -28 * sit - rest, 3, -50 * sit); return; }
             Bend(0, a - 4 * swing, 0, Mathf.Max(0, -lift) + 6 * swing); Bend(1, -a - 4 * swing, 0, Mathf.Max(0, lift) + 6 * swing);   // the knee bends while the leg comes forward
             if (blow != 0) { Bend(2, blow, 8, -45); Bend(3, blow, -8, -45); return; }
-            Bend(2, -a + rest + 4, -5 - rest, -16 - 10 * swing - Mathf.Max(0, a) * 0.5f);
+            if (wave > 0) { float up = Mathf.Clamp01(wave * 4); Bend(2, -165 * up, -14 + 10 * Mathf.Sin(Time.time * 11), -28 * up); }
+            else Bend(2, -a + rest + 4, -5 - rest, -16 - 10 * swing - Mathf.Max(0, a) * 0.5f);
             if (load) Bend(3, -105, -4, -80); else Bend(3, a - rest + 4, 5 + rest, -16 - 10 * swing - Mathf.Max(0, -a) * 0.5f);
             void Bend(int i, float pitch, float roll, float joint) { limbs[i].localRotation = Quaternion.Euler(pitch, 0, roll); joints[i].localRotation = Quaternion.Euler(joint, 0, 0); }
         }

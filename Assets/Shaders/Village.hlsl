@@ -30,6 +30,8 @@ CBUFFER_END
 TEXTURE2D(_HeightMap);
 TEXTURE2D(_WornMap);
 TEXTURE2D(_MaskMap);
+TEXTURE2D(_Cleared);   // the worn map for the grass, alpha 0 where none grows. Set by World.Worn
+float4 _ClearedArea;
 SAMPLER(sampler_MaskMap);
 
 struct Attributes
@@ -113,6 +115,8 @@ Varyings Common(Attributes v)
 #ifdef _ALPHATEST_ON
     o.uv = v.uv;
     o.positionWS = Swayed(o.positionWS, v.uv.y);
+    // tufts of grass sink into the ground where something is built
+    if (_Displace > 0.1 && SAMPLE_TEXTURE2D_LOD(_Cleared, sampler_LinearClamp, (o.positionWS.xz - _ClearedArea.xy) * _ClearedArea.z, 0).a < 0.5) o.positionWS.y -= 1.5;
 #endif
     return o;
 }

@@ -26,15 +26,17 @@ namespace Villages
         public int stationSlots, slotsPerUpgrade;
         public float coldSeconds, nightColdFactor, warmSeconds, warmRadius, daySeconds, autosaveSeconds;
         public float villagerSpeed, villagerGatherSeconds;
-        public int villagerCarry, xpPerGather;
+        public int villagerCarry, xpPerGather, xpBase, xpStep, milestoneBase, milestoneStep;
+        public int maxSites, maxFolk, wishShells, wishMost;
+        public float wishSeconds, wishPause, moodGain, moodLoss, moodGreet, moodPace;
         public float epochRewardShare, priceGrowth;
         public int[] milestones, values;
         public UpgradeDef[] upgrades;
 
-        // Both curves come from How they build the pyramids (Balance.cs there).
+        // Both grow in even steps, so that the next goal can be reckoned in the head: every level takes a few blows more, every milestone pays a few shells more.
         /// <summary>Experience needed to leave a strength level.</summary>
-        public static int XpForLevel(int level) => (int)Math.Round(100 + 21.545 * level + 0.455 * level * level);
-        /// <summary>Shells paid when the number of placed parts reaches a milestone.</summary>
-        public static int MilestoneReward(int parts) => (int)Math.Round(16.4 * Math.Pow(parts, 0.371));
+        public int XpForLevel(int level) => xpBase + xpStep * level;
+        /// <summary>Shells paid for the milestone with this number, counted from 0.</summary>
+        public int MilestoneReward(int number) => milestoneBase + milestoneStep * number;
     }
 }

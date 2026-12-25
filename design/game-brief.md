@@ -31,13 +31,15 @@ Du stehst am Lagerfeuer zwischen zwei gelb leuchtenden Hütten-Umrissen. Du fäl
 Kälte ist der Druck, wie die Hitze im Original: nach etwa zehn Minuten ohne Feuer oder fertiges Haus wirst du ohnmächtig, wachst am Feuer auf und verlierst nur, was du trägst. Nachts geht es schneller.
 
 ## Core loop
+- Bauplatz und Gebäude frei wählen (Baufenster, Vorschau, Drehen, Abreißen)
 - Rohstoff ernten, am Werkplatz verarbeiten (20 s, Mithelfen beschleunigt), tragen, setzen
 - Jedes Teil bringt Muscheln, Meilensteine bringen mehr
 - Muscheln kaufen Verbesserungen; fertige Häuser bringen Bewohner, die ganze Arbeitsketten übernehmen
+- Bewohner äußern Wünsche; wer sie erfüllt, bekommt Muscheln, Freundschaft und schnellere Arbeit
 - Eine fertige Epoche schaltet die nächste mit größeren Häusern und neuen Techniken frei
 
 ## Goal & fail state
-- Ziel: alle sechs Epochen fertig bauen. Danach bleibt das Dorf frei begehbar.
+- Ziel: die Vorgaben aller sieben Epochen erreichen, vom Lager bis zur Marktstadt. Danach frei weiterbauen, bis 220 Bauten und 90 Bewohner.
 - Kein endgültiges Verlieren; Ohnmacht kostet nur die getragene Last.
 
 ## Epochen und Quellen
@@ -49,6 +51,7 @@ Kälte ist der Druck, wie die Hitze im Original: nach etwa zehn Minuten ohne Feu
 | Geschütztes Dorf, um 5000 | Großes Langhaus, Palisade | Häuser bis 45 m; einzelne Dörfer zeitweise mit Palisade und Graben [5] |
 | Handwerkerdorf, um 4900 | Getreidespeicher, Tiergehege, Werkstatt mit Brennofen, Versammlungshaus | Goseck: Kreis aus Palisaden, etwa 4900 bis 4600 v. Chr., mit Rinderschädeln und Hornzapfen [7]; Speicher mit erhöhtem Boden auf gekerbten Steinen in Dhra', Jordanien [8] |
 | Fachwerkhaus, um 1300 n. Chr. | Fachwerkhaus nach Adrians Vorlage | Heugasse 3 in Esslingen, 1261/62 datiert [9]; Dachziegel im 13. Jh. zuerst in Städten, spätestens ab dem 15. Jh. gegen Brände vorgeschrieben [10] |
+| Marktstadt, um 1400 n. Chr. | 5 Fachwerkhäuser, Markthalle, Wassermühle am Fluss, Aussichtsturm | Domesday Book 1086: rund 6000 Mühlen in England [11]; Turm frei erfunden |
 
 Weitere Fakten im Spiel: Eiche mit Steinbeil in etwa 20 Minuten gefällt [6]; Lehm mit Sand und Häcksel [3]; Lehmgruben direkt neben dem Haus [5]; Spondylus-Muscheln vom Mittelmeer wurden weit getauscht [5].
 
@@ -64,10 +67,25 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 8. https://pmc.ncbi.nlm.nih.gov/articles/PMC5999217
 9. https://www.stuttgarter-zeitung.de/lokales/esslingen/rekordverdaechtiges-fachwerk-in-esslingen-warum-eine-historische-sensation-beinahe-unerkannt-geblieben-waere-79002472.html
 10. https://www.spessartprojekt.de/forschung/ausgrabungen/der-graefenberg-bei-rottenberg/der-graefenberg-bei-rottenberg-funde/der-graefenberg-funde-dachziegel
+11. https://en.wikipedia.org/wiki/Watermill
+
+## Regeln der Steam-Fassung
+
+**Bauen.** Ein Gebäude darf stehen, wo der Boden eben und trocken ist und nichts anderes steht (`Village.Refuses`). Brücken müssen Wasser queren, die Mühle muss den Fluss erreichen, Palisaden rasten aneinander ein (`Village.Snap`). Häuser, in denen jemand wohnt, bleiben stehen; wer sonst abreißt, gibt die Muscheln zurück. Welche Bauten eine Epoche verlangt, steht in `Plans.Goals`.
+
+**Formeln** (Werte in `balance.json`, beide wachsen in gleichen Schritten, damit man das nächste Ziel im Kopf ausrechnen kann):
+- Erfahrung bis zur nächsten Kraftstufe = `xpBase + xpStep × Stufe` (72 + 36 × Stufe)
+- Muscheln für Meilenstein n (ab 0) = `milestoneBase + milestoneStep × n` (30 + 15 × n)
+
+**Wünsche** (`Folk.Think`): bauen, etwas bringen, eine Aufgabe, eine Pause, Gesellschaft am Feuer, ein Ausflug. Ein Wunsch folgt immer aus der Lage: was dem Dorf fehlt, was die Person den ganzen Tag tut, die Tageszeit. Höchstens 5 zugleich, nach 7 Minuten verfällt er. Erfüllt: Stimmung +0,25, 15 Muscheln, Freundschaft mit genau diesem Spieler. Verfallen: Stimmung −0,12. Tempo = 0,85 + 0,3 × Stimmung.
+
+**Mehrere Spieler.** Jede Änderung am Dorf ist ein `Op`. Der Gastgeber prüft und wendet sie an und schickt sie weiter, dieselben Ops ergeben überall dasselbe Dorf. Kraft und Last gehören jedem Spieler selbst, Muscheln und Verbesserungen allen.
 
 ## Features
+- [x] Freies Bauen mit 24 Bauten in fünf Gruppen, Fluss, Bach, See, Teich und Wald
+- [x] Bewohner mit Namen, Stimmung und Wünschen, die jeden Spieler einzeln kennen
 - [x] Ernten, Verarbeiten, Tragen, Setzen mit sichtbarem Bauplan
-- [x] Sechs Epochen mit 13 Bauten und Palisade; Stein und Dachziegel als neue Waren. Ältere Spielstände laden weiter
+- [x] Sieben Epochen; Stein und Dachziegel als neue Waren. Ältere Spielstände laden weiter
 - [x] Muscheln, Meilensteine, sieben Verbesserungen, Kraft steigt durch Arbeit
 - [x] Bewohner mit Aufgaben
 - [x] Kälte, Tag und Nacht
@@ -99,7 +117,7 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
   9. Kinobild
 
 ## Out of scope
-- Förderbänder, Antriebsnetz, Fernbau, Händler, Minispiele, Koop, Gamepad: erst nach dem ersten Spielen
+- Förderbänder, Antriebsnetz, Fernbau, Händler, Minispiele, Gamepad: erst nach dem ersten Spielen
 
 ## Build order
 1. Rundhütte von der Ernte bis zum letzten Teil

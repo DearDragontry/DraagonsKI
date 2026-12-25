@@ -18,7 +18,11 @@ namespace Villages.Tests
                 foreach (Match m in Regex.Matches(File.ReadAllText(file), "\\bT\\(\"((?:[^\"\\\\]|\\\\.)*)\"")) all.Add(Unescape(m.Groups[1].Value));
             var b = JsonUtility.FromJson<Balance>(Resources.Load<TextAsset>("balance").text);
             foreach (var u in b.upgrades) { all.Add(u.name); all.Add(u.text); }
-            foreach (var p in Plans.All()) { all.Add(p.name); all.UnionWith(p.phases); }
+            foreach (var p in Plans.Catalog) { all.Add(p.name); all.UnionWith(p.phases); if (p.group != null) { all.Add(p.group); all.Add(p.text); } }
+            foreach (var lines in Talk.All) all.UnionWith(lines);
+            foreach (var place in Folk.Places) all.Add(place.name);
+            foreach (var job in Hud.Jobs) { all.Add(job.name); all.Add(job.text); }
+            foreach (Match m in Regex.Matches(File.ReadAllText(Path.Combine(Application.dataPath, "Scripts/Core/Village.cs")), "return \"([A-Z][^\"]+)\"")) all.Add(m.Groups[1].Value);   // why a building may not stand somewhere
             foreach (var list in new[] { Plans.EpochNames, Plans.EpochYears, Plans.EpochFacts, Options.ActNames, Options.Qualities }) all.UnionWith(list);
             return all;
         }

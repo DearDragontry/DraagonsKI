@@ -9,8 +9,9 @@ Shader "Villages/Water"
         _FoamColor("Foam", Color) = (1, 1, 1, 1)
         [NoScaleOffset] _FlowMap("Current: metres per second in x and z, metres to the bank, foam", 2D) = "black" {}
         _FlowArea("Current: corner x, corner z, 1 / size", Vector) = (0, 0, 1, 1)
+        [NoScaleOffset] _StreamMap("The same for river, brook and pond", 2D) = "black" {}
+        _StreamArea("Their corner and size", Vector) = (0, 0, 1, 1)
         _Waves("Waves: calm up to z, fade length, height", Vector) = (0, 1, 0, 0)
-        _Bed("Lake bed: z of the bend, height there, rise per metre in the lake, rise at the shore", Vector) = (0, -1, 0, 0)
     }
 
     SubShader
@@ -42,10 +43,11 @@ Shader "Villages/Water"
             half4 _FoamColor;
             float4 _FlowArea;
             float4 _Waves;
-            float4 _Bed;
+            float4 _StreamArea;
             CBUFFER_END
 
             TEXTURE2D(_FlowMap);
+            TEXTURE2D(_StreamMap);
             // set by Lake.cs
             TEXTURE2D(_MirrorTexture);
             float4x4 _MirrorView;   // world to the picture of the mirrored camera
@@ -153,14 +155,15 @@ Shader "Villages/Water"
                 shadowFacet = float3(0, 1, 0);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(p), p, half4(1, 1, 1, 1));
                 float4 flow = SAMPLE_TEXTURE2D_LOD(_FlowMap, sampler_LinearClamp, (p.xz - _FlowArea.xy) * _FlowArea.zw, 0);
+                flow = lerp(flow, SAMPLE_TEXTURE2D_LOD(_StreamMap, sampler_LinearClamp, (p.xz - _StreamArea.xy) * _StreamArea.zw, 0), saturate((p.z - _Waves.x) * 0.25 + 0.5));
                 bool rich = _PatternDetail > 0.5;   // not at Niedrig
                 Drift drift = (Drift)0;
                 drift.foam = 0.5;
                 if (rich) drift = Carried(p.xz, flow.xy, pixel);
 
                 // the water itself
-                float bed = _Bed.y + (p.z - _Bed.x) * (p.z < _Bed.x ? _Bed.z : _Bed.w);
-                half3 color = lerp(_BaseColor.rgb, _ShoreColor.rgb, exp(-max(p.y - bed, 0) * 2.5));
+                float deep = 1.5 * smoothstep(0, 3.4, flow.z);   // like Land.Bed
+                half3 color = lerp(_BaseColor.rgb, _ShoreColor.rgb, exp(-deep * 2.5));
                 color = lerp(color, _ShoreColor.rgb, 0.22 * drift.streak);
                 half3 light = sun.color * saturate(dot(n, sun.direction)) * lerp(0.6, 1, sun.shadowAttenuation) + SampleSH(n);
                 color *= light * (1 - 0.6 * _Stars);   // deep water swallows moonlight, or the lake would outshine the sky

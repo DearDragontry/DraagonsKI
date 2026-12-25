@@ -14,6 +14,8 @@ namespace Villages
         public Camera cam;
         public string prompt;
         public float cold;
+        /// <summary>How fast the player is really moving, for animals and the other players.</summary>
+        public Vector3 Speed { get; private set; }
         CharacterController body;
         float yaw, pitch, fall, bob, placeWait, swing, lift;
         Transform axe, hand; Transform pile; int shown = -1;
@@ -26,8 +28,8 @@ namespace Villages
             body.height = 1.75f; body.center = new Vector3(0, 0.9f, 0); body.radius = 0.3f; body.stepOffset = 0.35f;
             cam = new GameObject("Kamera").AddComponent<Camera>();
             cam.transform.SetParent(transform, false); cam.transform.localPosition = new Vector3(0, 1.65f, 0);
-            cam.nearClipPlane = 0.05f; cam.farClipPlane = 300; cam.clearFlags = CameraClearFlags.Skybox; cam.GetUniversalAdditionalCameraData().dithering = true;   // no steps in the night sky
-           
+            cam.nearClipPlane = 0.05f; cam.farClipPlane = 340; cam.clearFlags = CameraClearFlags.Skybox; cam.GetUniversalAdditionalCameraData().dithering = true;   // no steps in the night sky
+            var cull = new float[32]; cull[Lake.Tufts] = 78; cam.layerCullDistances = cull; cam.layerCullSpherical = true;   // small plants far away are not worth a draw
             cam.gameObject.AddComponent<AudioListener>();
             axe = new GameObject("Werkzeug").transform; axe.SetParent(cam.transform, false); axe.localScale = Vector3.one * 0.6f;
             Art.Make("axe", axe, Vector3.zero); hand = Art.Make("hand", axe, new Vector3(0, 0, 0), 0).transform;
@@ -67,18 +69,24 @@ namespace Villages
             }
             transform.rotation = Quaternion.Euler(0, yaw, 0); cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
             if (body.isGrounded) fall = free && Options.Pressed(Act.Jump) ? Mathf.Sqrt(2 * 18 * V.B.jumpHeight) : -2; else fall -= 18 * dt;
-            body.Move((transform.rotation * move * V.WalkSpeed + Vector3.up * fall) * dt);
-            var p = transform.position;
-            var flat = Vector3.ClampMagnitude(new Vector3(p.x, 0, Mathf.Max(p.z, World.ShoreZ - 2)), World.Border);
+            var was = transform.position; float deep = Mathf.Clamp01((Land.Water - was.y) / 0.9f);   // wading is slow
+            body.Move((transform.rotation * move * V.WalkSpeed * (1 - 0.55f * deep) + Vector3.up * fall) * dt);
+            var p = transform.position; if (dt > 0) Speed = (p - was) / dt;
+            var flat = Vector3.ClampMagnitude(new Vector3(p.x, 0, Mathf.Max(p.z, World.ShoreZ - 2)) - Land.Middle, Land.Border) + Land.Middle;
             if (p.y < -5) Teleport(Game.Spawn, yaw); else if (flat.x != p.x || flat.z != p.z) body.Move(new Vector3(flat.x - p.x, 0, flat.z - p.z));
             float before = bob; bob += move.magnitude * dt * 9;
-            if (body.isGrounded && Mathf.Floor(bob / Mathf.PI) > Mathf.Floor(before / Mathf.PI)) { Sfx.Play("step", 0.5f); Fx.Step(new Vector3(p.x, p.y + lift, p.z)); }
+            if (body.isGrounded && Mathf.Floor(bob / Mathf.PI) > Mathf.Floor(before / Mathf.PI)) 
+            {
+                if (deep > 0.05f) { Sfx.Play("soft", 0.4f); Fx.Splash(new Vector3(p.x, Land.Water, p.z)); }
+                else { Sfx.Play("step", 0.5f); Fx.Step(new Vector3(p.x, p.y + lift, p.z)); }
+            }
             // der Körper geht auf dem groben Netz, die Augen folgen weich dem sichtbaren Boden
             if (body.isGrounded) lift = Mathf.Lerp(lift, Mathf.Max(0, Game.I.world.Seen(p.x, p.z) - p.y), 1 - Mathf.Exp(-9 * dt));
             cam.transform.localPosition = new Vector3(0, 1.65f + lift + (o.headBob ? Mathf.Sin(bob) * 0.03f : 0), 0);
 
             swing = Mathf.MoveTowards(swing, 0, dt * 3);
-            if (free) Work(dt, Options.Held(Act.Use), Options.Held(Act.Help));
+            if (free && Game.I.builder.Busy) prompt = Game.I.builder.Tick(cam.transform);
+            else if (free) Work(dt, Options.Held(Act.Use), Options.Held(Act.Help));
             axe.localPosition = new Vector3(0.36f, -0.34f + Mathf.Sin(bob) * 0.012f, 0.62f);
             axe.localRotation = Quaternion.Euler(-12 + 75 * Mathf.Sin(swing * Mathf.PI), -18, 6);
             ShowPile();
@@ -89,9 +97,9 @@ namespace Villages
         {
             placeWait -= dt;
             var ray = new Ray(cam.transform.position, cam.transform.forward);
-            if (Physics.Raycast(ray, out var hit, V.B.useReach, ~0, QueryTriggerInteraction.Collide) && hit.collider.GetComponentInParent<IUse>() is IUse target && target.Prompt != null)
+            if (Physics.Raycast(ray, out var hit, V.B.useReach, ~0, QueryTriggerInteraction.Collide) && hit.collider.GetComponentInParent<IUse>() is IUse target && target.Prompt is string words)
             {
-                prompt = target.Prompt;
+                prompt = words;
                 if (use) target.Use(dt);
                 if (help) target.Help(dt);
                 return;
@@ -112,8 +120,7 @@ namespace Villages
                     if (next != site) break;
                     slot = s2;
                 }
-                if (!V.Place(site, slot)) break;
-                V.carry[(int)item]--;
+                if (!V.Place(site, slot, V.me)) break;
             }
             Sfx.Play(Names.Sound(item));
             Swing(0.6f);
@@ -125,7 +132,7 @@ namespace Villages
             Site best = null; slot = -1; float bestScore = float.MaxValue;
             foreach (var s in V.sites)
             {
-                if (!V.Active(s) || s.Complete) continue;
+                if (s.Complete || (s.plan.pos - ray.origin).sqrMagnitude > 900) continue;
                 int phase = s.Phase;
                 for (int i = 0; i < s.done.Length; i++)
                 {
@@ -161,9 +168,10 @@ namespace Villages
         void Freeze(float dt)
         {
             if (Game.I.Blocked) return;
-            bool warm = transform.position.magnitude < V.B.warmRadius;
-            foreach (var s in V.sites) if (s.Complete && s.plan.villagers > 0 && s.plan.Covers(transform.position)) warm = true;
-            cold = Mathf.Clamp01(cold + (warm ? -dt / V.B.warmSeconds : dt / V.B.coldSeconds * Mathf.Lerp(1, V.B.nightColdFactor, Game.I.world.Night)));
+            bool warm = transform.position.magnitude < V.B.warmRadius, wet = transform.position.y < Land.Water - 0.3f;
+            foreach (var s in V.sites) if (s.Complete && (s.plan.villagers > 0 && s.plan.Covers(transform.position) || s.plan.id == "torch" && (s.plan.pos - transform.position).sqrMagnitude < 5)) warm = true;
+            cold = Mathf.Clamp01(cold + (warm ? -dt / V.B.warmSeconds : dt / V.B.coldSeconds * Mathf.Lerp(1, V.B.nightColdFactor, Game.I.world.Night) * (wet ? 4 : 1)));
+            V.Me.cold = cold; V.Me.at = transform.position;
             if (cold >= 1) Game.I.Faint();
         }
     }

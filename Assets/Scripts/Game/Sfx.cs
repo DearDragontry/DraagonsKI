@@ -65,7 +65,7 @@ namespace Villages
             var ear = Game.I.player.cam.transform.position; float night = Game.I.world.Night, dt = Time.unscaledDeltaTime;
             fire.volume = O.ambience; water.volume = O.ambience * 0.8f; fall.volume = O.ambience;
             wind.volume = O.ambience * (0.1f + 0.08f * night); crickets.volume = O.ambience * 0.3f * night;
-            water.transform.position = new Vector3(ear.x, 0, World.ShoreZ - 2);
+            water.transform.position = Shore(ear);
 
             if ((animal -= dt) < 0)
             {
@@ -74,6 +74,15 @@ namespace Villages
                 PlayAt(night > 0.6f ? "owl" : "bird", ear + dir * 14 + Vector3.up * 6, O.ambience * 0.6f);
             }
             Music(dt, night > 0.6f);
+        }
+
+        /// <summary>The nearest water: lake, river, brook or pond.</summary>
+        static Vector3 Shore(Vector3 ear)
+        {
+            var best = new Vector3(ear.x, 0, World.ShoreZ - 2);
+            void Try(float x, float z) { var p = new Vector3(x, 0, z); if ((p - ear).sqrMagnitude < (best - ear).sqrMagnitude) best = p; }
+            Try(Land.RiverX(ear.z), ear.z); Try(Land.BrookX(Mathf.Min(ear.z, Land.Pond.z)), Mathf.Min(ear.z, Land.Pond.z)); Try(Land.Pond.x, Land.Pond.z);
+            return best;
         }
 
         /// <summary>Plays one piece, then leaves a long pause so the music never gets in the way.</summary>
