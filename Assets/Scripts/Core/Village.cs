@@ -12,7 +12,7 @@ namespace Villages
         public SiteData[] sites;
         public Person[] folk;
         public Hero[] heroes;
-        public int shells, epoch, paid, nextSite, nextPerson;
+        public int shells, epoch, paid, nextSite, nextPerson, bread;
         public int[] upgrades;
         public StationData[] stations;
         public Heap[] heaps;
@@ -26,7 +26,7 @@ namespace Villages
     }
 
     [Serializable]
-    public class SiteData { public string kind, done; public int id, cut; public float x, z, yaw; }
+    public class SiteData { public string kind, done; public int id, cut; public float x, z, yaw, grown, baked; public int grain; }
 
     [Serializable]
     public class StationData { public List<float> working = new List<float>(); public int ready; }
@@ -62,6 +62,9 @@ namespace Villages
         public readonly int id;
         public readonly Plan plan;
         public readonly bool[] done;
+        /// <summary>A field: how ripe it is, 0 to 1, and the grain still to be reaped. An oven: how far the next loaf is, and the grain in it.</summary>
+        public float grown, baked;
+        public int grain;
         public int DoneCount { get; private set; }
         readonly int[] open;
 
@@ -80,7 +83,7 @@ namespace Villages
     }
 
     /// <summary>All rules of the game without any scene objects, so they can be tested on their own.</summary>
-    public class Village
+    public partial class Village
     {
         public static readonly int Goods = Enum.GetValues(typeof(Item)).Length;
         public readonly Balance B;
@@ -91,9 +94,9 @@ namespace Villages
         public int me;
         public readonly Station[] stations;
         public readonly int[] upgrades;
-        /// <summary>Villagers per chain: wood, rods, clay, reed, stone.</summary>
+        /// <summary>Villagers per chain: wood, rods, clay, reed, stone, farming.</summary>
         public readonly int[] jobs = new int[JobRaw.Length];
-        public static readonly Item[] JobRaw = { Item.Log, Item.Rods, Item.Clay, Item.Reed, Item.Stone };
+        public static readonly Item[] JobRaw = { Item.Log, Item.Rods, Item.Clay, Item.Reed, Item.Stone, Item.Grain };
         /// <summary>What players have put on the ground.</summary>
         public readonly List<Heap> heaps = new List<Heap>();
         /// <summary>Where people can walk.</summary>
@@ -169,7 +172,7 @@ namespace Villages
         }
 
         /// <summary>A number of the village by which host and guests notice when they no longer see the same.</summary>
-        public int Sum { get { int s = Placed * 31 + Shells * 17 + sites.Count * 7 + folk.Count * 5 + Epoch; foreach (var h in heroes) s = s * 3 + h.Carried + h.xp; foreach (var h in heaps) s = s * 3 + h.Count; return s; } }
+        public int Sum { get { int s = Placed * 31 + Shells * 17 + sites.Count * 7 + folk.Count * 5 + Bread * 13 + Epoch; foreach (var x in sites) s += x.grain; foreach (var h in heroes) s = s * 3 + h.Carried + h.xp; foreach (var h in heaps) s = s * 3 + h.Count; return s; } }
 
         /// <summary>Numbers from another computer may be anything.</summary>
         bool Sane(Op op) => op.what switch
@@ -262,6 +265,7 @@ namespace Villages
                     if (hero == null || !(Mathf.Abs(op.x) < 500 && Mathf.Abs(op.z) < 500)) return false;
                     Thrown?.Invoke(op.who, new Vector3(op.x, 0, op.z)); return true;
                 case Deed.Tag: if (op.a < 0 || op.a >= heroes.Count) return false; Tagged?.Invoke(op.who, op.a, op.b); return true;
+                case Deed.Reap or Deed.Stoke or Deed.Bake or Deed.Eat: return RunFarm(op, hero);
                 case Deed.Rain: Rained?.Invoke(op.x); return true;
                 case Deed.Join:
                     int seat = heroes.FindIndex(x => x.id == op.text);
@@ -589,8 +593,8 @@ namespace Villages
         // ---------- saving ----------
         public SaveData Save() => new SaveData
         {
-            shells = Shells, epoch = Epoch, paid = paid, nextSite = nextSite, nextPerson = nextPerson, upgrades = upgrades, folk = folk.ToArray(), heroes = heroes.ToArray(), heaps = heaps.ToArray(), stations = Array.ConvertAll(stations, s => s.data),
-            sites = sites.ConvertAll(s => new SiteData { kind = s.plan.id, id = s.id, x = s.plan.pos.x, z = s.plan.pos.z, yaw = s.plan.yaw, cut = s.plan.cut, done = new string(Array.ConvertAll(s.done, x => x ? '1' : '0')) }).ToArray()
+            shells = Shells, bread = Bread, epoch = Epoch, paid = paid, nextSite = nextSite, nextPerson = nextPerson, upgrades = upgrades, folk = folk.ToArray(), heroes = heroes.ToArray(), heaps = heaps.ToArray(), stations = Array.ConvertAll(stations, s => s.data),
+            sites = sites.ConvertAll(s => new SiteData { kind = s.plan.id, id = s.id, x = s.plan.pos.x, z = s.plan.pos.z, yaw = s.plan.yaw, cut = s.plan.cut, grown = s.grown, baked = s.baked, grain = s.grain, done = new string(Array.ConvertAll(s.done, x => x ? '1' : '0')) }).ToArray()
         };
 
         /// <summary>Loads a save into a new village. Throws when it does not fit this version, before anything is changed. One from before free building is turned into its buildings, people and player.</summary>
@@ -606,6 +610,7 @@ namespace Villages
                 if (plan == null || s.done == null || s.done.Length != plan.slots.Count) throw new FormatException("Unknown building");
                 var site = new Site(s.id, plan.At(new Vector3(s.x, 0, s.z), s.yaw));
                 for (int k = 0; k < s.done.Length; k++) if (s.done[k] == '1') site.Mark(k);
+                site.grown = Mathf.Clamp01(s.grown); site.baked = Mathf.Clamp01(s.baked); site.grain = Mathf.Max(0, s.grain);
                 read.Add(site);
             }
             foreach (var h in d.heroes) if (h.strength < 1 || h.carry == null || h.carry.Length > Goods) throw new FormatException("Unknown player");
@@ -615,7 +620,7 @@ namespace Villages
             heroes.Clear(); heroes.AddRange(d.heroes); foreach (var h in heroes) Array.Resize(ref h.carry, Goods);
             heaps.AddRange(d.heaps ?? Array.Empty<Heap>()); foreach (var h in heaps) Array.Resize(ref h.goods, Goods);   // older saves have none
             folk.AddRange(d.folk); foreach (var p in folk) if (p.job >= 0) jobs[p.job]++;
-            Shells = d.shells; Epoch = d.epoch; paid = d.paid; nextSite = d.nextSite; nextPerson = d.nextPerson;
+            Shells = d.shells; Bread = d.bread; Epoch = d.epoch; paid = d.paid; nextSite = d.nextSite; nextPerson = d.nextPerson;
             d.upgrades.CopyTo(upgrades, 0);
             for (int i = 0; i < d.stations.Length; i++) stations[i].data = d.stations[i];
             Ways();

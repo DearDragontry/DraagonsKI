@@ -363,6 +363,12 @@ def goods():
         m = Model(name)
         m.cone(c, (0, 0, -0.5), 0.07, 0.13, 1, 7, (90, 0, 0)).cone("oakDark", (0, 0, -0.05), 0.115, 0.115, 0.05, 7, (90, 0, 0))
         m.done()
+    m, own = Model("i_grain"), random.Random(4)   # a sheaf, its ears at one end
+    m.cone("thatch", (0, 0, -0.5), 0.12, 0.06, 0.45, 7, (90, 0, 0)).cone("thatch", (0, 0, -0.05), 0.06, 0.12, 0.35, 7, (90, 0, 0)).cone("oakDark", (0, 0, -0.08), 0.075, 0.075, 0.05, 7, (90, 0, 0))
+    for i in range(12):
+        a, far = i * 2.4, 0.115 * math.sqrt((i + 0.5) / 12)
+        m.cone("wheat", (far * math.cos(a), far * math.sin(a), 0.24), 0.034, 0.008, own.uniform(0.24, 0.34), 5, (90 - 70 * far * math.sin(a), 70 * far * math.cos(a), 0))
+    m.done()
 
 
 def nature():

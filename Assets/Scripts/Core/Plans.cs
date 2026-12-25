@@ -115,7 +115,7 @@ namespace Villages
         public static Plan Find(string id) => Catalog.Find(p => p.id == id);
 
         /// <summary>From which epoch on a good can be had: clay, stone and the first workplaces come with the farmers, roof tiles with the timber house.</summary>
-        public static int From(Item item) => item switch { Item.Log or Item.Rods or Item.Reed => 0, Item.Tile => 5, _ => 1 };
+        public static int From(Item item) => item switch { Item.Log or Item.Rods or Item.Reed => 0, Item.Tile => 5, Item.Grain => 2, _ => 1 };
 
         /// <summary>Shortest and longest piece in centimetres of what can be made to measure, 0 for all other buildings.</summary>
         public static (int least, int most) Span(string id) => id switch { "fence" => (15, 420), "wall" => (40, 1230), "footbridge" or "bridge" => (500, 2000), _ => (0, 0) };
@@ -142,13 +142,13 @@ namespace Villages
                 In(homes, "Five bays, room for a big family.", Longhouse("house5", "Longhouse", 2, 4, 5)),
                 In(homes, "Nine bays long, the pride of the village.", Longhouse("house9", "Great longhouse", 3, 6, 9)),
                 In(homes, "Stone base, oak frame, tiled roof.", Baked("timber", "Timber-framed house", 5, 3, new Vector2(5.4f, 4.9f), "Stone base", "Timber frame", "Wattle", "White plaster", "Tiled roof", "Windows and door", "Chimney and stairs")),
-                In(work, "Fresh bread for everyone.", Oven()),
+                In(work, "Bakes bread from grain.", Oven()),
                 In(work, "Clean water close to the houses.", Well()),
-                In(work, "A strip of golden wheat.", Field()),
+                In(work, "Grain for bread. It grows again and again.", Field()),
                 In(work, "Keeps grain dry and mice away.", Baked("granary", "Granary", 4, 0, new Vector2(2.2f, 2.2f), "Stone feet", "Floor", "Clay wall", "Thatched roof")),
                 In(work, "The goats move in by themselves.", Baked("pen", "Animal pen with stable", 4, 0, new Vector2(4.6f, 4.4f), "Fence posts", "Wattle fence", "Shelter", "Thatched roof")),
                 In(work, "Pots and tiles are fired here.", Baked("workshop", "Workshop with kiln", 4, 0, new Vector2(3.4f, 3.5f), "Posts and beams", "Thatched roof", "Wattle walls", "Kiln")),
-                In(work, "Its wheel has to reach the river.", Mill()),
+                In(work, "Twice the bread from the same grain. The wheel has to reach the river.", Mill()),
                 In(heart, "For feasts, talks and rituals.", Baked("hall", "Meeting house", 4, 0, new Vector2(3.4f, 3.7f), "Ancestor stones", "Carved pillars", "Thatched roof", "Wattle walls", "Painted clay")),
                 In(heart, "An open roof for traders and gossip.", Market()),
                 In(heart, "See the whole valley from the top.", Tower()),

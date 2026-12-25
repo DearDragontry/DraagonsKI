@@ -185,6 +185,43 @@ namespace Villages.Tests
             Assert.AreEqual(JsonUtility.ToJson(host.Save()), JsonUtility.ToJson(guest.Save())); Assert.AreEqual(1, guest.folk[1].Bond(1)); Assert.AreEqual(1, guest.heroes[1].Carried);
         }
 
+        // ---------- bread ----------
+        /// <summary>A village with a finished field and oven, the wheat is ripe.</summary>
+        static (Village v, Site field, Site oven) Farmland()
+        {
+            var v = New(); for (int e = 0; e < 3; e++) Finish(v, e);
+            v.Farm(v.B.fieldSeconds); return (v, v.sites.Find(s => s.plan.id == "field"), v.sites.Find(s => s.plan.id == "oven"));
+        }
+
+        [Test] public void WheatRipensIsReapedAndGrowsAgain()
+        {
+            var (v, field, oven) = Farmland(); var b = v.B; Assert.IsTrue(v.Farms); Assert.AreEqual(b.fieldGrain, v.Ripe(field)); Assert.AreEqual(0, v.Ripe(oven)); Assert.AreSame(field, v.Nearest(v.Ripe, field.plan.pos));
+            Assert.IsTrue(v.Reap(field, 99, 0)); int mine = Mathf.Min(b.fieldGrain, b.baseCarry); Assert.AreEqual(mine, v.carry[(int)Item.Grain], "a player reaps what they can carry"); Assert.AreEqual(b.fieldGrain - mine, v.Ripe(field));
+            Assert.IsTrue(v.Reap(field, 99)); Assert.AreEqual(0, v.Ripe(field)); Assert.AreEqual(0, field.grown); Assert.IsFalse(v.Reap(field, 1)); Assert.IsFalse(v.Reap(oven, 1));
+            v.Farm(b.fieldSeconds / 2); Assert.AreEqual(0, v.Ripe(field)); v.Farm(b.fieldSeconds / 2); Assert.AreEqual(b.fieldGrain, v.Ripe(field));
+            Assert.IsTrue(v.Stoke(oven, 99, 0)); Assert.AreEqual(0, v.Carried); Assert.AreEqual(mine, oven.grain); Assert.IsFalse(v.Stoke(oven, 1, 0), "empty hands");
+            Assert.IsTrue(v.Stoke(oven, 99)); Assert.AreEqual(0, v.OvenRoom(oven)); Assert.IsFalse(v.Stoke(oven, 1), "the oven is full"); Assert.IsFalse(v.Stoke(field, 1));
+        }
+
+        [Test] public void BreadIsBakedAndEatenAndAMillDoublesIt()
+        {
+            var (v, _, oven) = Farmland(); var b = v.B; v.Stoke(oven, b.loafGrain * 2); foreach (var p in v.folk) p.full = 9999; var one = v.folk[1]; one.full = 0; float mood = one.mood;
+            v.Farm(b.bakeSeconds / 2); Assert.AreEqual(0, v.Bread); v.Farm(b.bakeSeconds / 2); Assert.AreEqual(0, v.Bread, "eaten at once"); Assert.AreEqual(b.mealSeconds, one.full); Assert.Greater(one.mood, mood); Assert.AreEqual(b.loafGrain, oven.grain);
+            for (int e = 3; e < Plans.EpochNames.Length; e++) Finish(v, e); Assert.AreEqual(1, v.Count("mill")); foreach (var p in v.folk) if (p != one) p.full = 9999;
+            v.Farm(b.bakeSeconds); Assert.AreEqual(b.millBread, v.Bread); Assert.AreEqual(0, oven.grain); v.Farm(b.bakeSeconds * 9); Assert.AreEqual(b.millBread, v.Bread, "no bread without grain");
+            v.Farm(b.mealSeconds); Assert.AreEqual(b.millBread - 1, v.Bread, "one was hungry again"); Assert.AreEqual(b.mealSeconds, one.full);
+        }
+
+        [Test] public void BreadIsSavedAndGuestsBakeAlong()
+        {
+            var (v, field, oven) = Farmland(); v.Reap(field, 3); v.Stoke(oven, 5); v.Farm(v.B.bakeSeconds); v.Farm(1);
+            string text = JsonUtility.ToJson(v.Save()); var guest = New(); guest.Load(JsonUtility.FromJson<SaveData>(text)); Assert.AreEqual(text, JsonUtility.ToJson(guest.Save())); Assert.AreEqual(v.B.fieldGrain - 3, guest.Ripe(guest.Find(field.id)));
+            guest.Ask = _ => { }; v.Applied += op => Assert.IsTrue(guest.Apply(op), op.what.ToString()); int grain = guest.Find(oven.id).grain;
+            guest.Farm(v.B.bakeSeconds); Assert.AreEqual(grain, guest.Find(oven.id).grain, "only the host bakes"); v.Farm(v.B.bakeSeconds); Assert.Less(guest.Find(oven.id).grain, grain);
+            v.Reap(field, 99); v.Farm(v.B.fieldSeconds); Assert.IsTrue(v.Reap(field, 2)); Assert.AreEqual(v.Ripe(field), guest.Ripe(guest.Find(field.id)), "ripe on the host is ripe for all"); Assert.AreEqual(v.Bread, guest.Bread);
+            var old = v.Save(); foreach (var s in old.sites) { s.grown = 0; s.grain = -5; } var w = New(); w.Load(old); Assert.IsTrue(w.sites.TrueForAll(s => s.grain == 0));
+        }
+
         // ---------- goods on the ground ----------
         [Test] public void LoadOnTheGroundCanBePickedUpAgain()
         {

@@ -12,7 +12,7 @@ namespace Villages
     /// <summary>Display, title and pause menu, settings, and the village window with upgrades and tasks.</summary>
     public class Hud : MonoBehaviour
     {
-        public static readonly (string icon, string name, string text)[] Jobs = { ("log", "Wood", "fell, split, set posts"), ("rods", "Rods", "cut and weave"), ("clay", "Clay", "dig, tread, plaster"), ("reed", "Reed", "cut, dry, thatch"), ("stone", "Stone", "gather, set bases and stairs") };
+        public static readonly (string icon, string name, string text)[] Jobs = { ("log", "Wood", "fell, split, set posts"), ("rods", "Rods", "cut and weave"), ("clay", "Clay", "dig, tread, plaster"), ("reed", "Reed", "cut, dry, thatch"), ("stone", "Stone", "gather, set bases and stairs"), ("grain", "Farming", "reap fields, bring grain to the oven") };
 
         Game game; VisualElement bubbles, root, play, menu, village, build, map, black, tasks, load, coldBox, banner, cross, prompt, keys;
         Label nextTitle, chill, epoch, years, count, shells, people, toast, bannerTitle, bannerText;
@@ -317,6 +317,7 @@ namespace Villages
                 ("house", T("Build"), T("Press {0}, choose a building and look for a place. Then carry the material to the glowing plan and set it there.", K(Act.Build))),
                 ("slots", T("Work it"), T("From the first farmers on, workplaces turn raw goods into posts, daub and thatch. Put material down and lend a hand: hold [{0}].", K(Act.Help))),
                 ("people", T("Villagers"), T("Villagers move into finished houses. Give them tasks and buy upgrades: {0}.", K(Act.Village))),
+                ("bread", T("Bread"), T("Wheat ripens on finished fields. Farmers reap it and bring the grain to an oven. Whoever has eaten works faster.")),
                 ("songs", T("Wishes"), T("Villagers come to you and tell you what they wish for. Look at them and hold [{0}]. Happy people work faster.", K(Act.Use))),
                 ("fire", T("Warm up"), T("When you get cold, warm up by the fire or inside a finished house."))
             }) Slab(c, icon, name, text, out _);
@@ -565,7 +566,7 @@ namespace Villages
             int e = Mathf.Min(v.Epoch, Plans.EpochNames.Length - 1);
             epoch.text = T(Plans.EpochNames[e]); years.text = T(Plans.EpochYears[e]);
             count.text = T("{0} parts set", v.Placed); bar.Set(v.Progress);
-            shells.text = v.Shells.ToString(); people.text = (v.Population == 1 ? T("1 villager") : T("{0} villagers", v.Population)) + (v.Idle > 0 ? "\n" + T("{0} free", v.Idle) + " [" + Options.KeyName(Act.Village) + "]" : "");
+            shells.text = v.Shells.ToString(); people.text = (v.Population == 1 ? T("1 villager") : T("{0} villagers", v.Population)) + (v.Idle > 0 ? "\n" + T("{0} free", v.Idle) + " [" + Options.KeyName(Act.Village) + "]" : "") + (v.Bread > 0 || v.Farms ? "\n" + (v.Bread == 1 ? T("1 loaf") : T("{0} loaves", v.Bread)) : "");
             if (Time.frameCount % 10 == 0) ShowTasks(v);
             ShowLoad(v);
             coldBox.style.visibility = game.player.cold > 0.3f ? Visibility.Visible : Visibility.Hidden;

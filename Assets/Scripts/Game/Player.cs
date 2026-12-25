@@ -134,7 +134,7 @@ namespace Villages
             if (!Sitting) 
             {
                 var step = transform.rotation * move * (V.WalkSpeed * (1 - 0.55f * deep) * dt);
-                body.Move(step + Bulk.Out(was + step, body.radius) + Vector3.up * (fall * dt));   // animals are solid
+                body.Move(step + Bulk.Out(was + step, body.radius, move == Vector3.zero ? Game.I.world.wild.Find(w => w.Tame)?.gameObject : null) + Vector3.up * (fall * dt));   // animals are solid, but the running dog does not push away who stands still
             }
             var p = transform.position; if (dt > 0) Speed = (p - was) / dt;
             var flat = Vector3.ClampMagnitude(new Vector3(p.x, 0, Mathf.Max(p.z, World.ShoreZ - 2)) - Land.Middle, Land.Border) + Land.Middle;

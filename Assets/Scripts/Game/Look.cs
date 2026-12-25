@@ -152,6 +152,8 @@ namespace Villages
             { "daub", new[] { "daub 3,9 14,5 21,9 21,18 10,22 3,18", "clay 10,13 21,9 21,18 10,22", "thatch 5,14 9,15 9,16 5,15", "thatch 13,16 18,13 18,14 13,17", "thatch 10,8 14,9 14,10 10,9" } },
             { "reed", new[] { "reed 4,22 8,3 11,3 10,22", "thatchDark 9,22 11,2 14,2 14,22", "reed 13,22 15,3 18,4 19,22", "oakDark 5,13 18,13 18,16 5,16" } },
             { "thatch", new[] { "thatch 5,2 19,2 22,20 17,22 12,20 7,22 2,20", "thatchDark 9,2 12,2 12,20 7,22", "thatchDark 16,2 19,2 22,20 17,22", "oakDark 4,8 20,8 20,11 4,11" } },
+            { "grain", new[] { "thatchDark 11,8 13,8 13,22 11,22", "thatch 6,10 8,9 12,20 11,22", "thatch 18,10 16,9 12,20 13,22", "wheat 12,1 15,6 12,12 9,6", "wheat 5,3 9,7 8,13 4,9", "wheat 19,3 15,7 16,13 20,9", "oakDark 8,16 16,16 16,18 8,18" } },
+            { "bread", new[] { "hide 3,13 5,8 10,5 16,6 21,10 22,15 19,19 6,19", "oakDark 3,15 22,15 19,19 6,19", "wheat 7,9 9,8 11,13 9,14", "wheat 12,7 14,7 15,12 13,13", "wheat 17,8 18,9 19,13 17,13" } },
             { "axe", new[] { "oak 10,6 13,5 16,22 13,23", "stone 3,5 10,3 17,4 19,8 11,10 4,12", "white 3,5 6,4 7,11 4,12" } },
             { "basket", new[] { "thatchDark 3,10 21,10 18,22 6,22", "thatch 3,10 21,10 20,13 4,13", "thatch 5,16 19,16 18.5,19 5.5,19", "oak 5,10 8,3 16,3 19,10 17,10 14.5,5 9.5,5 7,10" } },
             { "shoes", new[] { "hide 6,4 13,4 13,13 21,16 22,20 5,20", "oakDark 5,20 22,20 21,22 5,22", "white 5,3 14,3 14,7 5,7" } },
@@ -170,7 +172,7 @@ namespace Villages
         };
 
         /// <summary>Icon names of the goods, in the order of <see cref="Item"/>.</summary>
-        public static readonly string[] Goods = { "log", "post", "rods", "clay", "daub", "reed", "thatch", "stone", "tile" };
+        public static readonly string[] Goods = { "log", "post", "rods", "clay", "daub", "reed", "thatch", "stone", "tile", "grain" };
         /// <summary>Adds the picture of a good.</summary>
         public static VisualElement Icon(VisualElement parent, Item item, float size) => Icon(parent, Goods[(int)item], size);
 

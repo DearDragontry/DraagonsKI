@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Villages
 {
     /// <summary>Everything that can change the village. The order is part of the network protocol.</summary>
-    public enum Deed { Part, Found, Raze, Gather, Put, Take, Help, Ready, Drop, Buy, Job, Wish, Give, Grant, Fade, Greet, Say, Fell, Join, Wave, Stroke, Rain, Throw, Tag, Lift }
+    public enum Deed { Part, Found, Raze, Gather, Put, Take, Help, Ready, Drop, Buy, Job, Wish, Give, Grant, Fade, Greet, Say, Fell, Join, Wave, Stroke, Rain, Throw, Tag, Lift, Reap, Stoke, Bake, Eat }
 
     /// <summary>What is in the right hand. The names are those of the models, the order is part of the network protocol.</summary>
     public enum Gear : byte { None, Axe, Sickle, Knife, Spade, Pick, Mallet }
@@ -57,6 +57,8 @@ namespace Villages
         /// <summary>Number in the order of moving in. Look and name follow from it.</summary>
         public int n;
         public int home, job = -1;
+        /// <summary>Seconds until they are hungry again.</summary>
+        public float full;
         /// <summary>0 grumpy to 1 cheerful. Cheerful people work faster.</summary>
         public float mood = 0.6f;
         public Wish wish;

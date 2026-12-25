@@ -34,7 +34,7 @@ namespace Villages
         {
             var p = site.plan.slots[i];
             var go = Art.Make(p.model, transform, p.pos, p.rot, p.scale);
-            go.AddComponent<BoxCollider>();   // passt sich der Form des Teils an
+            go.AddComponent<BoxCollider>().isTrigger = p.model == "wheat";   // passt sich der Form des Teils an, und durch Weizen kann man gehen
             if (site.plan.deck <= 0 && site.plan.id != "field") Game.I.world.Stand(go.transform);
             return solid[i] = go;
         }
@@ -68,18 +68,19 @@ namespace Villages
             int covered = System.Array.FindIndex(site.plan.phases, x => x.StartsWith("Wattle")), coat = System.Array.FindIndex(site.plan.phases, x => x is "Clay daub" or "White plaster");
             if (site.Complete && covered >= 0 && coat > covered) for (int i = 0; i < solid.Length; i++) if (site.plan.slots[i].phase == covered) solid[i].GetComponent<Renderer>().enabled = false;   // nobody sees the rods in the clay again
             if (site.Complete && hearths == null && site.plan.villagers > 0 && site.plan.id != "timber") MoveIn();
-            if (site.Complete && !furnished && (site.plan.id is "oven" or "well" or "granary" or "pen" or "workshop" or "hall" or "timber" or "mill" or "torch" or "tower" or "bench" or "bridge" or "footbridge")) Furnish();
+            if (site.Complete && !furnished && (site.plan.id is "oven" or "well" or "granary" or "pen" or "workshop" or "hall" or "timber" or "mill" or "torch" or "tower" or "bench" or "bridge" or "footbridge" or "field")) Furnish();
         }
 
         /// <summary>What stands in and around a finished building that is no plain home.</summary>
         void Furnish()
         {
-            furnished = true; if (site.plan.id is not ("torch" or "tower" or "bench" or "bridge" or "footbridge")) { var inside = Art.Make("d_" + site.plan.id, transform, Vector3.zero); if (site.plan.id == "pen") Block(inside, new Vector3(2.35f, 0.21f, 1.35f), new Vector3(1.5f, 0.42f, 0.7f)); else Art.Firm(inside); }   // the gate of the pen lets through
+            furnished = true; if (site.plan.id is not ("torch" or "tower" or "bench" or "bridge" or "footbridge" or "field")) { var inside = Art.Make("d_" + site.plan.id, transform, Vector3.zero); if (site.plan.id == "pen") Block(inside, new Vector3(2.35f, 0.21f, 1.35f), new Vector3(1.5f, 0.42f, 0.7f)); else Art.Firm(inside); }   // the gate of the pen lets through
             void Smoke(float x, float y, float z) { smokes.Add(transform.TransformPoint(x, y, z)); Fx.I.chimneys.Add(smokes[^1]); }
             void Lights(float power, float range, params Vector3[] at) { glow = power; hearths = System.Array.ConvertAll(at, p => World.PointLight(transform, p, range)); }
             switch (site.plan.id)
             {
-                case "oven": float a = 5 * Mathf.PI * 2 / 7; Smoke(0, 1.5f, 0); Lights(0.8f, 3.5f, new Vector3(Mathf.Cos(a) * 1.35f, 0.6f, Mathf.Sin(a) * 1.35f)); break;   // the glow in front of the mouth
+                case "field": Crop.Create(gameObject, site, System.Linq.Enumerable.Where(solid, g => g.name == "wheat")); break;
+                case "oven": Bakery.Create(gameObject, site); float a = 5 * Mathf.PI * 2 / 7; Smoke(0, 1.5f, 0); Lights(0.8f, 3.5f, new Vector3(Mathf.Cos(a) * 1.35f, 0.6f, Mathf.Sin(a) * 1.35f)); break;   // the glow in front of the mouth
                 case "workshop": Smoke(1.25f, 2.1f, 2.2f); Lights(1.5f, 4, new Vector3(1.25f, 0.6f, 3.7f)); break;
                 case "hall": Smoke(0, 5.4f, 0); Lights(9, 8, new Vector3(0, 1.5f, 0.05f)); hearths[0].shadows = LightShadows.Soft; break;   // the walls hold it back
                 case "timber": Smoke(3.48f, 6.9f, 1.46f); Lights(4, 6, new Vector3(-4.17f, 2.3f, 3.75f), new Vector3(-0.02f, 2.3f, 3.75f), new Vector3(5.4f, 2.6f, -0.9f)); break;
