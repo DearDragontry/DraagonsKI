@@ -426,6 +426,23 @@ class Fractal(Model):
     def __init__(self, name, seed):
         super().__init__(name)
         self.rnd, self.tips = random.Random(seed), []
+        self.far, self.balls = Model(name + "_far"), 0   # the same tree for far away: thick wood, and a third of the foliage in bigger pieces
+
+    def tube(self, material, points, radii, sides, flat=1.0):
+        if sides > 4:
+            self.far.tube(material, points, radii, max(sides - 2, 4), flat)
+        return super().tube(material, points, radii, sides, flat)
+
+    def card(self, material, root, up, side, normal):
+        super().card(material, root, up, side, normal)
+        if self.cards % 3 == 0:
+            self.far.card(material, root - up * 0.15, up * 1.35, side * 1.4, normal)
+
+    def ball(self, material, pos, size, *rest):
+        self.balls += 1
+        if self.balls % 3 == 0:
+            self.far.ball(material, pos, [x * 1.5 for x in size], *rest)
+        return super().ball(material, pos, size, *rest)
 
     def branch(self, s, pos, d, length, radius, level=0, turn=0.0):
         r, n = self.rnd, s["bends"][level]
@@ -489,12 +506,14 @@ class Fractal(Model):
     def fit(self, height, clear):
         """Scales the tree to its height and checks that no branch hangs at eye height beside the trunk."""
         k = height / max(v.co.y for v in self.bm.verts)
-        for v in self.bm.verts:
+        for v in (*self.bm.verts, *self.far.bm.verts):
             v.co *= k
         low = min((v.co.y for v in self.bm.verts if v.co.xz.length > 0.5), default=height)
         faces = sum(len(f.verts) - 2 for f in self.bm.faces)
         assert low >= clear and faces <= 3000, (self.name, low, faces)
-        print(self.name, "triangles", faces, "tips", len(self.tips), "lowest branch", round(low, 2))
+        print(self.name, "triangles", faces, "tips", len(self.tips), "lowest branch", round(low, 2), "far", sum(len(f.verts) - 2 for f in self.far.bm.faces))
+        if clear:   # bushes are small enough
+            self.far.done()
         return self.done()
 
 
@@ -529,10 +548,6 @@ def trees():
                 d = UP if stems == 1 else turned(UP, m.rnd.uniform(10, 32), k * 360 / stems + m.rnd.uniform(-15, 15))
                 m.branch(s, d * Vector((1, 0, 1)) * 0.2, d, s["length"], s["radius"], 0, m.rnd.uniform(0, 360))
             m.foliage(s)
-            if name == "tree2":   # dark marks on the white bark
-                for k in range(5):
-                    a = m.rnd.uniform(0, 6.28)
-                    m.box("black", (0.12 * math.cos(a), 0.4 + k * 0.38, 0.12 * math.sin(a)), (0.1, 0.045, 0.1), (0, -math.degrees(a), 0))
             m.fit(s["height"], s["clear"])
         pine("pine" + v, 40 + i)
 

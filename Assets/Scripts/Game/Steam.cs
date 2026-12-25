@@ -23,10 +23,10 @@ namespace Villages
         /// <summary>The player wants to go to this host: an invitation was accepted, here or before the game started.</summary>
         public static event Action<ulong> Called;
 
-        /// <summary>Connects with Steam once. Without Steam the game runs as before.</summary>
-        public static void Begin()
+        /// <summary>Connects with Steam once. Without Steam the game runs as before. With the test number it waits until the player asks to play together, because friends would read "Spacewar".</summary>
+        public static void Begin(bool asked = false)
         {
-            if (tried) return;
+            if (tried || ShotRun.Requested || Probe.Requested || App == 480 && !asked && Array.IndexOf(Environment.GetCommandLineArgs(), "+connect_lobby") < 0) return;
             tried = true;
             try
             {
@@ -120,7 +120,7 @@ namespace Villages
     public static class Steam
     {
         public static bool Ready => false; public static string Id => ""; public static string Name => ""; public static event Action<ulong> Called { add { } remove { } }
-        public static void Begin() { } public static void Tick() { } public static void End() { } public static Link Open() => null; public static void Invite() { } public static void Close() { }
+        public static void Begin(bool asked = false) { } public static void Tick() { } public static void End() { } public static Link Open() => null; public static void Invite() { } public static void Close() { }
     }
 }
 #endif

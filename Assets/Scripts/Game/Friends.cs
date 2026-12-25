@@ -31,7 +31,7 @@ namespace Villages
         public static void Open(bool steam)
         {
             Leave();
-            try { Now = new Party(steam ? Steam.Open() : new DirectLink(DirectLink.Port), Id, Name) { Pack = () => JsonUtility.ToJson(G.Snapshot()) }; }
+            try { Now = new Party(steam ? Steam.Open() : new DirectLink(DirectLink.Port, ShotRun.Requested), Id, Name) { Pack = () => JsonUtility.ToJson(G.Snapshot()) }; }
             catch (System.Exception e) { Debug.LogWarning(e); Note = T("The village could not be opened"); return; }
             Wire(); Now.Enter(G.V); Note = "";
         }

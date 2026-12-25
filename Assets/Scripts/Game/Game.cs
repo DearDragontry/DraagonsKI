@@ -107,7 +107,7 @@ namespace Villages
         void OnSiteDone(Site s)
         {
             Sfx.Play("done"); Fx.Finished(s.plan);
-            hud.Banner(T("{0} is finished", T(s.plan.name)), s.plan.villagers > 0 ? T("{0} villagers move in. Give them a task with [{1}].", s.plan.villagers, Options.KeyName(Act.Village)) : "");
+            hud.Banner(T("Finished: {0}", T(s.plan.name)), s.plan.villagers > 0 ? T("{0} villagers move in. Give them a task with [{1}].", s.plan.villagers, Options.KeyName(Act.Village)) : "");
             var door = s.plan.pos + Quaternion.Euler(0, s.plan.yaw, 0) * Vector3.forward * (s.plan.half.y + 1);
             if (s.plan.half.x > 1.2f && s.plan.deck <= 0) world.Trail(door, V.paths.Find(door, Vector3.zero));
             chatter.Near(s.plan.pos, 25, Talk.Built);

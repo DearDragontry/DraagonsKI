@@ -16,3 +16,7 @@
 .unity-scroller--vertical > .unity-scroller__slider { margin-top: 0; margin-bottom: 0; }
 .unity-scroller--vertical .unity-base-slider__tracker { background-color: rgba(0, 0, 0, 0.35); border-width: 0; }
 .unity-scroller--vertical .unity-base-slider__dragger { background-color: #B08C40; border-width: 0; border-radius: 3px; width: 12px; left: 0; }
+
+/* text fields are a dark slab, like the rows they stand in */
+.name > .unity-text-field__input { background-color: #3A2718; border-color: #5E3F28; border-width: 2px; border-radius: 3px; color: #D9CBA8; padding-left: 10px; -unity-text-align: middle-left; }
+.name:focus-within > .unity-text-field__input { border-color: #F2B134; }

@@ -23,6 +23,9 @@ namespace Villages
             var t = new GameObject("Baum").AddComponent<Tree>();
             t.transform.SetParent(parent, false); t.transform.localPosition = pos;
             t.crown = Art.Make(model, t.transform, Vector3.zero, yaw, scale); t.upright = t.crown.transform.localRotation;
+            var near = t.crown.GetComponent<MeshRenderer>(); var far = Art.Make(model + "_far", t.crown.transform, Vector3.zero).GetComponent<MeshRenderer>();
+            foreach (var r in new[] { near, far }) r.SetShaderUserValue((uint)(pos.x * 97 + pos.z * 31 + 60000));   // every tree has its own tint, near and far the same
+            var lod = t.crown.AddComponent<LODGroup>(); lod.SetLODs(new[] { new LOD(0.16f, new Renderer[] { near }), new LOD(0, new Renderer[] { far }) }); lod.RecalculateBounds();   // a third of the faces from about 40 m on
             t.stump = Art.Make("stump", t.transform, Vector3.zero, yaw); t.stump.SetActive(false);
             t.body = t.gameObject.AddComponent<CapsuleCollider>(); t.body.radius = 0.45f; t.body.height = 5; t.body.center = new Vector3(0, 2.4f, 0);
             t.enabled = false;

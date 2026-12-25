@@ -46,7 +46,7 @@ namespace Villages
         {
             // Werte der ersten Fassung übernehmen
             I = new Options { sensitivity = PlayerPrefs.GetFloat("sensitivity", 1), master = PlayerPrefs.GetFloat("volume", 0.8f) };
-            if (ShotRun.Requested) { I = new Options(); return; }
+            if (ShotRun.Requested) { I = new Options { id = Guid.NewGuid().ToString("N") }; return; }
             try { if (File.Exists(FilePath)) JsonUtility.FromJsonOverwrite(File.ReadAllText(FilePath), I); }
             catch (Exception e) { Debug.LogWarning("Options not readable: " + e.Message); I = new Options(); }
             I.Check();
@@ -112,6 +112,7 @@ namespace Villages
             Shader.SetGlobalVector("_SunShadow", new Vector4(new[] { 0, 10, 24 }[I.quality], new[] { 0, 16, 40 }[I.quality], ShadowMap));
             // im Editor würde das die Projektdatei ändern
             if (Application.isEditor || !(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)) return;
+            QualitySettings.lodBias = new[] { 0.5f, 0.8f, 1.2f }[I.quality];
             urp.shadowDistance = new[] { 30f, 55f, 85f }[I.quality];
             urp.mainLightShadowmapResolution = ShadowMap;
             urp.msaaSampleCount = new[] { 1, 2, 4 }[I.quality];

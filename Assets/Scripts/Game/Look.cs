@@ -209,6 +209,16 @@ namespace Villages
             for (int i = 0; i < n; i++) { int k = (i + 1) % n; Poly(p, Shade("grass", (Rnd(i + 40) - 0.7f) * 0.3f), rim[i].x, rim[i].y, rim[k].x, rim[k].y, heart.x, heart.y); }
 
             var parts = new List<(float depth, Action draw)>();
+            // water and forest as they really lie around the village
+            float cell = reach / 17;
+            for (int i = -17; i < 17; i++) for (int k = -17; k < 17; k++)
+            {
+                var c = mid + new Vector3((i + 0.5f) * cell, 0, (k + 0.5f) * cell); if ((c - mid).magnitude > reach * 0.95f) continue;
+                if (Land.FromWater(c.x, c.z) < 0) { Vector3 x = Vector3.right * cell * 0.52f, z = Vector3.forward * cell * 0.52f; Quad(p, Shade("water", (Rnd(i * 41 + k) - 0.6f) * 0.14f), At(c - x - z), At(c + x - z), At(c + x + z), At(c - x + z)); continue; }
+                float luck = Rnd(i * 57 + k * 3 + 900); if (luck > Land.Forest(c.x, c.z) * 0.75f || v.sites.Exists(q => (q.plan.pos - c).magnitude < q.plan.half.magnitude + 1)) continue;
+                var foot = At(c + new Vector3(luck - 0.3f, 0, Rnd(luck * 99) - 0.5f) * cell); float tall = (5 + 3 * luck) * s;
+                parts.Add((Vector3.Dot(Forward, c), () => { Poly(p, Shade("leaf", -0.25f), foot.x - tall * 0.34f, foot.y, foot.x, foot.y - tall, foot.x + tall * 0.34f, foot.y); Poly(p, Shade("leaf", 0.08f), foot.x - tall * 0.34f, foot.y, foot.x, foot.y - tall, foot.x + tall * 0.04f, foot.y); }));
+            }
             var fire = At(Vector3.zero);
             Poly(p, Fade(Art.Col("clay"), 0.6f), fire.x - 3 * s, fire.y, fire.x, fire.y - 1.6f * s, fire.x + 3 * s, fire.y, fire.x, fire.y + 1.6f * s);
             parts.Add((Vector3.Dot(Forward, Vector3.zero), () =>
@@ -218,22 +228,6 @@ namespace Villages
             }));
             foreach (var site in v.sites) Collect(p, parts, At, s, site.plan, site.done, v.Placed > 1500);
             Draw(parts);
-        }
-
-        /// <summary>One building of the catalogue as it will look when it is finished.</summary>
-        public static void Building(Painter2D p, float w, float h, Plan plan)
-        {
-            var done = new bool[plan.slots.Count]; float left = 9999, right = -9999, top = 9999, bottom = -9999;
-            var at = plan.At(Vector3.zero, 205);
-            for (int i = 0; i < done.Length; i++)
-            {
-                done[i] = true; var c = Quaternion.Euler(0, at.yaw, 0) * plan.slots[i].Center; var slot = plan.slots[i];
-                float r = slot.across != Vector3.zero ? Mathf.Min(slot.across.magnitude, slot.along.magnitude) : 0.3f, x = Vector3.Dot(Right, c), y = Vector3.Dot(Up, c);
-                left = Mathf.Min(left, x - r); right = Mathf.Max(right, x + r); bottom = Mathf.Max(bottom, y + r); top = Mathf.Min(top, y - r);
-            }
-            float s = Mathf.Min(Mathf.Min(w * 0.88f / (right - left), h * 0.88f / (bottom - top)), 52); var mid = new Vector2(left + right, top + bottom) / 2;
-            Vector2 At(Vector3 q) => new Vector2(w / 2 + (Vector3.Dot(Right, q) - mid.x) * s, h / 2 - (Vector3.Dot(Up, q) - mid.y) * s);
-            var parts = new List<(float depth, Action draw)>(); Collect(p, parts, At, s, at, done, true); Draw(parts);
         }
 
         static void Quad(Painter2D p, Color c, Vector2 a, Vector2 b, Vector2 d, Vector2 e) => Poly(p, c, a.x, a.y, b.x, b.y, d.x, d.y, e.x, e.y);

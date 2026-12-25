@@ -109,7 +109,7 @@ namespace Villages
                 }
             }
             var all = new Mesh { name = name }; all.CombineMeshes(surfaces.ToArray(), true, false);
-            foreach (var s in surfaces) Object.Destroy(s.mesh);
+            foreach (var s in surfaces) if (Application.isPlaying) Object.Destroy(s.mesh); else Object.DestroyImmediate(s.mesh);
             return all;
         }
 

@@ -30,7 +30,7 @@ namespace Villages
             cam = new GameObject("Kamera").AddComponent<Camera>();
             cam.transform.SetParent(transform, false); cam.transform.localPosition = new Vector3(0, 1.65f, 0);
             cam.nearClipPlane = 0.05f; cam.farClipPlane = 340; cam.clearFlags = CameraClearFlags.Skybox; cam.GetUniversalAdditionalCameraData().dithering = true;   // no steps in the night sky
-            var cull = new float[32]; cull[Lake.Tufts] = 78; cam.layerCullDistances = cull; cam.layerCullSpherical = true;   // small plants far away are not worth a draw
+            var cull = new float[32]; cull[Lake.Tufts] = 78; cam.layerCullDistances = cull;   // small plants far away are not worth a draw
             cam.gameObject.AddComponent<AudioListener>();
             axe = new GameObject("Werkzeug").transform; axe.SetParent(cam.transform, false); axe.localScale = Vector3.one * 0.6f;
             Art.Make("axe", axe, Vector3.zero); hand = Art.Make("hand", axe, new Vector3(0, 0, 0), 0).transform;

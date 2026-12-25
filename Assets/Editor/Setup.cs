@@ -116,5 +116,14 @@ namespace Villages
             Debug.Log("Build: " + report.summary.result + ", " + report.summary.totalSize / 1048576 + " MB");
             if (Application.isBatchMode && report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
         }
+
+        /// <summary>Where every part of every building stands, for the pictures in the build window, see Tools/blender/make_previews.py.</summary>
+        [MenuItem("Villages/3 Write slots for previews")]
+        public static void Slots()
+        {
+            Directory.CreateDirectory("Temp/slots");
+            foreach (var p in Plans.Catalog)
+                File.WriteAllLines("Temp/slots/" + p.id + ".txt", p.slots.ConvertAll(s => System.FormattableString.Invariant($"{s.phase} {s.model} {s.pos.x} {s.pos.y} {s.pos.z} {s.rot.x} {s.rot.y} {s.rot.z} {s.rot.w} {s.scale.x} {s.scale.y} {s.scale.z}")));
+        }
     }
 }

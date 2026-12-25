@@ -35,10 +35,10 @@ namespace Villages
         int next; volatile bool closed;
         public override bool Host => door != null;
 
-        /// <summary>Opens the door for guests.</summary>
-        public DirectLink(int port)
+        /// <summary>Opens the door for guests, or only for this computer.</summary>
+        public DirectLink(int port, bool here = false)
         {
-            door = new TcpListener(IPAddress.Any, port); door.Start();
+            door = new TcpListener(here ? IPAddress.Loopback : IPAddress.Any, port); door.Start();
             Run(() => { while (!closed) { var line = door.AcceptTcpClient(); events.Enqueue(() => Add(line)); } });
         }
 

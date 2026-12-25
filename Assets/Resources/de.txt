@@ -84,7 +84,7 @@ You got too cold. You woke up by the fire, your load is gone.	Dir war zu kalt. D
 {0} parts set	{0} Teile gesetzt
 +{0} shells	+{0} Muscheln
 You grow stronger: strength {0}, you carry {1} parts	Du wirst stärker: Kraft {0}, du trägst {1} Teile
-{0} is finished	{0} ist fertig
+Finished: {0}	Fertig: {0}
 {0} villagers move in. Give them a task with [{1}].	{0} Bewohner ziehen ein. Gib ihnen mit [{1}] eine Aufgabe.
 Your village stands!	Dein Dorf steht!
 {0} parts, {1} villagers. Keep building as long as you like.	{0} Teile, {1} Bewohner. Baue weiter, so lange du magst.
@@ -182,8 +182,8 @@ gather, set bases and stairs	sammeln, Sockel und Treppen setzen
 Start game	Spiel starten
 a village by hand	ein Dorf von Hand
 last played	zuletzt gespielt
-Fell trees, cut reed and rods, dig clay and later gather stone: hold {0}.	Fälle Bäume, schneide Schilf und Ruten, stich Lehm und sammle später Stein: {0} halten.
-From the first farmers on, workplaces turn raw goods into posts, daub and thatch. Put material down and lend a hand: hold {0}.	Ab den ersten Bauern machst du an Werkplätzen Pfosten, Strohlehm und Reetbündel. Lege Material ab und hilf mit: {0} halten.
+Fell trees, cut reed and rods, dig clay and later gather stone: hold [{0}].	Fälle Bäume, schneide Schilf und Ruten, stich Lehm und sammle später Stein: [{0}] halten.
+From the first farmers on, workplaces turn raw goods into posts, daub and thatch. Put material down and lend a hand: hold [{0}].	Ab den ersten Bauern machst du an Werkplätzen Pfosten, Strohlehm und Reetbündel. Lege Material ab und hilf mit: [{0}] halten.
 Villagers move into finished houses. Give them tasks and buy upgrades: {0}.	In fertige Häuser ziehen Bewohner ein. Gib ihnen Aufgaben und kaufe Verbesserungen: {0}.
 Off	Aus
 On	An
@@ -193,7 +193,7 @@ Complete	Fertig
 from {0} parts	ab {0} Teilen
 {0} villagers	{0} Bewohner
 {0} free	{0} frei
-Fell a birch (hold {0}) and carry the logs to the glowing plan.	Fälle eine Birke ({0} halten) und trage die Stämme zum leuchtenden Bauplan.
+Fell a birch (hold [{0}]) and carry the logs to the glowing plan.	Fälle eine Birke ([{0}] halten) und trage die Stämme zum leuchtenden Bauplan.
 Polished axe	Geschliffenes Beil
 Harvest 35 % faster	Ernten 35 % schneller
 Carrying basket	Tragekorb
@@ -222,13 +222,13 @@ Look at the building you want to take down	Sieh das Gebäude an, das weg soll
 Take down: {0}	Abreißen: {0}
 {0} is happy. +{1} shells	{0} freut sich. +{1} Muscheln
 friend	mein Freund
-From a Stone Age camp to a market town, part by part.	Vom Steinzeitlager zur Marktstadt, Teil für Teil.
+From a Stone Age camp to a market town.	Vom Steinzeitlager zur Marktstadt.
 {0} parts set, {1} villagers	{0} Teile gesetzt, {1} Bewohner
 Empty slot	Freier Platz
 A cleared village is not deleted. Its file stays in the save folder and only gets a new name.	Ein geleertes Dorf wird nicht gelöscht. Seine Datei bleibt im Speicherordner und bekommt nur einen neuen Namen.
 Press {0}, choose a building and look for a place. Then carry the material to the glowing plan and set it there.	Drücke {0}, wähle ein Gebäude und suche einen Platz. Trage dann das Material zum leuchtenden Plan und setze es dort ein.
 Wishes	Wünsche
-Villagers come to you and tell you what they wish for. Look at them and hold {0}. Happy people work faster.	Bewohner kommen zu dir und sagen, was sie sich wünschen. Sieh sie an und halte {0}. Wer zufrieden ist, arbeitet schneller.
+Villagers come to you and tell you what they wish for. Look at them and hold [{0}]. Happy people work faster.	Bewohner kommen zu dir und sagen, was sie sich wünschen. Sieh sie an und halte [{0}]. Wer zufrieden ist, arbeitet schneller.
 Your name in the village	Dein Name im Dorf
 Mood	Stimmung
 Nobody has a wish right now. Happy people work faster.	Gerade hat niemand einen Wunsch. Wer zufrieden ist, arbeitet schneller.

@@ -79,11 +79,11 @@ namespace Villages
             {
                 ("10_dorf_oben", new Vector3(-34, 34, -34), 32f, 24f), ("11_dorf_oben_norden", new Vector3(40, 38, 118), 205f, 24f), ("12_strasse", new Vector3(0, 0.1f, 10), 0f, -2f), ("13_markt", new Vector3(-4, 0.1f, 47), 20f, -3f), ("14_palisade", new Vector3(3, 0.1f, 97), 185f, 0f),
                 ("20_fluss", new Vector3(55, 0.1f, 12), 20f, 4f), ("21_muehle", new Vector3(66, 5, 14), 335f, 12f), ("22_bruecke", new Vector3(57, 0.1f, 36), 48f, 2f), ("23_auf_der_bruecke", new Vector3(66, 1.6f, 43), 190f, 8f), ("24_bach", new Vector3(-50, 0.1f, 3), 335f, 14f), ("25_steg", new Vector3(-51, 0.1f, 14), 215f, 14f), ("26_teich", new Vector3(-74, 0.1f, 70), 295f, 8f),
-                ("27_see", new Vector3(-6, 0.1f, -28), 185f, 0f), ("28_vom_see", new Vector3(10, 3, -58), 352f, 2f), ("29_muendung", new Vector3(48, 6, -44), 25f, 14f), ("30_wald", new Vector3(-24, 0.1f, 104), 330f, 0f), ("31_waldboden", new Vector3(-76, 0.1f, 40), 200f, 14f), ("32_waldrand", new Vector3(-40, 0.1f, 50), 290f, 0f), ("33_jenseits", new Vector3(96, 0.1f, 40), 265f, 0f), ("34_huegel", new Vector3(14, 26, 150), 180f, 14f)
+                ("27_see", new Vector3(-6, 0.1f, -28), 185f, 0f), ("28_vom_see", new Vector3(10, 3, -58), 352f, 2f), ("29_muendung", new Vector3(48, 6, -44), 25f, 14f), ("30_wald", new Vector3(-24, 0.1f, 104), 330f, 0f), ("31_waldboden", new Vector3(-76, 0.1f, 40), 200f, 14f), ("32_waldrand", new Vector3(-37, 0.1f, 57), 285f, 0f), ("33_jenseits", new Vector3(96, 0.1f, 40), 265f, 0f), ("34_huegel", new Vector3(14, 26, 150), 180f, 14f)
             }) yield return Shot(name, pos, yaw, pitch, 0.4f);
             foreach (var (name, time) in new[] { ("40_morgen", 0.27f), ("41_abend", 0.735f), ("42_nacht", 0.95f) })
             {
-                yield return Shot(name + "_strasse", new Vector3(0, 0.1f, 10), 0, -2, time); yield return Shot(name + "_fluss", new Vector3(55, 0.1f, 12), 20, 4, time); yield return Shot(name + "_wald", new Vector3(-40, 0.1f, 50), 290, 0, time); yield return Shot(name + "_oben", new Vector3(-34, 34, -34), 32, 24, time);
+                yield return Shot(name + "_strasse", new Vector3(0, 0.1f, 10), 0, -2, time); yield return Shot(name + "_fluss", new Vector3(55, 0.1f, 12), 20, 4, time); yield return Shot(name + "_wald", new Vector3(-37, 0.1f, 57), 285, 0, time); yield return Shot(name + "_oben", new Vector3(-34, 34, -34), 32, 24, time);
             }
             yield return Extras();
             yield return Animals();

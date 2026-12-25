@@ -37,13 +37,13 @@ namespace Villages
             root.style.flexGrow = 1;
 
             play = Full(new VisualElement { pickingMode = PickingMode.Ignore }); root.Add(play); bubbles = Full(new VisualElement { pickingMode = PickingMode.Ignore }); play.Add(bubbles);
-            var left = Sign(play, 390); left.style.left = 28;
+            var left = Sign(play, 390); left.style.left = 28; signs.Add(left);
             epoch = Text(left, 29, true); years = Text(left, 20); years.style.color = Look.Dim;
             bar = new StakeBar(22); bar.style.marginTop = 8; bar.style.marginBottom = 4; left.Add(bar);
             count = Text(left, 21);
             var purse = Row(left, 8); Look.Icon(purse, "shell", 32); shells = Text(purse, 26, true); shells.style.marginRight = 26; Look.Icon(purse, "people", 32); people = Text(purse, 21); people.style.flexShrink = 1;
 
-            var taskBox = Sign(play, 390); taskBox.style.right = 28;
+            var taskBox = Sign(play, 390); taskBox.style.right = 28; signs.Add(taskBox);
             nextTitle = Text(taskBox, 29, true); tasks = new VisualElement { pickingMode = PickingMode.Ignore }; taskBox.Add(tasks);
 
             var bottom = Across(play); bottom.style.bottom = 26;
@@ -172,6 +172,7 @@ namespace Villages
         /// <summary>Opens a menu page.</summary>
         public void Show(Page p, int settingsTab = 0)
         {
+            if (p == Page.Friends) Steam.Begin(true);
             page = p; tab = settingsTab; binding = clearing = -1;
             if (p == Page.Title) { Title = true; game.player.ShowHands(false); }
             enter = true; BuildMenu(); enter = false;
@@ -204,7 +205,7 @@ namespace Villages
             Entry(c, T("Settings"), () => Show(Page.Settings));
             Entry(c, T("How to play"), () => Show(Page.Help));
             Entry(c, T("Quit"), Application.Quit);
-            var note = Small(front, hasSave ? EpochOf(game.V) + ", " + T("{0} parts set", game.V.Placed) + "\n" + game.SaveNote : T("From a Stone Age camp to a market town, part by part.")); note.style.marginTop = 12; note.style.marginLeft = 14; note.style.flexShrink = 0;
+            var note = Small(front, hasSave ? EpochOf(game.V) + ", " + T("{0} parts set", game.V.Placed) + "\n" + game.SaveNote : T("From a Stone Age camp to a market town.")); note.style.marginTop = 12; note.style.marginLeft = 14; note.style.flexShrink = 0;
         }
 
         void PausePage()
@@ -309,11 +310,11 @@ namespace Villages
             var (c, front) = House(menu, 1120, T("How to play"));
             foreach (var (icon, name, text) in new[]
             {
-                ("tree", T("Gather"), T("Fell trees, cut reed and rods, dig clay and later gather stone: hold {0}.", K(Act.Use))),
+                ("tree", T("Gather"), T("Fell trees, cut reed and rods, dig clay and later gather stone: hold [{0}].", K(Act.Use))),
                 ("house", T("Build"), T("Press {0}, choose a building and look for a place. Then carry the material to the glowing plan and set it there.", K(Act.Build))),
-                ("slots", T("Work it"), T("From the first farmers on, workplaces turn raw goods into posts, daub and thatch. Put material down and lend a hand: hold {0}.", K(Act.Help))),
+                ("slots", T("Work it"), T("From the first farmers on, workplaces turn raw goods into posts, daub and thatch. Put material down and lend a hand: hold [{0}].", K(Act.Help))),
                 ("people", T("Villagers"), T("Villagers move into finished houses. Give them tasks and buy upgrades: {0}.", K(Act.Village))),
-                ("songs", T("Wishes"), T("Villagers come to you and tell you what they wish for. Look at them and hold {0}. Happy people work faster.", K(Act.Use))),
+                ("songs", T("Wishes"), T("Villagers come to you and tell you what they wish for. Look at them and hold [{0}]. Happy people work faster.", K(Act.Use))),
                 ("fire", T("Warm up"), T("When you get cold, warm up by the fire or inside a finished house."))
             }) Slab(c, icon, name, text, out _);
             var keys = Row(c, 16); keys.style.flexWrap = Wrap.Wrap; keys.style.justifyContent = Justify.SpaceBetween;
@@ -569,7 +570,7 @@ namespace Villages
             for (int i = 0; i < v.carry.Length; i++)
             {
                 if (v.carry[i] == 0) continue;
-                Look.Icon(load, (Item)i, 32); var l = Text(load, 23); l.text = v.carry[i] + " " + Names.Of((Item)i); l.style.marginRight = 22;
+                Look.Icon(load, (Item)i, 32); var l = Text(load, 23); l.text = Names.Of((Item)i) + " × " + v.carry[i]; l.style.marginRight = 22;
             }
             if (v.Carried == 0) { var l = Text(load, 23); l.text = T("Empty hands"); l.style.marginRight = 22; }
             var room = Text(load, 23, true); room.text = v.Carried + " / " + v.Capacity; room.style.color = v.Room > 0 ? Look.Dim : Art.Col("ember");
@@ -583,7 +584,7 @@ namespace Villages
             if (now == tasksShown) return;
             tasksShown = now; tasks.Clear();
             if (v.sites.Count == 0) Text(tasks, 22).text = T("Press [{0}], choose the hut and look for a nice place.", Options.KeyName(Act.Build));
-            else if (v.Placed < 4) Text(tasks, 22).text = T("Fell a birch (hold {0}) and carry the logs to the glowing plan.", Options.KeyName(Act.Use));
+            else if (v.Placed < 4) Text(tasks, 22).text = T("Fell a birch (hold [{0}]) and carry the logs to the glowing plan.", Options.KeyName(Act.Use));
             if (v.Won) Text(tasks, 22).text = T("Every goal is reached. Build as you like with [{0}].", Options.KeyName(Act.Build));
             else foreach (var g in Plans.Goals[v.Epoch])
             {
@@ -634,11 +635,11 @@ namespace Villages
                 if (p.group != groups[group]) continue;
                 bool open = p.epoch <= v.Epoch; var goal = v.Won ? default : System.Array.Find(Plans.Goals[v.Epoch], g => g.id == p.id);
                 var card = Look.Paint(new VisualElement(), (q, w, h) => Look.Facets(q, 0, 0, w, h, open ? Look.Slab : Look.Fade(Look.Slab, 0.45f), 110)); Pad(card, 12, 16); card.style.width = 296; card.style.marginRight = card.style.marginTop = 12; cards.Add(card);
-                var picture = Look.Paint(new VisualElement { pickingMode = PickingMode.Ignore }, (q, w, h) => Look.Building(q, w, h, p)); picture.style.height = 150; picture.style.opacity = open ? 1 : 0.35f; card.Add(picture);
+                var picture = new Image { image = Resources.Load<Texture2D>("Previews/" + p.id), scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore }; picture.style.height = 132; picture.style.marginBottom = 6; picture.style.opacity = open ? 1 : 0.35f; card.Add(picture);
                 Text(card, 25, true).text = T(p.name);
                 var line = Small(card, open ? T(p.text) : T("from “{0}” on", T(Plans.EpochNames[p.epoch]))); line.style.flexGrow = 1; line.style.minHeight = 52; line.style.fontSize = 20;
                 var need = Row(card, 6); need.style.flexWrap = Wrap.Wrap; var parts = new int[Village.Goods]; foreach (var s in p.slots) parts[(int)s.item]++;
-                for (int i = 0; i < parts.Length; i++) if (parts[i] > 0) { Look.Icon(need, (Item)i, 24).style.marginRight = 4; var n = Text(need, 20); n.text = parts[i].ToString(); n.style.marginRight = 11; }
+                for (int i = 0; i < parts.Length; i++) if (parts[i] > 0) { Look.Icon(need, (Item)i, 24).style.marginRight = 4; var n = Text(need, 20); n.text = parts[i].ToString(); n.style.marginRight = 11; n.style.whiteSpace = WhiteSpace.NoWrap; }
                 var go = Btn(card, goal.id != null && v.Count(p.id) < goal.count ? T("Build ({0} of {1})", v.Count(p.id), goal.count) : T("Build"), () => { Close(); game.builder.Begin(p); }, open);
                 go.style.marginTop = 8; go.style.height = 48; go.style.justifyContent = Justify.Center; go.label.style.fontSize = 24; go.Strong = goal.id != null && v.Count(p.id) < goal.count;
             }
@@ -650,7 +651,7 @@ namespace Villages
         /// <summary>The wish of a villager in their own words.</summary>
         static string Wording(Person p) => T(Talk.Of(p), p.wish switch
         {
-            Wish.Build => T(Plans.Catalog[p.thing].name), Wish.Bring => p.need - p.have + " × " + Names.Of((Item)p.thing), Wish.Work => T(Jobs[p.thing].name), Wish.Walk => T(Folk.Places[p.thing].name), _ => ""
+            Wish.Build => T(Plans.Catalog[p.thing].name), Wish.Bring => Names.Of((Item)p.thing) + " × " + (p.need - p.have), Wish.Work => T(Jobs[p.thing].name), Wish.Walk => T(Folk.Places[p.thing].name), _ => ""
         });
         static string IconOf(Person p) => p.wish switch { Wish.Build => "house", Wish.Bring => Look.Goods[p.thing], Wish.Work => "hands", Wish.Rest => "slots", Wish.Fire => "fire", _ => "shoes" };
 
@@ -680,12 +681,14 @@ namespace Villages
         {
             if (game == null || play.resolvedStyle.display == DisplayStyle.None || root.panel == null) return;
             var cam = game.player.cam; var eye = cam.transform.position; Tags(cam);
-            foreach (var v in game.villagers)
+            float wide = play.layout.width, high = play.layout.height; taken.Clear(); foreach (var sign in signs) taken.Add(sign.layout);
+            speakers.Clear(); foreach (var v in game.villagers) if (v != null && v.person != null) speakers[(Head(v) - eye).sqrMagnitude] = v;
+            foreach (var v in speakers.Values)
             {
-                if (v == null || v.person == null) continue;
-                var head = v.transform.position + Vector3.up * (v.Sitting ? 1.75f : 2.25f) * v.Size; float far = (head - eye).magnitude;
+                var head = Head(v); float far = (head - eye).magnitude;
                 bool speaks = said.TryGetValue(v, out var words) && words.until > Time.time && far < 22, wishes = v.person.wish != Wish.None && far < 45;
-                bool seen = (speaks || wishes) && Vector3.Dot(head - eye, cam.transform.forward) > 0.5f;
+                bool seen = (speaks || wishes) && Vector3.Dot(head - eye, cam.transform.forward) > 0.5f; var at = seen ? RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, head, cam) : default;
+                seen &= at.x > 0 && at.x < wide && at.y > 0 && at.y < high;
                 talking.TryGetValue(v, out var b);
                 if (!seen) { if (b != null) { b.board.style.display = DisplayStyle.None; b.open = 0; } continue; }
                 if (b == null)
@@ -698,10 +701,15 @@ namespace Villages
                 if (picture != b.pictured) { b.pictured = picture; b.icon?.RemoveFromHierarchy(); b.icon = null; if (picture != "") { b.icon = Look.Icon(b.board, picture, 34); b.icon.SendToBack(); } }
                 if (text != b.shown) { b.shown = text; b.text.text = text; b.text.style.display = text == "" ? DisplayStyle.None : DisplayStyle.Flex; b.open = 0; }
                 if (b.icon != null) b.icon.style.marginRight = text == "" ? 0 : 12;
-                b.board.style.display = DisplayStyle.Flex; b.open = Mathf.MoveTowards(b.open, 1, Time.deltaTime * 5);
-                var at = RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, head, cam); float w0 = b.board.resolvedStyle.width, h0 = b.board.resolvedStyle.height; if (float.IsNaN(w0)) w0 = h0 = 0;
-                b.board.style.left = at.x - w0 / 2; b.board.style.top = at.y - h0; b.board.style.opacity = b.open * Mathf.Clamp01((45 - far) / 8); b.board.transform.scale = Vector3.one * (0.8f + 0.2f * b.open) * Mathf.Clamp(1.15f - far * 0.012f, 0.6f, 1);
+                b.board.style.display = DisplayStyle.Flex; float w0 = b.board.resolvedStyle.width, h0 = b.board.resolvedStyle.height; if (float.IsNaN(w0)) w0 = h0 = 0;
+                // whole on the screen, and nearer people first: who would talk over them or over a board waits
+                var place = new Rect(Mathf.Clamp(at.x - w0 / 2, 8, Mathf.Max(8, wide - w0 - 8)), Mathf.Max(8, at.y - h0), w0, h0); bool room = !taken.Exists(r => r.Overlaps(place)); if (room) taken.Add(place);
+                b.open = Mathf.MoveTowards(b.open, room ? 1 : 0, Time.deltaTime * 5);
+                b.board.style.left = place.x; b.board.style.top = place.y; b.board.style.opacity = b.open * Mathf.Clamp01((45 - far) / 8); b.board.style.scale = new Scale(Vector3.one * (0.8f + 0.2f * b.open) * Mathf.Clamp(1.15f - far * 0.012f, 0.6f, 1));
             }
         }
+
+        static Vector3 Head(Villager v) => v.transform.position + Vector3.up * (v.Sitting ? 1.75f : 2.25f) * v.Size;
+        readonly List<Rect> taken = new List<Rect>(); readonly List<VisualElement> signs = new List<VisualElement>(); readonly SortedList<float, Villager> speakers = new SortedList<float, Villager>();
     }
 }
