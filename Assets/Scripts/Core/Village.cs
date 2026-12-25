@@ -455,7 +455,7 @@ namespace Villages
             var on = Find(op.a);
             if (!SetPart(op, hero)) return false;
             var last = on.plan.slots[op.b]; int item = (int)last.item;
-            for (int n = 1; n < Mathf.Min(op.c, PartsPerClick) && hero != null && hero.carry[item] > 0; n++)
+            for (int n = 1; n < Mathf.Min(op.c, PartsPerClick) && hero != null && hero.carry[item] >= B.partCost; n++)
             {
                 if (FindOpen(last.item, on.ToWorld(on.plan.slots[op.b].Center), out int slot) != on) break;
                 op.b = slot; SetPart(op, hero);
@@ -468,7 +468,7 @@ namespace Villages
             var s = Find(op.a);
             if (s == null || op.b < 0 || op.b >= s.done.Length || !s.IsOpen(op.b)) return false;
             int item = (int)s.plan.slots[op.b].item;
-            if (hero != null) { if (hero.carry[item] <= 0) return false; hero.carry[item]--; }
+            if (hero != null) { if (hero.carry[item] < B.partCost) return false; hero.carry[item] -= B.partCost; }
             s.Mark(op.b);
             Placed++;
             Shells += B.values[item];
@@ -530,8 +530,8 @@ namespace Villages
             return best;
         }
 
-        /// <summary>How many parts of a good all building sites can take right now.</summary>
-        public int Needs(Item item) { int n = 0; foreach (var s in sites) n += s.Needs(item); return n; }
+        /// <summary>How much of a good all building sites can take right now.</summary>
+        public int Needs(Item item) { int n = 0; foreach (var s in sites) n += s.Needs(item); return n * B.partCost; }
 
         /// <summary>Height of a bridge at a place, or 0 beside it.</summary>
         public float Deck(float x, float z)

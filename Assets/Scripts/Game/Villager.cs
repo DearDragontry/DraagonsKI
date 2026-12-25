@@ -220,10 +220,10 @@ namespace Villages
                 var raw = Village.JobRaw[job];
                 var station = V.StationFor(raw);
                 var me = transform.position;
-                if (station != null && station.data.ready > 0 && Wanted(station.product))
+                if (station != null && station.data.ready >= V.B.partCost && Wanted(station.product))
                 {
                     brings = station.product; yield return Walk(StationPos(station), 1.8f);
-                    while (count < V.B.villagerCarry && station.Take()) count++;
+                    while (count < V.B.villagerCarry && (count % V.B.partCost > 0 || station.data.ready >= V.B.partCost) && station.Take()) count++;   // half a part helps nobody
                     yield return Deliver(station.product);
                 }
                 else if (Wanted(raw))
@@ -356,7 +356,7 @@ namespace Villages
         IEnumerator Deliver(Item what)
         {
             Hold(what, count);
-            while (count > 0)
+            while (count >= V.B.partCost)
             {
                 var s = V.FindOpen(what, transform.position, out int slot);
                 if (s == null) break;
@@ -364,7 +364,7 @@ namespace Villages
                 yield return Walk(p, 1.6f, 1, 999, s);
                 if (s.Needs(what) == 0) { if (s.Complete && (transform.position - p).magnitude < 25) Wave(); continue; }   // somebody else was faster: on to where it is still needed
                 yield return new WaitForSeconds(0.6f / Pace);
-                if (V.Place(s, slot)) { Hold(what, count - 1); Sfx.At(Names.Sound(what), p, 0.6f); }   // war jemand schneller, sucht die Schleife das nächste Teil
+                if (V.Place(s, slot)) { Hold(what, count - V.B.partCost); Sfx.At(Names.Sound(what), p, 0.6f); }   // war jemand schneller, sucht die Schleife das nächste Teil
             }
             // nobody needs it any more: raw goods go to the workplace, the rest stays where it is
             var spare = System.Array.Find(V.stations, s => s.raw == what); brings = null;

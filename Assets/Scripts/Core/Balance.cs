@@ -45,6 +45,8 @@ namespace Villages
         /// <summary>One child for every kidsPer villagers, but never more than kidsMost.</summary>
         public int kidsMost, kidsPer;
         public int villagerCarry, xpPerGather, xpBase, xpStep, milestoneBase, milestoneStep;
+        /// <summary>Goods that one part of a building takes.</summary>
+        public int partCost;
         public int maxSites, maxFolk, wishShells, wishMost;
         public float wishSeconds, wishPause, moodGain, moodLoss, moodGreet, moodPace;
         /// <summary>How many heaps may lie on the ground, and within how many metres a new one joins another.</summary>

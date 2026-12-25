@@ -194,7 +194,7 @@ namespace Villages
         {
             placeWait -= dt;
             var ray = new Ray(cam.transform.position, cam.transform.forward); var target = Before(ray);
-            var site = Aim(ray, out int slot); bool have = site != null && V.carry[(int)site.plan.slots[slot].item] > 0;
+            var site = Aim(ray, out int slot); bool have = site != null && V.carry[(int)site.plan.slots[slot].item] >= V.B.partCost;
             if (target?.Prompt is string words && !(have && target is HeapView))   // who builds beside a heap sets their parts before they take new ones
             {
                 prompt = words; Take(target.Needs);
@@ -204,7 +204,8 @@ namespace Villages
             }
             if (site == null) return;
             var item = site.plan.slots[slot].item;
-            prompt = have ? Options.Hint(Act.Use, T("Set: {0} · {1}", Names.Of(item), T(site.plan.phases[site.Phase]))) : T("{0} needs: {1}", T(site.plan.name), Names.Of(item));
+            string cost = Names.Of(item) + " × " + V.B.partCost;
+            prompt = have ? Options.Hint(Act.Use, T("Set: {0} · {1}", cost, T(site.plan.phases[site.Phase]))) : T("{0} needs: {1}", T(site.plan.name), cost);
             Game.I.Highlight(site, slot);
             if (have && item is (Item.Log or Item.Post or Item.Stone)) Take(Gear.Mallet);   // the rest is tied, laid and smeared with bare hands
             if (!have || !use || placeWait > 0) return;
@@ -240,7 +241,7 @@ namespace Villages
                     if (along < 0 || d.magnitude > V.B.placeReach) continue;
                     float off = (d - ray.direction * along).magnitude;
                     if (off > 1.4f) continue;
-                    float score = off + along * 0.15f + (V.carry[(int)part.item] > 0 ? 0 : 5);
+                    float score = off + along * 0.15f + (V.carry[(int)part.item] >= V.B.partCost ? 0 : 5);
                     if (score < bestScore) { bestScore = score; best = s; slot = i; }
                 }
             }

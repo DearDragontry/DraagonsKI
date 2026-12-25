@@ -120,7 +120,8 @@ namespace Villages.Tests
         [Test] public void PartsFollowBuildingOrderAndCostWhatIsCarried()
         {
             var v = New(); var hut = Place(v, "hut", 10, 12); int cover = hut.plan.slots.FindIndex(s => s.phase == 1);
-            Assert.IsFalse(v.Place(hut, cover)); Assert.IsFalse(v.Place(hut, 0, 0), "empty hands"); v.Gather(Item.Log, 1);
+            Assert.IsFalse(v.Place(hut, cover)); Assert.IsFalse(v.Place(hut, 0, 0), "empty hands"); v.Gather(Item.Log, v.B.partCost - 1); Assert.IsFalse(v.Place(hut, 0, 0), "not enough for a part"); v.Gather(Item.Log, 1);
+            Assert.AreEqual(hut.Needs(Item.Log) * v.B.partCost, v.Needs(Item.Log)); Assert.AreEqual(0, v.B.villagerCarry % v.B.partCost, "nobody carries half a part");
             Assert.IsTrue(v.Place(hut, 0, 0)); Assert.AreEqual(0, v.Carried); Assert.IsFalse(v.Place(hut, 0)); Assert.AreEqual(1, v.Placed);
         }
 
@@ -139,9 +140,9 @@ namespace Villages.Tests
         [Test] public void HousesBringVillagersWhoTakeTasks()
         {
             var v = New(); Assert.IsFalse(v.Assign(0, 1));
-            Finish(v, 0); Assert.AreEqual(6, v.Population); Assert.IsTrue(v.Assign(0, 6)); Assert.IsFalse(v.Assign(1, 1)); Assert.IsFalse(v.Assign(1, -1));
-            Assert.AreEqual(6, v.folk.FindAll(p => p.job == 0).Count); v.Assign(v.folk[2], -1); Assert.AreEqual(-1, v.folk[2].job); Assert.AreEqual(5, v.jobs[0]);
-            var names = new HashSet<string>(); foreach (var p in v.folk) names.Add(p.Name); Assert.AreEqual(6, names.Count);
+            Finish(v, 0); Assert.AreEqual(3, v.Population); Assert.IsTrue(v.Assign(0, 3)); Assert.IsFalse(v.Assign(1, 1)); Assert.IsFalse(v.Assign(1, -1));
+            Assert.AreEqual(3, v.folk.FindAll(p => p.job == 0).Count); v.Assign(v.folk[2], -1); Assert.AreEqual(-1, v.folk[2].job); Assert.AreEqual(2, v.jobs[0]);
+            var names = new HashSet<string>(); foreach (var p in v.folk) names.Add(p.Name); Assert.AreEqual(3, names.Count);
         }
 
         static bool Want(Village v, int n, Wish wish, int thing, int need = 1) => v.Do(new Op { what = Deed.Wish, who = -1, a = n, b = (int)wish, c = thing, x = need });
@@ -154,7 +155,7 @@ namespace Villages.Tests
             v.Gather(Item.Reed, 1); v.Do(new Op { what = Deed.Give, a = 0 }); Assert.AreEqual(Wish.None, one.wish); Assert.AreEqual(1, one.Bond(0)); Assert.Greater(one.mood, mood); Assert.AreEqual(shells + v.B.wishShells, v.Shells);
             Want(v, 1, Wish.Work, 0); v.Assign(0, 1); Assert.AreEqual(0, v.folk[1].job, "the one who wishes for it gets the task");
             Want(v, 1, Wish.Rest, 0); v.Assign(0, -1); Want(v, 2, Wish.Build, Plans.Catalog.FindIndex(p => p.id == "bench"));
-            var bench = Place(v, "bench", 20, 20); v.Gather(Item.Log, 1); v.Place(bench, 0, 0); Assert.AreEqual(4, granted); Assert.AreEqual(1, v.folk[2].Bond(0));
+            var bench = Place(v, "bench", 20, 20); v.Gather(Item.Log, v.B.partCost); v.Place(bench, 0, 0); Assert.AreEqual(4, granted); Assert.AreEqual(1, v.folk[2].Bond(0));
         }
 
         [Test] public void WishesComeByThemselvesFitTheVillageAndFade()
@@ -223,7 +224,7 @@ namespace Villages.Tests
                 d.stations = new StationData[count == 9 ? 3 : 4]; for (int i = 0; i < d.stations.Length; i++) d.stations[i] = new StationData(); d.jobs[3] = 5; d.carry[(int)Item.Reed] = 2;
                 for (int i = 0; i < count; i++) d.buildings[i] = new string(i < 9 ? '1' : '0', first[i].slots.Count);
                 var w = New(); w.Load(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(d)));
-                Assert.AreEqual(776, w.Placed); Assert.AreEqual(4, w.Epoch); Assert.AreEqual(700, w.Shells); Assert.AreEqual(3, w.Strength); Assert.AreEqual(5, w.jobs[3]); Assert.AreEqual(2, w.carry[(int)Item.Reed]); Assert.AreEqual(9, w.sites.Count); Assert.Greater(w.Population, 20);
+                Assert.AreEqual(776, w.Placed); Assert.AreEqual(4, w.Epoch); Assert.AreEqual(700, w.Shells); Assert.AreEqual(3, w.Strength); Assert.AreEqual(5, w.jobs[3]); Assert.AreEqual(2, w.carry[(int)Item.Reed]); Assert.AreEqual(9, w.sites.Count); Assert.Greater(w.Population, 15);
                 w.Milestone += (n, reward) => Assert.Greater(n, 776, "no reward twice");
                 Sample.Raise(w, Place(w, "well", 40, 40)); Assert.AreEqual(2, w.Count("well"));
             }

@@ -283,7 +283,7 @@ namespace Villages
             G.player.Teleport(new Vector3(0, 0.1f, 4), 0); yield return new WaitForSeconds(0.5f);
             var pushy = G.villagers[0]; pushy.transform.position = G.player.transform.position + Vector3.forward * 0.3f; yield return new WaitForSeconds(1.5f);
             Check(Vector3.Distance(pushy.transform.position, G.player.transform.position) > 0.9f, "Ausweichen");
-            var laid = Sample.Build(V, 2, 0); for (int job = 0; job < 4; job++) V.Assign(job, 4);
+            var laid = Sample.Build(V, 2, 0); for (int job = 0; job < 4; job++) V.Assign(job, 2);
             int before = V.Placed; Time.timeScale = 8; yield return new WaitForSeconds(240); Time.timeScale = 1;
             Check(V.Placed > before + 10, "Bewohner setzten in 240 s Spielzeit " + (V.Placed - before) + " Teile, " + G.villagers.Count(v => !V.paths.Open(v.transform.position)) + " stehen in Hindernissen");
             yield return Shot("06_bei_der_arbeit", new Vector3(-3, 0.1f, -8), 200, 4, 0.42f); yield return Shot("06_am_langhaus", new Vector3(0, 0.1f, 19), 300, -2, 0.42f);
@@ -303,7 +303,8 @@ namespace Villages
             void Empty() { for (int i = 0; i < V.carry.Length; i++) V.carry[i] = 0; }
             IEnumerator Before(string name, Vector3 thing, float high, Gear gear, float away = 1.7f)
             {
-                var side = (G.player.transform.position - thing); side.y = 0; var stand = thing + (thing.z < -24 || thing.x < -40 ? Vector3.forward : side.normalized) * away; stand.y = 0.2f; var d = thing + Vector3.up * high - stand - Vector3.up * 1.65f;
+                var side = (G.player.transform.position - thing); side.y = 0; var stand = thing + (thing.z < -24 || thing.x < -40 ? Vector3.forward : side.normalized) * away; stand.y = 0.6f;   // some stand on what they dig
+                var d = thing + Vector3.up * high - stand - Vector3.up * 1.65f;
                 G.player.Teleport(stand, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg); yield return new WaitForSeconds(1.2f);
                 Check(G.player.Holds == gear && G.player.prompt != null && G.player.prompt.Contains("["), name + ": " + G.player.Holds + ", " + G.player.prompt); yield return Snap("h2_" + name); G.player.Swing(0.62f); yield return Snap("h2_" + name + "_schlag", 0);
             }
@@ -325,6 +326,8 @@ namespace Villages
             Empty(); G.player.Sit(0); yield return new WaitForSeconds(1); Asks("Sitzen", Options.KeyName(Act.Jump)); yield return Snap("h3d_sitzen"); for (int n = 0; V.Room > 0 && n < 20; n++) V.carry[(int)Item.Log]++;
             var hut = V.sites.Last(); yield return Look("h4_baustelle", hut.plan.pos + new Vector3(0, 0, -6), hut.plan.pos + Vector3.up, 0.4f); yield return new WaitForSeconds(0.8f); yield return Snap("h4_schlegel"); G.player.Swing(0.62f); yield return Snap("h4_schlegel_schlag", 0); Empty(); yield return new WaitForSeconds(1.2f); yield return Snap("h5_freie_haende");
             G.player.Teleport(new Vector3(0, 0.1f, 9), 0, -5); yield return new WaitForSeconds(1); G.player.Wave(); yield return Snap("h5_winken", 0.6f);
+
+            yield return Firm();
 
             // a yard of six sides, every piece where a player would aim
             Vector3 middle = new Vector3(-22, 0, 24), last = middle + Vector3.forward * 3.4f; int laid = 0; Plan shut = null; var kind = Plans.Find("fence"); G.SetTime(0.4f);
@@ -354,6 +357,35 @@ namespace Villages
             Time.timeScale = 1; int carried = G.villagers.Count(v => v.Bears && v.Brings); Check(carried > 0, carried + " Bewohner tragen Holz zur Hütte"); foreach (var s in V.sites.ToArray()) Sample.Raise(V, s); yield return new WaitForSeconds(1);
             int late = G.villagers.Count(v => v.Bears && v.Brings); Check(late == 0, "eine Sekunde nach dem letzten Teil tragen noch " + late + " etwas hin"); if (busy != null) yield return Look("h9_fertig", busy.plan.pos + new Vector3(0, 0, -10), busy.plan.pos, 0.4f);
             G.hud.ToggleMap(); yield return Snap("h9_karte"); G.hud.Close(); for (int e = 2; e < Plans.EpochNames.Length; e++) Sample.Build(V, e); yield return new WaitForSeconds(5); G.hud.ToggleMap(); yield return Snap("h9_karte_gross"); G.hud.Close(); G.hud.Show(Page.Help); yield return Snap("h9_hilfe"); G.hud.Close();
+        }
+
+        /// <summary>What nobody may walk through, the marks of taking down, and somebody with a task but no work.</summary>
+        IEnumerator Firm()
+        {
+            float near = 0, high = 0; var body = G.player.GetComponent<CharacterController>();
+            IEnumerator Push(Vector3 at, Vector3 side)
+            {
+                G.player.Teleport(at + side * 4 + Vector3.up * 0.2f, Mathf.Atan2(-side.x, -side.z) * Mathf.Rad2Deg, 15); yield return new WaitForSeconds(0.5f); near = 9; high = 0; float low = G.player.transform.position.y;
+                for (float t = 0; t < 1.6f; t += Time.deltaTime) { body.Move(-side * 4 * Time.deltaTime); var d = G.player.transform.position - at; high = Mathf.Max(high, d.y + at.y - low); d.y = 0; near = Mathf.Min(near, d.magnitude); yield return null; }
+            }
+            string[] names = { "bock", "lehmtrog", "gestell" }; float[] least = { 0.4f, 0, 0.7f };
+            for (int i = 0; i < 3; i++) { yield return Push(Land.Stations[i], Vector3.back); Check(least[i] == 0 ? high > 0.1f || near > 0.7f : near > least[i], names[i] + ": bis " + near.ToString("0.00") + " m heran, " + high.ToString("0.00") + " m hoch"); yield return Snap("i1_" + names[i]); }
+            yield return Push(Land.ClayPit, Vector3.back); Check(high > 0.15f, "Lehmgrube: " + high.ToString("0.00") + " m hoch gestiegen"); yield return Snap("i1_lehmgrube");
+            yield return Push(V.sites.Find(s => s.plan.id == "oven").plan.pos, Vector3.back); Check(near > 0.9f, "Ofen: bis " + near.ToString("0.00") + " m heran");
+            var home = V.sites.Find(s => s.plan.id == "house4").plan; var inward = (home.Door(0) - home.Door()).normalized; G.player.Teleport(home.Door(1.5f) + Vector3.up * 0.2f, Mathf.Atan2(inward.x, inward.z) * Mathf.Rad2Deg); yield return new WaitForSeconds(0.5f);
+            for (float t = 0; t < 1.6f; t += Time.deltaTime) { body.Move(inward * 4 * Time.deltaTime); yield return null; }
+            Check((G.player.transform.position - home.Door(-3)).magnitude < 1.8f, "durch die Haustür hinein, " + (G.player.transform.position - home.Door(-3)).magnitude.ToString("0.00") + " m vom Ziel"); yield return Snap("i2_im_haus");
+
+            V.Found("bench", new Vector3(26, 0, 30), 0); var bench = V.sites.Last(); Sample.Raise(V, bench); int posts() => FindObjectsByType<MeshFilter>().Count(f => f.name == "post" && f.transform.parent == null);
+            G.player.enabled = false; G.player.Teleport(new Vector3(26, 0.2f, 27), 0); G.player.cam.transform.localRotation = Quaternion.Euler(25, 0, 0); yield return new WaitForSeconds(0.5f); G.builder.TakeDown(G.player.cam.transform, false, ""); yield return null; int marked = posts(); yield return Snap("i3_markiert");
+            G.builder.TakeDown(G.player.cam.transform, true, ""); yield return new WaitForSeconds(1); Check(marked > 0 && posts() == 0 && !V.sites.Contains(bench), "Abriss: vorher " + marked + " rote Pfosten, danach " + posts()); yield return Snap("i3_abgerissen"); G.player.enabled = true;
+            G.player.Teleport(new Vector3(0, 0.1f, 9), 30, 12); G.builder.Begin(Plans.Find("hut")); yield return new WaitForSeconds(0.6f); yield return Snap("i4_drehen"); G.builder.Stop();
+
+            // rods have no workplace, so nobody needs them while no walls are going up
+            foreach (var s in V.sites.ToArray()) if (s.Needs(Item.Rods) > 0) Sample.Raise(V, s);
+            var idle = G.villagers[1]; V.Assign(idle.person, System.Array.IndexOf(Village.JobRaw, Item.Rods)); idle.transform.position = home.pos + Quaternion.Euler(0, home.yaw, 0) * Vector3.right * (home.half.x + 0.2f); var from = idle.transform.position;
+            Time.timeScale = 4; for (float t = 0; t < 60 && !((idle.transform.position - from).magnitude > 1.5f && V.paths.Open(idle.transform.position)); t += Time.deltaTime) yield return null; Time.timeScale = 1;
+            Check((idle.transform.position - from).magnitude > 1.5f && V.paths.Open(idle.transform.position), "ohne Arbeit steht niemand unter der Traufe, " + (idle.transform.position - from).magnitude.ToString("0.0") + " m weg"); V.Assign(idle.person, -1);
         }
 
         /// <summary>Every kind of wish once: seen from afar, in words close by, and granted.</summary>

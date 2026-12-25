@@ -335,7 +335,7 @@ Work and food	Arbeit und Essen
 Ways and walls	Wege und Wälle
 Meeting places	Treffpunkte
 Little things	Kleinigkeiten
-Poles and reed. A quick roof for two.	Stangen und Schilf. Ein schnelles Dach für zwei.
+Poles and reed. A quick roof for one.	Stangen und Schilf. Ein schnelles Dach für einen.
 Four bays under thatch.	Vier Joche unter Schilf.
 Small longhouse	Kleines Langhaus
 Five bays, room for a big family.	Fünf Joche, Platz für eine große Familie.
@@ -489,3 +489,6 @@ Has a wish	Hat einen Wunsch
 Fire	Feuer
 Forest, wood	Wald, Holz
 {0} wants to go here: {1}	{0} möchte hierhin: {1}
+A villager moves in. Give them a task with [{0}].	Ein Bewohner zieht ein. Gib ihm mit [{0}] eine Aufgabe.
+1 villager	1 Bewohner
+finer	feiner

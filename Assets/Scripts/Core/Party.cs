@@ -34,7 +34,7 @@ namespace Villages
     /// </summary>
     public class Party : IDisposable
     {
-        public const int Most = 4, Version = 4;
+        public const int Most = 4, Version = 5;
         enum Kind : byte { Hello, Welcome, Refused, Do, Me, World }
 
         class Peer { public Someone one; public string id; }

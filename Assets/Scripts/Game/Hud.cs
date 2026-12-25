@@ -565,7 +565,7 @@ namespace Villages
             int e = Mathf.Min(v.Epoch, Plans.EpochNames.Length - 1);
             epoch.text = T(Plans.EpochNames[e]); years.text = T(Plans.EpochYears[e]);
             count.text = T("{0} parts set", v.Placed); bar.Set(v.Progress);
-            shells.text = v.Shells.ToString(); people.text = T("{0} villagers", v.Population) + (v.Idle > 0 ? "\n" + T("{0} free", v.Idle) + " [" + Options.KeyName(Act.Village) + "]" : "");
+            shells.text = v.Shells.ToString(); people.text = (v.Population == 1 ? T("1 villager") : T("{0} villagers", v.Population)) + (v.Idle > 0 ? "\n" + T("{0} free", v.Idle) + " [" + Options.KeyName(Act.Village) + "]" : "");
             if (Time.frameCount % 10 == 0) ShowTasks(v);
             ShowLoad(v);
             coldBox.style.visibility = game.player.cold > 0.3f ? Visibility.Visible : Visibility.Hidden;
@@ -648,7 +648,7 @@ namespace Villages
                 for (int i = 0; i < s.done.Length; i++) if (s.IsOpen(i)) { open++; item = s.plan.slots[i].item; }
                 var row = Row(tasks, 7); Look.Icon(row, item, 38);
                 var words = new VisualElement { pickingMode = PickingMode.Ignore }; words.style.flexGrow = words.style.flexShrink = 1; words.style.flexBasis = 0; row.Add(words);
-                Text(words, 23).text = T(s.plan.name); Small(words, T("{0}: {1} to go", Names.Of(item), open)).style.fontSize = 20;
+                Text(words, 23).text = T(s.plan.name); Small(words, T("{0}: {1} to go", Names.Of(item), open * v.B.partCost)).style.fontSize = 20;
                 var done = Text(row, 21, true); done.text = s.DoneCount * 100 / s.done.Length + " %"; done.style.color = Art.Col("ember");
             }
         }
@@ -719,7 +719,7 @@ namespace Villages
                 Text(card, 25, true).text = T(p.name);
                 var line = Small(card, open ? T(p.text) : T("from “{0}” on", T(Plans.EpochNames[p.epoch]))); line.style.flexGrow = 1; line.style.fontSize = 20;
                 var need = Row(card, 6); need.style.flexWrap = Wrap.Wrap; var parts = new int[Village.Goods]; foreach (var s in p.slots) parts[(int)s.item]++;
-                for (int i = 0; i < parts.Length; i++) if (parts[i] > 0) { var pair = Row(need, 0); Look.Icon(pair, (Item)i, 24).style.marginRight = 3; var n = Text(pair, 20); n.text = parts[i].ToString(); n.style.marginRight = 8; }
+                for (int i = 0; i < parts.Length; i++) if (parts[i] > 0) { var pair = Row(need, 0); Look.Icon(pair, (Item)i, 24).style.marginRight = 3; var n = Text(pair, 20); n.text = (parts[i] * v.B.partCost).ToString(); n.style.marginRight = 8; }
                 var go = Btn(card, goal.id != null && v.Count(p.id) < goal.count ? T("Build ({0} of {1})", v.Count(p.id), goal.count) : T("Build"), () => { Close(); game.builder.Begin(p); }, open);
                 go.style.marginTop = 5; go.style.height = 42; go.style.justifyContent = Justify.Center; go.label.style.fontSize = 24; go.Strong = goal.id != null && v.Count(p.id) < goal.count;
             }

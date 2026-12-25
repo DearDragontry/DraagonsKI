@@ -137,11 +137,11 @@ namespace Villages
             const string homes = "Homes", work = "Work and food", ways = "Ways and walls", heart = "Meeting places", cosy = "Little things";
             return new List<Plan>
             {
-                In(homes, "Poles and reed. A quick roof for two.", Hut()),
-                In(homes, "Four bays under thatch.", Longhouse("house4", "Small longhouse", 1, 6, 4)),
-                In(homes, "Five bays, room for a big family.", Longhouse("house5", "Longhouse", 2, 8, 5)),
-                In(homes, "Nine bays long, the pride of the village.", Longhouse("house9", "Great longhouse", 3, 12, 9)),
-                In(homes, "Stone base, oak frame, tiled roof.", Baked("timber", "Timber-framed house", 5, 6, new Vector2(5.4f, 4.9f), "Stone base", "Timber frame", "Wattle", "White plaster", "Tiled roof", "Windows and door", "Chimney and stairs")),
+                In(homes, "Poles and reed. A quick roof for one.", Hut()),
+                In(homes, "Four bays under thatch.", Longhouse("house4", "Small longhouse", 1, 3, 4)),
+                In(homes, "Five bays, room for a big family.", Longhouse("house5", "Longhouse", 2, 4, 5)),
+                In(homes, "Nine bays long, the pride of the village.", Longhouse("house9", "Great longhouse", 3, 6, 9)),
+                In(homes, "Stone base, oak frame, tiled roof.", Baked("timber", "Timber-framed house", 5, 3, new Vector2(5.4f, 4.9f), "Stone base", "Timber frame", "Wattle", "White plaster", "Tiled roof", "Windows and door", "Chimney and stairs")),
                 In(work, "Fresh bread for everyone.", Oven()),
                 In(work, "Clean water close to the houses.", Well()),
                 In(work, "A strip of golden wheat.", Field()),
@@ -208,7 +208,7 @@ namespace Villages
 
         static Plan Hut()
         {
-            var p = new Plan { id = "hut", name = "Round hut", epoch = 0, villagers = 2, half = new Vector2(2.6f, 2.6f), phases = new[] { "Pole frame", "Reed cover" } };
+            var p = new Plan { id = "hut", name = "Round hut", epoch = 0, villagers = 1, half = new Vector2(2.6f, 2.6f), phases = new[] { "Pole frame", "Reed cover" } };
             const float r = 2.4f, h = 3.4f;
             var apex = new Vector3(0, h, 0);
             for (int i = 0; i < 10; i++)

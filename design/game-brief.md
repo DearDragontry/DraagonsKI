@@ -71,11 +71,14 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 
 ## Regeln der Steam-Fassung
 
-**Bauen.** Ein Gebäude darf stehen, wo der Boden eben und trocken ist und nichts anderes steht (`Village.Refuses`). Brücken müssen Wasser queren, die Mühle muss den Fluss erreichen, Palisaden rasten aneinander ein (`Village.Snap`). Häuser, in denen jemand wohnt, bleiben stehen; wer sonst abreißt, gibt die Muscheln zurück. Welche Bauten eine Epoche verlangt, steht in `Plans.Goals`.
+**Bauen.** Ein Gebäude darf stehen, wo der Boden eben und trocken ist und nichts anderes steht (`Village.Refuses`). Brücken müssen Wasser queren, die Mühle muss den Fluss erreichen, Palisaden rasten aneinander ein (`Village.Snap`). Häuser, in denen jemand wohnt, bleiben stehen; wer sonst abreißt, gibt die Muscheln zurück. Welche Bauten eine Epoche verlangt, steht in `Plans.Goals`. Das Mausrad dreht in Schritten von 5 Grad, mit Umschalt von 1 Grad, R um 45 Grad.
 
 **Formeln** (Werte in `balance.json`, beide wachsen in gleichen Schritten, damit man das nächste Ziel im Kopf ausrechnen kann):
 - Erfahrung bis zur nächsten Kraftstufe = `xpBase + xpStep × Stufe` (72 + 36 × Stufe)
-- Muscheln für Meilenstein n (ab 0) = `milestoneBase + milestoneStep × n` (30 + 15 × n)
+- Muscheln für Meilenstein n (ab 0) = `milestoneBase + milestoneStep × n` (15 + 8 × n)
+- Kosten eines Teils = `partCost` Stück der passenden Ware (2). Ein Langhaus mit 115 Teilen braucht also 230 Waren
+- Muscheln je fertige Epoche = gesetzte Teile × `epochRewardShare` (0,5)
+- Bewohner je Haus (`Plans`): Rundhütte 1, Langhaus 3, 4 und 6, Fachwerkhaus 3. Mit den doppelten Kosten dauert ein Durchgang nach Überschlag etwa dreimal so lange wie vorher
 
 **Wünsche** (`Folk.Think`): bauen, etwas bringen, eine Aufgabe, eine Pause, Gesellschaft am Feuer, ein Ausflug. Ein Wunsch folgt immer aus der Lage: was dem Dorf fehlt, was die Person den ganzen Tag tut, die Tageszeit. Höchstens 5 zugleich, nach 7 Minuten verfällt er. Erfüllt: Stimmung +0,25, 15 Muscheln, Freundschaft mit genau diesem Spieler. Verfallen: Stimmung −0,12. Tempo = 0,85 + 0,3 × Stimmung.
 
