@@ -115,11 +115,11 @@ namespace Villages
             if (stroking > 0)
             {
                 stroking = Mathf.Max(0, stroking - dt); float reach = Mathf.SmoothStep(0, 1, Mathf.Min(stroking, 1.8f - stroking) * 3), sweep = Mathf.Sin(stroking * 7);
-                if (palm == null) { palm = Art.Person("v_fore", "", n => n, cam.transform, Vector3.zero, 0, 1.15f); Unmirrored(palm); }
-                // the elbow stays below the picture, the hand lies where the back of the animal is seen
-                if (stroked != null) back = cam.transform.InverseTransformPoint(stroked.position + Vector3.up * high).normalized; var elbow = new Vector3(0.26f, -0.5f, 0.2f);
-                var way = Vector3.Lerp(new Vector3(0.1f, -0.5f, 0.5f), back * 0.52f + new Vector3(0.05f * sweep, 0.02f * Mathf.Abs(sweep), 0), reach) - elbow; float far = way.magnitude; way /= far;
-                palm.gameObject.SetActive(stroking > 0); palm.localPosition = elbow + way * (far - 0.38f); palm.localRotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(Vector3.left, way), -way);
+                if (palm == null) { palm = Art.Person("v_fore", "", n => n, cam.transform, Vector3.zero, 0); palm.localScale = new Vector3(0.8f, 1.27f, 0.8f); Unmirrored(palm); }
+                // the elbow stays below the picture, the hand lies where the shoulder of the animal is seen
+                if (stroked != null) back = cam.transform.InverseTransformPoint(stroked.position + Vector3.up * high).normalized; var elbow = new Vector3(0.3f, -0.5f, 0.26f);
+                var way = Vector3.Lerp(new Vector3(0.1f, -0.5f, 0.5f), back * 0.64f + new Vector3(0.05f + 0.05f * sweep, 0.02f * Mathf.Abs(sweep) - 0.05f, 0), reach) - elbow; float far = way.magnitude; way /= far;
+                palm.gameObject.SetActive(stroking > 0); palm.localPosition = elbow + way * (far - 0.42f); palm.localRotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(Vector3.left, way), -way);
                 axe.localPosition += Vector3.down * (0.8f * reach);
             }
             ShowPile();
