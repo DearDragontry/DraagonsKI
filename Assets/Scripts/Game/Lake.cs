@@ -32,8 +32,9 @@ namespace Villages
         public void SetFlow(Color[] map, Color[] stream)
         {
             Texture2D Picture(int w, int h, Color[] from) { var t = new Texture2D(w, h, TextureFormat.RGBAHalf, false, true) { name = "Strömung", wrapMode = TextureWrapMode.Clamp }; t.SetPixels(from); t.Apply(false); return t; }
-            var m = surface.sharedMaterial; m.SetTexture("_FlowMap", Picture(Flow.Width, Flow.Depth, map)); m.SetTexture("_StreamMap", Picture(Flow.StreamWidth, Flow.StreamDepth, stream));
-            m.SetVector("_StreamArea", new Vector4(Flow.StreamCorner.x, Flow.StreamCorner.y, 1 / (Flow.StreamWidth * Flow.StreamTexel), 1 / (Flow.StreamDepth * Flow.StreamTexel)));
+            var m = surface.sharedMaterial; m.SetTexture("_FlowMap", Picture(Flow.Width, Flow.Depth, map)); var currents = Picture(Flow.StreamWidth, Flow.StreamDepth, stream); m.SetTexture("_StreamMap", currents);
+            var area = new Vector4(Flow.StreamCorner.x, Flow.StreamCorner.y, 1 / (Flow.StreamWidth * Flow.StreamTexel), 1 / (Flow.StreamDepth * Flow.StreamTexel)); m.SetVector("_StreamArea", area);
+            Shader.SetGlobalTexture("_HazeStream", currents); Shader.SetGlobalVector("_HazeStreamArea", area);   // mist lies over the same water
             m.SetColor("_FoamColor", Art.Col("white"));
             m.SetVector("_FlowArea", new Vector4(Flow.Corner.x, Flow.Corner.y, 1 / (Flow.Width * Flow.Texel), 1 / (Flow.Depth * Flow.Texel)));
         }
