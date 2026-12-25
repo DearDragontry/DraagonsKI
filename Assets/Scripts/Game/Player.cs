@@ -19,7 +19,23 @@ namespace Villages
         CharacterController body;
         float yaw, pitch, fall, bob, placeWait, swing, lift;
         public bool Swinging => swing > 0.05f;
-        Transform axe, hand; Transform pile; int shown = -1;
+        Transform hands, tool, right, left, pile; int shown = -1; readonly GameObject[] tools = new GameObject[Grips.Length];
+
+        /// <summary>How the hand holds a tool before the camera: place and turn at rest, what a blow adds to both, and how far the tool is tipped within the fist. By the order of Gear.</summary>
+        static readonly (Vector3 at, Vector3 turn, Vector3 blowAt, Vector3 blowTurn, float tip)[] Grips =
+        {
+            default,
+            (new Vector3(0.36f, -0.34f, 0.62f), new Vector3(-12, -18, 6), Vector3.zero, new Vector3(75, 0, 0), 0),
+            (new Vector3(0.38f, -0.34f, 0.6f), new Vector3(-2, -62, 14), new Vector3(-0.3f, -0.06f, -0.02f), new Vector3(26, -24, 6), 0),
+            (new Vector3(0.32f, -0.3f, 0.56f), new Vector3(-8, -34, 24), new Vector3(-0.1f, -0.02f, 0.1f), new Vector3(24, -14, 10), 0),
+            (new Vector3(0.3f, -0.2f, 0.6f), new Vector3(-16, -16, 8), new Vector3(-0.02f, -0.15f, 0.1f), new Vector3(10, 0, 0), 166),
+            (new Vector3(0.36f, -0.36f, 0.62f), new Vector3(-12, -18, 6), Vector3.zero, new Vector3(75, 0, 0), 0),
+            (new Vector3(0.36f, -0.36f, 0.62f), new Vector3(-8, -20, 6), new Vector3(0, 0.02f, 0.04f), new Vector3(58, 0, 0), 0),
+        };
+        const float Keep = 0.6f;   // seconds that a tool stays in the hand after the last look at the work
+        Gear gear, wanted; float drawn, until, laden;
+        /// <summary>The tool in the hand, or none.</summary>
+        public Gear Holds => drawn > 0.5f && waving + stroking <= 0 ? gear : Gear.None;
 
         static Village V => Game.I.V;
 
@@ -32,12 +48,18 @@ namespace Villages
             cam.nearClipPlane = 0.05f; cam.farClipPlane = 340; cam.clearFlags = CameraClearFlags.Skybox; cam.GetUniversalAdditionalCameraData().dithering = true;   // no steps in the night sky
             var cull = new float[32]; cull[Lake.Tufts] = 78; cam.layerCullDistances = cull;   // small plants far away are not worth a draw
             cam.gameObject.AddComponent<AudioListener>();
-            axe = new GameObject("Werkzeug").transform; axe.SetParent(cam.transform, false); axe.localScale = Vector3.one * 0.6f;
-            Art.Make("axe", axe, Vector3.zero); hand = Art.Make("hand", axe, new Vector3(0, 0, 0), 0).transform;
-            hand.localRotation = Quaternion.Euler(20, 0, 0);
+            hands = new GameObject("Haende").transform; hands.SetParent(cam.transform, false);
+            tool = new GameObject("Werkzeug").transform; tool.SetParent(hands, false); tool.localScale = Vector3.one * 0.6f;
+            Art.Make("hand", tool, Vector3.zero, 0).transform.localRotation = Quaternion.Euler(20, 0, 0);
+            for (int i = 1; i < tools.Length; i++) { tools[i] = Art.Make(((Gear)i).ToString().ToLowerInvariant(), tool, Vector3.zero, Quaternion.Euler(Grips[i].tip, 0, 0), Vector3.one); tools[i].SetActive(false); }
+            right = Palm(); left = Palm();
             pile = new GameObject("Last").transform; pile.SetParent(cam.transform, false); pile.localPosition = new Vector3(-0.42f, -0.42f, 0.8f);
-            Unmirrored(axe);
+            Unmirrored(hands);
         }
+
+        Transform Palm() { var p = Art.Person("palm", "", n => n, hands, Vector3.zero); p.localScale = new Vector3(0.9f, 1.15f, 0.9f); return p; }
+        /// <summary>An open hand at a place: the fingers point one way, the thumb side is up.</summary>
+        static Quaternion Open(Vector3 fingers, Vector3 edge) => Quaternion.LookRotation(Vector3.ProjectOnPlane(edge, fingers), -fingers);
 
         /// <summary>Moves the player to a point; also used after fainting and to get unstuck.</summary>
         public void Teleport(Vector3 pos, float newYaw, float newPitch = 0)
@@ -47,10 +69,10 @@ namespace Villages
             transform.rotation = Quaternion.Euler(0, yaw, 0);
         }
 
-        /// <summary>Hides tool and load on the title screen.</summary>
         /// <summary>Whoever is no longer steered has no hand in the picture and nothing to do.</summary>
-        void OnDisable() { prompt = null; waving = stroking = 0; if (palm != null) palm.gameObject.SetActive(false); }
-        public void ShowHands(bool on) { axe.gameObject.SetActive(on); pile.gameObject.SetActive(on); }
+        void OnDisable() { prompt = null; waving = stroking = 0; }
+        /// <summary>Hides hands, tool and load on the title screen.</summary>
+        public void ShowHands(bool on) { hands.gameObject.SetActive(on); pile.gameObject.SetActive(on); }
 
         int seat = -1; float low;
         public bool Sitting => seat >= 0;
@@ -61,7 +83,7 @@ namespace Villages
             Teleport(place, Quaternion.LookRotation(ahead).eulerAngles.y); seat = n; Speed = Vector3.zero; Sfx.Play("soft"); Game.I.chatter.Near(place, 9, Talk.Sit, V.me);
         }
 
-        Transform palm, stroked; float stroking, high; Vector3 back;
+        Transform stroked; float stroking, high; Vector3 back;
         /// <summary>Puts the tool away for a moment and strokes an animal, whose back is so many metres high, with the open hand.</summary>
         public void Stroke(Transform animal, float back) { stroking = 1.8f; stroked = animal; high = back; }
 
@@ -101,7 +123,11 @@ namespace Villages
             transform.rotation = Quaternion.Euler(0, yaw, 0); cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
             if (body.isGrounded) fall = free && Options.Pressed(Act.Jump) ? Mathf.Sqrt(2 * 18 * V.B.jumpHeight) : -2; else fall -= 18 * dt;
             var was = transform.position; float deep = Mathf.Clamp01((Land.Water - was.y) / 0.9f);   // wading is slow
-            if (!Sitting) body.Move((transform.rotation * move * V.WalkSpeed * (1 - 0.55f * deep) + Vector3.up * fall) * dt);
+            if (!Sitting) 
+            {
+                var step = transform.rotation * move * (V.WalkSpeed * (1 - 0.55f * deep) * dt);
+                body.Move(step + Bulk.Out(was + step, body.radius) + Vector3.up * (fall * dt));   // animals are solid
+            }
             var p = transform.position; if (dt > 0) Speed = (p - was) / dt;
             var flat = Vector3.ClampMagnitude(new Vector3(p.x, 0, Mathf.Max(p.z, World.ShoreZ - 2)) - Land.Middle, Land.Border) + Land.Middle;
             if (p.y < -5) Teleport(Game.Spawn, yaw); else if (!Sitting && (flat.x != p.x || flat.z != p.z)) body.Move(new Vector3(flat.x - p.x, 0, flat.z - p.z));
@@ -118,29 +144,42 @@ namespace Villages
             swing = Mathf.MoveTowards(swing, 0, dt * 3);
             if (free && Game.I.builder.Busy) prompt = Game.I.builder.Tick(cam.transform);
             else if (free) Work(dt, Options.Held(Act.Use), Options.Held(Act.Help));
-            axe.localPosition = new Vector3(0.36f, -0.34f + Mathf.Sin(bob) * 0.012f, 0.62f);
-            axe.localRotation = Quaternion.Euler(-12 + 75 * Mathf.Sin(swing * Mathf.PI), -18, 6);
-            axe.localPosition += Vector3.down * (0.8f * low);   // nobody holds an axe up while sitting by the fire
-            waving = Mathf.Max(0, waving - dt); float up = Mathf.SmoothStep(0, 1, Mathf.Min(waving, 1.4f - waving) * 5);
-            if (palm == null && waving + stroking > 0) { palm = Art.Person("palm", "", n => n, cam.transform, Vector3.zero); palm.localScale = new Vector3(0.9f, 1.15f, 0.9f); Unmirrored(palm); }
-            if (palm != null) palm.gameObject.SetActive(waving + stroking > 0);
-            if (up > 0)
-            {
-                palm.localPosition = new Vector3(0.36f, -0.95f + 0.5f * up, 0.62f); palm.localRotation = Quaternion.Euler(0, 0, 20 * up * Mathf.Sin(waving * 13)) * Quaternion.LookRotation(Vector3.left, Vector3.down);
-                axe.localPosition += Vector3.down * (0.8f * up);
-            }
-            if (stroking > 0)
-            {
-                stroking = Mathf.Max(0, stroking - dt); float reach = Mathf.SmoothStep(0, 1, Mathf.Min(stroking, 1.8f - stroking) * 3), sweep = Mathf.Sin(stroking * 7);
-                // the elbow stays below the picture, the hand lies where the shoulder of the animal is seen
-                if (stroked != null) back = cam.transform.InverseTransformPoint(stroked.position + Vector3.up * high).normalized; var elbow = new Vector3(0.3f, -0.5f, 0.26f);
-                var way = Vector3.Lerp(new Vector3(0.1f, -0.5f, 0.5f), back * 0.64f + new Vector3(0.05f + 0.05f * sweep, 0.02f * Mathf.Abs(sweep) - 0.05f, 0), reach) - elbow; float far = way.magnitude; way /= far;
-                palm.localPosition = elbow + way * (far - 0.42f); palm.localRotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(Vector3.left, way), -way);
-                axe.localPosition += Vector3.down * (0.8f * reach);
-            }
+            ShowHands(dt);
             ShowPile();
             Freeze(dt);
         }
+
+        /// <summary>The tool for the work at hand comes up from below, otherwise both hands are free: they hang open, carry, wave, stroke or lend a hand.</summary>
+        void ShowHands(float dt)
+        {
+            if (Time.time > until) wanted = Gear.None;
+            drawn = Mathf.MoveTowards(drawn, gear == wanted && wanted != Gear.None ? 1 : 0, dt * 6);
+            if (drawn == 0 && gear != wanted) { if (tools[(int)gear] != null) tools[(int)gear].SetActive(false); gear = wanted; if (tools[(int)gear] != null) tools[(int)gear].SetActive(true); }
+            tool.gameObject.SetActive(drawn > 0);
+            waving = Mathf.Max(0, waving - dt); stroking = Mathf.Max(0, stroking - dt);
+            float up = Mathf.SmoothStep(0, 1, Mathf.Min(waving, 1.4f - waving) * 5), reach = Mathf.SmoothStep(0, 1, Mathf.Min(stroking, 1.8f - stroking) * 3);
+            float blow = Mathf.Sin(swing * Mathf.PI), step = Mathf.Sin(bob) * 0.012f, rest = 0.8f * low;   // nobody holds a tool up while sitting by the fire
+            var g = Grips[(int)gear];
+            tool.localPosition = g.at + g.blowAt * blow + Vector3.up * (step - rest - 0.8f * Mathf.Max(up, reach, 1 - drawn)); tool.localRotation = Quaternion.Euler(g.turn + g.blowTurn * blow);
+
+            var at = new Vector3(0.36f, -0.36f + step - rest - 0.5f * drawn, 0.2f) + new Vector3(-0.1f, 0.12f, 0.22f) * blow; var turn = Open(new Vector3(-0.16f, 0.08f, 1), new Vector3(-0.35f, 1, 0));
+            if (up > 0) { at = Vector3.Lerp(at, new Vector3(0.36f, -0.45f, 0.62f), up); turn = Quaternion.Slerp(turn, Quaternion.Euler(0, 0, 20 * up * Mathf.Sin(waving * 13)) * Quaternion.LookRotation(Vector3.left, Vector3.down), up); }
+            if (reach > 0)
+            {
+                // the elbow stays below the picture, the hand lies where the shoulder of the animal is seen
+                float sweep = Mathf.Sin(stroking * 7); if (stroked != null) back = cam.transform.InverseTransformPoint(stroked.position + Vector3.up * high).normalized; var elbow = new Vector3(0.3f, -0.5f, 0.26f);
+                var way = Vector3.Lerp(new Vector3(0.1f, -0.5f, 0.5f), back * 0.64f + new Vector3(0.05f + 0.05f * sweep, 0.02f * Mathf.Abs(sweep) - 0.05f, 0), reach) - elbow; float far = way.magnitude; way /= far; float k = Mathf.Min(1, reach * 3);
+                at = Vector3.Lerp(at, elbow + way * (far - 0.42f), k); turn = Quaternion.Slerp(turn, Open(way, Vector3.left), k);
+            }
+            right.localPosition = at; right.localRotation = turn;
+
+            laden = Mathf.MoveTowards(laden, V.Carried > 0 ? 1 : 0, dt * 4);   // the left hand goes under the load
+            left.localPosition = Vector3.Lerp(new Vector3(-0.36f, -0.36f - step - rest, 0.2f), new Vector3(-0.22f, -0.62f, 0.42f), laden);
+            left.localRotation = Quaternion.Slerp(Open(new Vector3(0.16f, 0.08f, 1), new Vector3(0.35f, 1, 0)), Open(new Vector3(-0.2f, 0.42f, 1), new Vector3(-1, 0.15f, 0)), laden);
+        }
+
+        /// <summary>Asks for the tool for the work before the eyes.</summary>
+        void Take(Gear what) { if (what != Gear.None) { wanted = what; until = Time.time + Keep; } }
 
         void Work(float dt, bool use, bool help)
         {
@@ -148,7 +187,7 @@ namespace Villages
             var ray = new Ray(cam.transform.position, cam.transform.forward);
             if (Physics.Raycast(ray, out var hit, V.B.useReach, ~0, QueryTriggerInteraction.Collide) && hit.collider.GetComponentInParent<IUse>() is IUse target && target.Prompt is string words)
             {
-                prompt = words;
+                prompt = words; Take(target.Needs);
                 if (use) target.Use(dt);
                 if (help) target.Help(dt);
                 return;
@@ -159,6 +198,7 @@ namespace Villages
             bool have = V.carry[(int)item] > 0;
             prompt = have ? T("Set: {0} · {1}", Names.Of(item), T(site.plan.phases[site.Phase])) : T("{0} needs: {1}", T(site.plan.name), Names.Of(item));
             Game.I.Highlight(site, slot);
+            if (have && item is (Item.Log or Item.Post or Item.Stone)) Take(Gear.Mallet);   // the rest is tied, laid and smeared with bare hands
             if (!have || !use || placeWait > 0) return;
             placeWait = 0.22f;
             V.Place(site, slot, V.me);

@@ -70,6 +70,44 @@ namespace Villages.Tests
             Assert.AreEqual(2 * one.plan.half.x, (next.pos - one.plan.pos).magnitude, 0.01f); Assert.IsNull(v.Refuses(next));
         }
 
+        [Test] public void AFenceClosesAroundAnyYard()
+        {
+            foreach (int corners in new[] { 5, 6, 7 })
+            {
+                var v = New(); Finish(v, 0); int before = v.sites.Count; float r = 1.7f / Mathf.Sin(Mathf.PI / corners); var middle = new Vector3(10, 0, 30);
+                Vector3 On(float i) => middle + Quaternion.Euler(0, i * 360f / corners, 0) * Vector3.forward * r;
+                // the way a player does it: piece after piece, turned in steps of 15 degrees, always aiming at the end of the last one
+                for (int i = 0; i < 12; i++)
+                {
+                    var last = v.sites.Count > before ? v.sites[v.sites.Count - 1].plan : null; float yaw = Mathf.Round((i * 360f / corners + 180f / corners) / 15) * 15; var along = Quaternion.Euler(0, yaw, 0) * Vector3.right;
+                    var p = v.Snap(Plans.Find("fence").At(last == null ? On(0) + along * 1.5f : last.pos + Quaternion.Euler(0, last.yaw, 0) * Vector3.right * 1.5f + along * 1.5f, yaw));
+                    Assert.IsNull(v.Refuses(p)); Assert.IsTrue(v.Found("fence", p.pos, p.yaw, -1, p.cut)); if (p.cut > 0) break;
+                }
+                var ends = new List<Vector3>(); for (int i = before; i < v.sites.Count; i++) foreach (int e in new[] { -1, 1 }) { var q = v.sites[i].plan; ends.Add(q.pos + Quaternion.Euler(0, q.yaw, 0) * Vector3.right * (q.half.x - 0.1f) * e); }
+                foreach (var e in ends) Assert.AreEqual(2, ends.FindAll(o => (o - e).magnitude < 0.03f).Count, corners + " corners, an end stays open at " + e);
+                Assert.Greater(v.sites[v.sites.Count - 1].plan.cut, 0); string text = JsonUtility.ToJson(v.Save()); var w = New(); w.Load(JsonUtility.FromJson<SaveData>(text)); Assert.AreEqual(text, JsonUtility.ToJson(w.Save()));
+            }
+        }
+
+        [Test] public void ABridgeIsAsLongAsTheWaterIsWide()
+        {
+            var v = New(); Finish(v, 0);
+            for (float z = -20; z <= 110; z += 5)
+                foreach (bool river in new[] { true, false })
+                {
+                    if (!river && z > 55) continue;   // there the brook leaves the ground that can be built on
+                    var p = v.Snap(Plans.Find("footbridge").At(new Vector3((river ? Land.RiverX(z) : Land.BrookX(z)) + 1.5f, 0, z), 45)); if ((p.pos - Land.Middle).magnitude > Land.BuildRadius) continue;
+                    Assert.IsNull(v.Refuses(p), (river ? "river" : "brook") + " at " + z + ", " + p.cut + " cm"); Assert.That(p.cut, river ? Is.InRange(1000, 1900) : Is.InRange(500, 1000));
+                    for (int phase = 0; phase < p.phases.Length; phase++) Assert.IsTrue(p.slots.Exists(s => s.phase == phase));
+                }
+            Assert.AreEqual("The water is too wide here", v.Refuses(v.Snap(Plans.Find("footbridge").At(Land.Pond, 0))) ?? "");
+        }
+
+        [Test] public void NothingIsOfferedThatLacksItsMaterial()
+        {
+            foreach (var p in Plans.Catalog) foreach (var s in p.slots) Assert.LessOrEqual(Plans.From(s.item), p.epoch, p.id + " needs " + s.item);
+        }
+
         [Test] public void OnlyHomesWithPeopleStay()
         {
             var v = New(); var hut = Place(v, "hut", 10, 12); Sample.Raise(v, hut, 5); int shells = v.Shells;

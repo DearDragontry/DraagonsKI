@@ -21,7 +21,7 @@ namespace Villages
         bool told = true; float wave, look;
         public float Size { get; private set; }
         public bool Sitting => sit > 0;
-        Transform[] limbs, joints; Renderer[] near, far; Renderer body, face, lap; Vector3 at; float posed; bool whole; Transform head; GameObject held; public bool Carries(Renderer r) => held != null && r.transform.IsChildOf(held.transform);
+        Transform[] limbs, joints; Renderer[] near, far; Renderer body, face, lap; Vector3 at; float posed; bool whole; Transform head; GameObject held; public bool Carries(Renderer r) => held != null && r.transform.IsChildOf(held.transform) || tool != null && r.transform.IsChildOf(tool.transform);
         float swing, own, blow; bool walking;
         Item item; int count;
 
@@ -125,7 +125,7 @@ namespace Villages
                     case Wish.Build: return T("{0} wishes for: {1}. Choose a place", name, T(Plans.Catalog[person.thing].name));
                     case Wish.Work: return T("Give {0} the task: {1}", name, T(Hud.Jobs[person.thing].name));
                     case Wish.Rest: return T("Let {0} rest", name);
-                    case Wish.Walk: return follow == V.me ? T("{0} follows you to {1}", name, T(Folk.Places[person.thing].name)) : T("Take {0} along to {1}", name, T(Folk.Places[person.thing].name));
+                    case Wish.Walk: return follow == V.me ? T("{0} follows you to {1}", name, T(Folk.Places[person.thing].name)) + " · [" + Options.KeyName(Act.Map) + "] " + T("Map") : T("Take {0} along to {1}", name, T(Folk.Places[person.thing].name));
                     case Wish.Fire: return T("{0} would like to sit by the fire with you", name);
                 }
                 return job < 0 ? T("Greet {0}", name) : null;
@@ -201,7 +201,7 @@ namespace Villages
         IEnumerator Live()
         {
             yield return null;
-            StandUp(); plays = dances = false; for (int i = 0; i < ring.Length; i++) if (ring[i] == this) ring[i] = null;
+            StandUp(); plays = dances = false; brings = null; for (int i = 0; i < ring.Length; i++) if (ring[i] == this) ring[i] = null;
             while (true)
             {
                 if (follow >= 0) { yield return Follow(); continue; }
@@ -220,15 +220,15 @@ namespace Villages
                 var raw = Village.JobRaw[job];
                 var station = V.StationFor(raw);
                 var me = transform.position;
-                if (station != null && station.data.ready > 0 && V.FindOpen(station.product, me, out _) != null)
+                if (station != null && station.data.ready > 0 && Wanted(station.product))
                 {
-                    yield return Walk(StationPos(station), 1.8f);
+                    brings = station.product; yield return Walk(StationPos(station), 1.8f);
                     while (count < V.B.villagerCarry && station.Take()) count++;
-                    if (count > 0) yield return Deliver(station.product);
+                    yield return Deliver(station.product);
                 }
-                else if (V.FindOpen(raw, me, out _) != null)
+                else if (Wanted(raw))
                 {
-                    yield return Harvest(raw);
+                    brings = raw; yield return Harvest(raw);
                     yield return Deliver(raw);
                 }
                 else if (station != null && V.Epoch > 0 && station.Free > 0)
@@ -319,7 +319,7 @@ namespace Villages
             else foreach (var g in Game.I.world.gathers) if (g.item == raw && g.isActiveAndEnabled) Try(g.transform, null);
             if (best == null) { yield return new WaitForSeconds(2); yield break; }
             yield return Walk(best.position, raw == Item.Clay ? 2.4f : 1.1f);
-            float hit = Mathf.PI / 6;
+            float hit = Mathf.PI / 6; Hold(raw, 0);   // the good tells which tool they take
             for (float t = 0; t < V.B.villagerGatherSeconds; t += Time.deltaTime * Pace)
             {
                 blow = -70 + 45 * Mathf.Sin(t * 9);
@@ -338,6 +338,20 @@ namespace Villages
             }
         }
 
+        /// <summary>What they are fetching for a building site, or null.</summary>
+        Item? brings;
+        /// <summary>True while they fetch or carry something for a building site.</summary>
+        public bool Brings => brings != null;
+        /// <summary>True while they have something in their arms.</summary>
+        public bool Bears => count > 0;
+        /// <summary>True while the building sites need more of this good than the others already bring.</summary>
+        bool Wanted(Item what)
+        {
+            int need = V.Needs(what); if (need == 0) return false;
+            foreach (var v in Game.I.villagers) if (v != this && v.brings == what) need -= V.B.villagerCarry;
+            return need > 0;
+        }
+
         IEnumerator Deliver(Item what)
         {
             Hold(what, count);
@@ -346,19 +360,24 @@ namespace Villages
                 var s = V.FindOpen(what, transform.position, out int slot);
                 if (s == null) break;
                 var p = s.ToWorld(s.plan.slots[slot].Center); p.y = 0;
-                yield return Walk(p, 1.6f);
+                yield return Walk(p, 1.6f, 1, 999, s);
+                if (s.Needs(what) == 0) { if (s.Complete && (transform.position - p).magnitude < 25) Wave(); continue; }   // somebody else was faster: on to where it is still needed
                 yield return new WaitForSeconds(0.6f / Pace);
                 if (V.Place(s, slot)) { Hold(what, count - 1); Sfx.At(Names.Sound(what), p, 0.6f); }   // war jemand schneller, sucht die Schleife das nächste Teil
             }
+            // nobody needs it any more: raw goods go to the workplace, the rest stays where it is
+            var spare = System.Array.Find(V.stations, s => s.raw == what); brings = null;
+            if (count > 0 && spare != null && V.Epoch >= Plans.From(spare.product) && spare.Free > 0) { yield return Walk(StationPos(spare), 1.8f); while (count > 0 && spare.Put()) count--; }
             Hold(what, 0);
         }
 
-        GameObject tool;
-        /// <summary>Puts the axe into the hand of another player while they work.</summary>
-        public void Tool(bool on)
+        GameObject tool; Gear gear;
+        /// <summary>Puts a tool into the right hand, or takes it away.</summary>
+        public void Tool(Gear what)
         {
-            if (tool == null && on) tool = Art.Make("axe", joints[3], new Vector3(0, -0.27f, 0.02f), Quaternion.Euler(90, 0, 0), Vector3.one);
-            if (tool != null) tool.SetActive(on);
+            if (what == gear) return;
+            gear = what; if (tool != null) Destroy(tool);
+            tool = what == Gear.None ? null : Art.Make(what.ToString().ToLowerInvariant(), joints[3], new Vector3(0, -0.27f, 0.02f), Quaternion.Euler(what == Gear.Spade ? 165 : 90, 0, 0), Vector3.one);   // the blade of the spade points to the ground
         }
 
         /// <summary>Shows a load that comes from somewhere else, for the other players.</summary>
@@ -370,8 +389,8 @@ namespace Villages
             if (n > 0) held = Art.Make(Names.Model(item), transform, new Vector3(0.27f, 1.5f, 0));
         }
 
-        /// <summary>Walks to a place, at most for some seconds.</summary>
-        IEnumerator Walk(Vector3 to, float stop, float factor = 1, float limit = 999)
+        /// <summary>Walks to a place, at most for some seconds. With a load for a building site they turn round as soon as that does not need it any more.</summary>
+        IEnumerator Walk(Vector3 to, float stop, float factor = 1, float limit = 999, Site site = null)
         {
             var path = V.paths.Find(transform.position, to); to.y = 0; var with = mate; int led = follow; float until = Time.time + limit;
             walking = true;
@@ -381,7 +400,7 @@ namespace Villages
                 while (true)
                 {
                     var d = path[i] - transform.position; d.y = 0;
-                    if (Time.time > until || mate != with || job < 0 && follow != led)   // who shall come along does not finish the stroll first
+                    if (Time.time > until || mate != with || job < 0 && follow != led || site != null && (Time.frameCount + person.n) % 15 == 0 && site.Needs(item) == 0)   // who shall come along does not finish the stroll first
                     { walking = false; yield break; }
                     if (d.magnitude <= near || Flat(to - transform.position).magnitude <= stop || Close(path[i], out _) && Close(transform.position, out _)) break;   // the player stands where they want to go
                     transform.position += d.normalized * Mathf.Min(V.B.villagerSpeed * Pace * factor * (transform.position.y < -0.35f ? 0.5f : 1) * Time.deltaTime, d.magnitude);
@@ -423,6 +442,7 @@ namespace Villages
                 var d = p - other.at; d.y = 0; float far = d.magnitude;
                 if (far < Elbow) push += (far > 0.01f ? d / far : Quaternion.Euler(0, own, 0) * Vector3.forward) * (1 - far / Elbow);
             }
+            var beast = Bulk.Out(p, 0.25f); if (beast != Vector3.zero) Shift(p += Quaternion.Euler(0, 40, 0) * Vector3.ClampMagnitude(beast, 2.2f * Time.deltaTime));   // around the animals, not through them
             if (push != Vector3.zero) Shift(p + Quaternion.Euler(0, 40, 0) * Vector3.ClampMagnitude(push * 2.5f, 1) * Time.deltaTime);
         }
 
@@ -430,7 +450,7 @@ namespace Villages
         {
             swing = Mathf.MoveTowards(swing, walking ? 1 : 0, Time.deltaTime * 5); at = transform.position;
             if (person != null && V.Guest) Copy(); else if (sit == 0 && blow == 0 && !dances) { StepAside(); KeepApart(); }
-            wave = Mathf.Max(0, wave - Time.deltaTime);
+            wave = Mathf.Max(0, wave - Time.deltaTime); Tool(blow != 0 ? Names.ToolFor(item) : Gear.None);
             var fromFire = new Vector3(transform.position.x, 0, transform.position.z);
             if (sit == 0 && fromFire.sqrMagnitude < 1.5f) { transform.position = fromFire.normalized * 1.25f; Game.I.world.OnGround(transform); }   // nobody stands in the ring of stones
             // breathing and looking around, each in their own time

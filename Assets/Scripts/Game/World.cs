@@ -63,7 +63,7 @@ namespace Villages
             for (int i = 0; i < hills.Length; i++) Art.Make(i % 2 == 0 ? "hill" : "hillb", transform, hills[i], R(-30, 30), 1.6f);
 
             // ab den ersten Bauern: Lehmgrube, Werkplätze, Ziegen, dann Getreide und Töpfe
-            byEpoch[1].Add(AddGather("claypit", Item.Clay, "Dig clay", Land.ClayPit, 1, 2.3f).gameObject);
+            byEpoch[Plans.From(Item.Clay)].Add(AddGather("claypit", Item.Clay, "Dig clay", Land.ClayPit, 1, 2.3f).gameObject);
             for (int i = 0; i < 3; i++) byEpoch[1].Add(StationView.Create(transform, StationModels[i], StationPos[i], village.stations[i]).gameObject);
             for (int i = 0; i < 5; i++) { herd.Add(Roamer.Create(transform, new Vector3(-15, 0, -13), 4.5f)); byEpoch[1].Add(herd[i].gameObject); }
             for (int i = 0; i < 4; i++) byEpoch[3].Add(Roamer.Create(transform, new Vector3(-6, 0, -19), 3f).gameObject);
@@ -98,11 +98,11 @@ namespace Villages
             distance = profile.Add<DepthOfField>(true); distance.mode.value = DepthOfFieldMode.Gaussian; distance.gaussianMaxRadius.value = 0.6f;
         }
 
-        /// <summary>What the craft village and the timber house bring: stones by the lake, hens and the bench of the tile maker.</summary>
+        /// <summary>Stones by the lake, and what the timber house brings: hens and the bench of the tile maker.</summary>
         void Later(Village village)
         {
             foreach (var p in new[] { new Vector3(-27, 0, -25.5f), new Vector3(-13, 0, -27.5f), new Vector3(8, 0, -27), new Vector3(16, 0, -26), new Vector3(22, 0, -28), new Vector3(38, 0, -26.5f) })
-                byEpoch[4].Add(AddGather("quarry", Item.Stone, "Gather stones", p, 1, 1).gameObject);
+                byEpoch[Plans.From(Item.Stone)].Add(AddGather("quarry", Item.Stone, "Gather stones", p, 1, 1).gameObject);
             byEpoch[5].Add(StationView.Create(transform, StationModels[3], StationPos[3], village.stations[3]).gameObject);
             for (int i = 0; i < 7; i++) byEpoch[5].Add(Roamer.Hen(transform, new Vector3(24.5f, 0, -24.3f), 2.6f).gameObject);
         }

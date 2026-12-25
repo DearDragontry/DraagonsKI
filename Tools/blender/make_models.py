@@ -829,6 +829,36 @@ def tools():
     for t in (-26, 26):
         m.box("thatch", (0, 0.47, 0.004), (0.09, 0.024, 0.098), (t, 0, 0))
     m.done()
+    m = Model("sickle")   # a bow of wood with flints set into its inner edge, as the first farmers had it
+    m.cone("oak", (0, -0.13, 0), 0.026, 0.024, 0.28, 7)
+    bow = [(0.15, 0), (0.25, -0.03), (0.34, 0.0), (0.4, 0.08), (0.42, 0.18), (0.4, 0.27)]
+    for i, ((y, z), (y2, z2)) in enumerate(zip(bow, bow[1:])):
+        t, far = math.degrees(math.atan2(z2 - z, y2 - y)), math.hypot(y2 - y, z2 - z)
+        m.cone("oak", (0, y, z), 0.026 - 0.003 * i, 0.023 - 0.003 * i, far + 0.012, 6, (t, 0, 0))
+        if i > 0:   # the edge looks to the inside of the bow
+            c = math.radians(t)
+            m.box("linen_plain" if i % 2 else "stone", (0, (y + y2) / 2 - math.sin(c) * 0.034, (z + z2) / 2 + math.cos(c) * 0.034), (0.011, far * 0.94, 0.05), (t, 0, 0))
+    m.cone("thatch", (0, 0.125, 0), 0.032, 0.032, 0.04, 7)
+    m.done()
+    m = Model("knife")   # a blade of flint in a short grip, bound with withies
+    m.cone("oak", (0, -0.12, 0), 0.026, 0.03, 0.2, 7).cone("thatch", (0, 0.062, 0), 0.036, 0.034, 0.036, 7)
+    m.ball("stone", (0, 0.19, 0.0), (0.03, 0.27, 0.085), 1).ball("linen_plain", (0, 0.195, 0.022), (0.016, 0.26, 0.07), 1)
+    m.done()
+    m = Model("spade")   # split from one oak plank, the blade at the top like the heads of the others
+    m.cone("oak", (0, -0.42, 0), 0.027, 0.03, 0.95, 7).box("oak", (0, -0.42, 0), (0.15, 0.035, 0.035))
+    m.box("oakDark", (0, 0.55, 0), (0.2, 0.1, 0.034)).box("oak", (0, 0.69, 0.0), (0.21, 0.22, 0.028)).box("cut", (0, 0.815, 0.0), (0.19, 0.05, 0.018))
+    m.done()
+    m = Model("pick")   # an antler on a shaft of ash
+    m.cone("oak", (0, -0.16, 0), 0.032, 0.03, 0.62, 7)
+    m.cone("daub_plain", (0, 0.43, -0.09), 0.036, 0.04, 0.14, 6, (90, 0, 0)).cone("daub_plain", (0, 0.43, 0.04), 0.038, 0.027, 0.13, 6, (100, 0, 0)).cone("linen_plain", (0, 0.41, 0.16), 0.027, 0.005, 0.15, 6, (118, 0, 0))
+    m.cone("daub_plain", (0, 0.445, 0.05), 0.022, 0.005, 0.1, 5, (38, 0, 0))
+    for y in (0.385, 0.455):
+        m.cone("thatch", (0, y, 0), 0.041, 0.041, 0.03, 7)
+    m.done()
+    m = Model("mallet")   # a head of oak on a shaft
+    m.cone("oak", (0, -0.15, 0), 0.028, 0.03, 0.56, 7).cone("oakDark", (0, 0.42, -0.13), 0.078, 0.078, 0.26, 8, (90, 0, 0))
+    m.cone("cut", (0, 0.42, -0.136), 0.066, 0.066, 0.272, 8, (90, 0, 0)).cone("cut", (0, 0.49, 0), 0.026, 0.02, 0.025, 6)
+    m.done()
     m = Model("hand")   # right hand around the grip: knuckles in front, fingertips and thumb on the left, forearm towards the eye
     m.box("skin", (0.036, 0.0, -0.028), (0.05, 0.115, 0.085))
     for i in range(4):

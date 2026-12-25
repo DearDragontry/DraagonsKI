@@ -172,9 +172,10 @@ namespace Villages
                 if (keys != null && keys.escapeKey.wasPressedThisFrame) hud.Escape();
                 else if (Options.Pressed(Act.Village)) hud.ToggleVillage();
                 else if (Options.Pressed(Act.Build)) hud.ToggleBuild();
+                else if (Options.Pressed(Act.Map)) hud.ToggleMap();
             }
             if (marker != null && Time.frameCount > markFrame + 1) { Destroy(marker); markSlot = -1; }
-            var me = players[0]; me.hero = V.me; me.at = player.transform.position; me.speed = player.Speed; me.cold = player.cold; me.name = Options.I.name; me.look = Options.I.look; me.yaw = player.transform.eulerAngles.y; me.works = player.Swinging; me.sits = player.Sitting; me.count = V.Carried; me.item = (Item)Mathf.Max(0, Array.FindIndex(V.carry, c => c > 0));
+            var me = players[0]; me.hero = V.me; me.at = player.transform.position; me.speed = player.Speed; me.cold = player.cold; me.name = Options.I.name; me.look = Options.I.look; me.yaw = player.transform.eulerAngles.y; me.works = player.Swinging; me.tool = player.Holds; me.sits = player.Sitting; me.count = V.Carried; me.item = (Item)Mathf.Max(0, Array.FindIndex(V.carry, c => c > 0));
             if (!hud.Paused || Friends.Live && !hud.Title)
             {
                 foreach (var s in V.stations) s.Tick(Time.deltaTime);

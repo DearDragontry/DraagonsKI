@@ -8,6 +8,9 @@ namespace Villages
     /// <summary>Everything that can change the village. The order is part of the network protocol.</summary>
     public enum Deed { Part, Found, Raze, Gather, Put, Take, Help, Ready, Drop, Buy, Job, Wish, Give, Grant, Fade, Greet, Say, Fell, Join, Wave, Stroke, Rain, Throw, Tag }
 
+    /// <summary>What is in the right hand. The names are those of the models, the order is part of the network protocol.</summary>
+    public enum Gear : byte { None, Axe, Sickle, Knife, Spade, Pick, Mallet }
+
     /// <summary>One change. Every change of the village goes through one, so that all players of a village see the same: the host applies it and sends it on.</summary>
     public struct Op
     {

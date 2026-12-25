@@ -133,6 +133,7 @@ namespace Villages
             float s = kind.id == "finch" ? 0.5f : 1;
             w.wings = b.way == Way.Wing ? new[] { Part(kind.id + "_wing_l", new Vector3(-0.04f, 0.14f, 0.03f) * s), Part(kind.id + "_wing_r", new Vector3(0.04f, 0.14f, 0.03f) * s) } : new Transform[0];
             foreach (var wing in w.wings) wing.gameObject.SetActive(false);
+            if (b.way != Way.Wing) Bulk.Give(w.gameObject, (b.front - b.back) / 2, b.side + 0.14f, b.hip + 0.3f);   // birds are gone before anybody touches them
             w.transform.position = w.target = w.Somewhere(home, kind.range * 0.4f); w.wait = (float)luck.NextDouble() * 8;
             return w;
         }
@@ -271,7 +272,8 @@ namespace Villages
             if (speed < 0.01f && placed) return;
             placed = true;
             var p = transform.position + Quaternion.Euler(0, yaw, 0) * Vector3.forward * (speed * dt);
-            if (speed < 0.01f || Free(p) || !Free(transform.position)) transform.position = p;
+            if (Tame && moves && !run && Bulk.Bars(p, p - transform.position, 0.25f, gameObject)) speed = 0;   // the dog does not walk through its friends
+            else if (speed < 0.01f || Free(p) || !Free(transform.position)) transform.position = p;
             else if (!run && Random.value < dt) pose = Pose.Stand;
             Ground();
         }

@@ -25,7 +25,7 @@ namespace Villages
     }
 
     [Serializable]
-    public class SiteData { public string kind, done; public int id; public float x, z, yaw; }
+    public class SiteData { public string kind, done; public int id, cut; public float x, z, yaw; }
 
     [Serializable]
     public class StationData { public List<float> working = new List<float>(); public int ready; }
@@ -72,6 +72,8 @@ namespace Villages
         public int Phase { get; private set; }
 
         public bool IsOpen(int i) => !done[i] && plan.slots[i].phase == Phase;
+        /// <summary>How many more parts of this good it can take right now.</summary>
+        public int Needs(Item item) { int n = 0; if (!Complete) for (int i = 0; i < done.Length; i++) if (IsOpen(i) && plan.slots[i].item == item) n++; return n; }
         internal void Mark(int i) { if (done[i]) return; done[i] = true; DoneCount++; open[plan.slots[i].phase]--; while (Phase < open.Length && open[Phase] == 0) Phase++; }
         public Vector3 ToWorld(Vector3 local) => plan.pos + Quaternion.Euler(0, plan.yaw, 0) * local;
     }
@@ -170,7 +172,7 @@ namespace Villages
             Deed.Gather => op.a >= 0 && op.a < Goods,
             Deed.Put or Deed.Take or Deed.Help or Deed.Ready => op.a >= 0 && op.a < stations.Length && op.b >= 0 && !float.IsNaN(op.x),
             Deed.Buy => op.a >= 0 && op.a < upgrades.Length,
-            Deed.Found => !float.IsNaN(op.x + op.z + op.yaw) && Mathf.Abs(op.x) + Mathf.Abs(op.z) < 1000,
+            Deed.Found => !float.IsNaN(op.x + op.z + op.yaw) && Mathf.Abs(op.x) + Mathf.Abs(op.z) < 1000 && op.b >= 0,
             _ => true
         };
 
@@ -181,7 +183,7 @@ namespace Villages
                 case Deed.Part: return RunPart(op, hero);
                 case Deed.Found:
                     if (op.a < 0 || op.a >= Plans.Catalog.Count) return false;
-                    var plan = Plans.Catalog[op.a].At(new Vector3(op.x, 0, op.z), op.yaw);
+                    var plan = Plans.Sized(Plans.Catalog[op.a].id, op.b).At(new Vector3(op.x, 0, op.z), op.yaw);
                     if (Refuses(plan) != null) return false;
                     Found(plan);
                     return true;
@@ -295,7 +297,7 @@ namespace Villages
             if (p.deck > 0)
             {
                 if (Mathf.Min(Land.FromRiver(p.pos.x, p.pos.z), Land.FromBrook(p.pos.x, p.pos.z)) > -0.5f || p.pos.z < Land.ShoreZ + 4) return "A bridge has to cross river or brook";
-                for (int i = 0; i < 4; i++) { var c = p.Corner(i); if (Land.FromWater(c.x, c.z) < 0.4f) return "Both ends have to reach dry land"; }
+                for (int i = 0; i < 4; i++) { var c = p.Corner(i); if (Land.FromWater(c.x, c.z) >= 0.4f) continue; if (p.cut >= Plans.Span(p.id).most) return "The water is too wide here"; return "Both ends have to reach dry land"; }
                 var mid = p.pos; if (new Vector2(mid.x - Land.Middle.x, mid.z - Land.Middle.z).magnitude > Land.BuildRadius) return "Too far away from the village";
             }
             else
@@ -316,7 +318,7 @@ namespace Villages
             foreach (var s in sites)
             {
                 if (s.plan.id == "ring") { if (Ring(p)) return "The palisade is in the way"; continue; }
-                if (line && IsLine(s.plan)) { if ((s.plan.pos - p.pos).magnitude < 1.2f) return "Something stands here already"; }
+                if (line && IsLine(s.plan)) { if ((s.plan.pos - p.pos).magnitude < Mathf.Min(1.2f, 0.6f * (Arm(s.plan) + Arm(p)))) return "Something stands here already"; }
                 else if (p.Touches(s.plan, 0)) return "Something stands here already";
             }
             return null;
@@ -324,9 +326,12 @@ namespace Villages
         static Plan Round(Vector3 at, float r) => new Plan { pos = at, half = new Vector2(r, r) };
         /// <summary>Pieces that are set in a row and may touch each other.</summary>
         static bool IsLine(Plan p) => p.id is "wall" or "gate" or "fence";
+        /// <summary>Metres from the middle of such a piece to the end where the next one goes on.</summary>
+        static float Arm(Plan p) => p.id == "gate" ? 2.1f : p.id == "fence" ? p.half.x - 0.1f : p.half.x;
+        static Vector3 End(Plan p, int side) => p.pos + Quaternion.Euler(0, p.yaw, 0) * Vector3.right * (Arm(p) * side);
         static bool Ring(Plan p) { bool inside = false, outside = false; for (int i = 0; i < 4; i++) { float d = (p.Corner(i) - Plans.PalisadeCenter).magnitude; inside |= d < Plans.PalisadeRadius + 0.6f; outside |= d > Plans.PalisadeRadius - 0.6f; } return inside && outside; }
 
-        /// <summary>Moves a planned building a little so that it fits: walls onto the end of the last one, bridges across the water, the mill to the bank.</summary>
+        /// <summary>Moves a planned building a little so that it fits: walls onto the end of the last one or into a gap, bridges from bank to bank, the mill to the bank.</summary>
         public Plan Snap(Plan p)
         {
             Func<float, float, float> river = Land.FromRiver, brook = Land.FromBrook;
@@ -339,7 +344,14 @@ namespace Villages
                 // to the middle: as far from one bank as from the other
                 float near = Far(at); while (near > -0.2f && (p.pos - at).magnitude < 9) { at -= d * 0.3f; near = Far(at); }
                 float a = 0, b = 0; while (Far(at + d * a) < 0 && a < 20) a += 0.1f; while (Far(at - d * b) < 0 && b < 20) b += 0.1f;
-                return p.At(at + d * ((a - b) / 2), Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg);
+                // as long as the water is wide, with room for a ramp on both banks
+                var (least, most) = Plans.Span(p.id); at += d * ((a - b) / 2); float turned = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+                for (int cut = Mathf.Max(least, Mathf.CeilToInt((a + b + 3.6f) * 10) * 10); ; cut += 40)
+                {
+                    var q = Plans.Sized(p.id, cut).At(at, turned); bool dry = true;
+                    for (int i = 0; i < 4; i++) { var c = q.Corner(i); dry &= Land.FromWater(c.x, c.z) >= 0.4f; }
+                    if (dry || cut >= most) return q;
+                }
             }
             if (p.id == "mill" && Far(p.pos) < 12)
             {
@@ -348,22 +360,38 @@ namespace Villages
                 return q;
             }
             if (!IsLine(p)) return p;
-            Vector3 along = Quaternion.Euler(0, p.yaw, 0) * Vector3.right; float len = p.id == "gate" ? 2.1f : p.id == "fence" ? 1.5f : p.half.x, best = 1.6f; var to = p.pos;
+            if (Closing(p) is Plan fits) return fits;
+            Vector3 along = Quaternion.Euler(0, p.yaw, 0) * Vector3.right; float len = Arm(p), best = 1.6f; var to = p.pos;
             foreach (var s in sites)
             {
                 if (!IsLine(s.plan)) continue;
-                var other = Quaternion.Euler(0, s.plan.yaw, 0) * Vector3.right * (s.plan.id == "gate" ? 2.1f : s.plan.id == "fence" ? 1.5f : s.plan.half.x);
                 foreach (int e in new[] { -1, 1 }) foreach (int f in new[] { -1, 1 })
                 {
-                    var q = s.plan.pos + other * e - along * (len * f); float d = (q - p.pos).magnitude;
+                    var q = End(s.plan, e) - along * (len * f); float d = (q - p.pos).magnitude;
                     if (d < best && (q - s.plan.pos).magnitude > 1.3f) { best = d; to = q; }
                 }
             }
             return p.At(to, p.yaw);
         }
 
+        /// <summary>A piece cut to the gap between two loose ends of a fence or palisade that p is held into, or null when there is none.</summary>
+        Plan Closing(Plan p)
+        {
+            var (least, most) = Plans.Span(p.id); if (most == 0) return null;
+            var ends = new List<(Vector3 at, Site of)>(); foreach (var s in sites) if (IsLine(s.plan)) { ends.Add((End(s.plan, -1), s)); ends.Add((End(s.plan, 1), s)); }
+            ends = ends.FindAll(e => (e.at - p.pos).magnitude < most / 100f && !ends.Exists(o => o.of != e.of && (o.at - e.at).magnitude < least / 100f));
+            Plan fits = null; float best = float.MaxValue;
+            for (int i = 0; i < ends.Count; i++) for (int k = i + 1; k < ends.Count; k++)
+            {
+                var way = ends[k].at - ends[i].at; var mid = (ends[i].at + ends[k].at) / 2; float far = (mid - p.pos).magnitude; int cut = Mathf.RoundToInt(way.magnitude * 100);
+                if (ends[i].of == ends[k].of || cut < least || cut > most || far > Mathf.Min(2.5f, 0.4f + way.magnitude / 2) || far >= best) continue;
+                best = far; fits = Plans.Sized(p.id, cut).At(mid, Mathf.Atan2(-way.z, way.x) * Mathf.Rad2Deg);
+            }
+            return fits;
+        }
+
         /// <summary>Plans a building at a place. False when it may not stand there, or when the host decides first.</summary>
-        public bool Found(string kind, Vector3 at, float yaw, int who = -1) => Do(new Op { what = Deed.Found, who = who, a = Plans.Catalog.FindIndex(p => p.id == kind), x = at.x, z = at.z, yaw = yaw });
+        public bool Found(string kind, Vector3 at, float yaw, int who = -1, int cut = 0) => Do(new Op { what = Deed.Found, who = who, a = Plans.Catalog.FindIndex(p => p.id == kind), b = cut, x = at.x, z = at.z, yaw = yaw });
 
         Site Found(Plan p) { var s = new Site(nextSite++, p); sites.Add(s); Ways(); Founded?.Invoke(s); return s; }
         /// <summary>Homes where people live stay.</summary>
@@ -458,6 +486,9 @@ namespace Villages
             return best;
         }
 
+        /// <summary>How many parts of a good all building sites can take right now.</summary>
+        public int Needs(Item item) { int n = 0; foreach (var s in sites) n += s.Needs(item); return n; }
+
         /// <summary>Height of a bridge at a place, or 0 beside it.</summary>
         public float Deck(float x, float z)
         {
@@ -515,7 +546,7 @@ namespace Villages
         public SaveData Save() => new SaveData
         {
             shells = Shells, epoch = Epoch, paid = paid, nextSite = nextSite, nextPerson = nextPerson, upgrades = upgrades, folk = folk.ToArray(), heroes = heroes.ToArray(), stations = Array.ConvertAll(stations, s => s.data),
-            sites = sites.ConvertAll(s => new SiteData { kind = s.plan.id, id = s.id, x = s.plan.pos.x, z = s.plan.pos.z, yaw = s.plan.yaw, done = new string(Array.ConvertAll(s.done, x => x ? '1' : '0')) }).ToArray()
+            sites = sites.ConvertAll(s => new SiteData { kind = s.plan.id, id = s.id, x = s.plan.pos.x, z = s.plan.pos.z, yaw = s.plan.yaw, cut = s.plan.cut, done = new string(Array.ConvertAll(s.done, x => x ? '1' : '0')) }).ToArray()
         };
 
         /// <summary>Loads a save into a new village. Throws when it does not fit this version, before anything is changed. One from before free building is turned into its buildings, people and player.</summary>
@@ -527,7 +558,7 @@ namespace Villages
             var read = new List<Site>();
             foreach (var s in d.sites)
             {
-                var plan = Plans.Find(s.kind);
+                var plan = Plans.Find(s.kind) == null ? null : Plans.Sized(s.kind, s.cut);
                 if (plan == null || s.done == null || s.done.Length != plan.slots.Count) throw new FormatException("Unknown building");
                 var site = new Site(s.id, plan.At(new Vector3(s.x, 0, s.z), s.yaw));
                 for (int k = 0; k < s.done.Length; k++) if (s.done[k] == '1') site.Mark(k);

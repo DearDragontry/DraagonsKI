@@ -18,10 +18,11 @@ namespace Villages
         /// <summary>The same colour with another opacity.</summary>
         public static Color Fade(Color c, float a) { c.a = a; return c; }
         /// <summary>Darker below 0, lighter above.</summary>
-        static Color Shade(Color c, float f) { var s = f < 0 ? c * (1 + f) : Color.Lerp(c, Color.white, f); s.a = c.a; return s; }
-        static Color Shade(string name, float f) => Shade(Art.Col(name), f);
+        public static Color Shade(Color c, float f) { var s = f < 0 ? c * (1 + f) : Color.Lerp(c, Color.white, f); s.a = c.a; return s; }
+        /// <summary>A colour of the village, darker below 0, lighter above.</summary>
+        public static Color Shade(string name, float f) => Shade(Art.Col(name), f);
         /// <summary>Always the same number between 0 and 1 for the same seed, so nothing flickers when it is drawn again.</summary>
-        static float Rnd(float seed) => Mathf.Repeat(Mathf.Sin(seed * 12.71f + 3.17f) * 4375.85f, 1);
+        public static float Rnd(float seed) => Mathf.Repeat(Mathf.Sin(seed * 12.71f + 3.17f) * 4375.85f, 1);
 
         /// <summary>The hewn letters for titles and buttons, or the plain ones for reading.</summary>
         public static void Letters(VisualElement e, bool hewn)
@@ -37,7 +38,8 @@ namespace Villages
             return e;
         }
 
-        static void Poly(Painter2D p, Color c, params float[] xy)
+        /// <summary>A filled polygon from pairs of x and y.</summary>
+        public static void Poly(Painter2D p, Color c, params float[] xy)
         {
             p.fillColor = c; p.BeginPath(); p.MoveTo(new Vector2(xy[0], xy[1]));
             for (int i = 2; i < xy.Length; i += 2) p.LineTo(new Vector2(xy[i], xy[i + 1]));

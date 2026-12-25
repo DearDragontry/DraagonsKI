@@ -349,7 +349,7 @@ Its wheel has to reach the river.	Ihr Rad muss in den Fluss reichen.
 For feasts, talks and rituals.	Für Feste, Gespräche und Rituale.
 An open roof for traders and gossip.	Ein offenes Dach für Händler und Klatsch.
 See the whole valley from the top.	Von oben sieht man das ganze Tal.
-Crosses the brook in the west.	Führt im Westen über den Bach.
+Crosses brook or river, as long as it has to be.	Führt über Bach oder Fluss, so lang wie nötig.
 Footbridge	Steg
 Crosses the river in the east.	Führt im Osten über den Fluss.
 River bridge	Flussbrücke
@@ -476,3 +476,14 @@ Woman 2	Frau 2
 Woman 3	Frau 3
 Old man	Alter Mann
 Old woman	Alte Frau
+The water is too wide here	Das Wasser ist hier zu breit
+{0} m long	{0} m lang
+Map	Karte
+The valley	Das Tal
+the waterfall	der Wasserfall
+the forest pond	der Waldweiher
+N	N
+Has a wish	Hat einen Wunsch
+Fire	Feuer
+Forest, wood	Wald, Holz
+{0} wants to go here: {1}	{0} möchte hierhin: {1}

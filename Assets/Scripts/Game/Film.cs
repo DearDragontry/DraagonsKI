@@ -33,7 +33,7 @@ namespace Villages
         static readonly Item[] Loads = { Item.Log, Item.Reed, Item.Post, Item.Thatch };
         static Someone[] cast;
         /// <summary>Puts somebody somewhere, looking in a direction, at rest.</summary>
-        static void Put(Someone one, Vector3 at, float yaw, bool works = false) { at.y = G.world.Floor(at); one.at = at; one.yaw = yaw; one.speed = Vector3.zero; one.works = works; one.sits = false; one.count = 0; }
+        static void Put(Someone one, Vector3 at, float yaw, bool works = false) { at.y = G.world.Floor(at); one.at = at; one.yaw = yaw; one.speed = Vector3.zero; one.works = works; one.tool = works ? Gear.Axe : Gear.None; one.sits = false; one.count = 0; }
         /// <summary>Lets somebody run on for one picture.</summary>
         static void Run(Someone one, Vector3 way) { var p = one.at + way / Rate; p.y = G.world.Floor(p); one.at = p; one.speed = way; one.yaw = Yaw(way); }
         static void Away() { foreach (var one in cast) Put(one, new Vector3(-20 + 3 * one.hero, 0, 110), 0); }

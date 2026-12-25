@@ -13,7 +13,7 @@ namespace Villages
     {
         public static readonly (string icon, string name, string text)[] Jobs = { ("log", "Wood", "fell, split, set posts"), ("rods", "Rods", "cut and weave"), ("clay", "Clay", "dig, tread, plaster"), ("reed", "Reed", "cut, dry, thatch"), ("stone", "Stone", "gather, set bases and stairs") };
 
-        Game game; VisualElement bubbles, root, play, menu, village, build, black, tasks, load, coldBox, banner, cross;
+        Game game; VisualElement bubbles, root, play, menu, village, build, map, black, tasks, load, coldBox, banner, cross;
         Label nextTitle, chill, epoch, years, count, shells, people, promptText, toast, bannerTitle, bannerText;
         StakeBar bar, cold;
         float toastTime, bannerTime; bool hasSave, enter; string tasksShown, loadShown;
@@ -23,7 +23,7 @@ namespace Villages
         public bool Title { get; private set; } = true;
 
         public bool Paused => menu != null && menu.style.display == DisplayStyle.Flex;
-        public bool Open => Paused || (village != null && (village.style.display == DisplayStyle.Flex || build.style.display == DisplayStyle.Flex));
+        public bool Open => Paused || (village != null && (village.style.display == DisplayStyle.Flex || build.style.display == DisplayStyle.Flex || map.style.display == DisplayStyle.Flex));
 
         static Color Dark(float a) { var c = Look.Ink * 0.45f; c.a = a; return c; }
 
@@ -62,7 +62,7 @@ namespace Villages
             banner = Look.Paint(new VisualElement { pickingMode = PickingMode.Ignore }, (p, w, h) => Look.House(p, w, h, 54)); banner.style.maxWidth = 1000; banner.style.paddingTop = 72; banner.style.paddingBottom = 26; banner.style.paddingLeft = banner.style.paddingRight = 74; banner.style.alignItems = Align.Center; banner.style.opacity = 0; top.Add(banner);
             bannerTitle = Text(banner, 44, true); bannerText = Text(banner, 24); bannerTitle.style.unityTextAlign = bannerText.style.unityTextAlign = TextAnchor.UpperCenter;
 
-            village = Screen(); build = Screen(); menu = Screen(); village.style.display = build.style.display = DisplayStyle.None;
+            village = Screen(); build = Screen(); map = Screen(); menu = Screen(); village.style.display = build.style.display = map.style.display = DisplayStyle.None;
             black = Full(new VisualElement { pickingMode = PickingMode.Ignore }); root.Add(black);
             Scale(); Relabel();
             Show(Page.Title);
@@ -176,7 +176,7 @@ namespace Villages
             page = p; tab = settingsTab; binding = clearing = -1;
             if (p == Page.Title) { Title = true; game.player.ShowHands(false); }
             enter = true; BuildMenu(); enter = false;
-            village.style.display = build.style.display = DisplayStyle.None; menu.style.display = DisplayStyle.Flex; game.builder.Stop();
+            village.style.display = build.style.display = map.style.display = DisplayStyle.None; menu.style.display = DisplayStyle.Flex; game.builder.Stop();
             play.style.display = DisplayStyle.None;
             Time.timeScale = Title || Friends.Live ? 1 : 0;
             SetCursor();
@@ -319,7 +319,7 @@ namespace Villages
                 ("fire", T("Warm up"), T("When you get cold, warm up by the fire or inside a finished house."))
             }) Slab(c, icon, name, text, out _);
             var keys = Row(c, 16); keys.style.flexWrap = Wrap.Wrap; keys.style.justifyContent = Justify.SpaceBetween;
-            foreach (var (what, caps) in new[] { (T("Walk"), new[] { K(Act.Forward), K(Act.Left), K(Act.Back), K(Act.Right) }), (T("Jump"), new[] { K(Act.Jump) }), (T("Drop the load"), new[] { K(Act.Drop) }), (T("Menu"), new[] { "Esc" }) })
+            foreach (var (what, caps) in new[] { (T("Walk"), new[] { K(Act.Forward), K(Act.Left), K(Act.Back), K(Act.Right) }), (T("Jump"), new[] { K(Act.Jump) }), (T("Drop the load"), new[] { K(Act.Drop) }), (T("Map"), new[] { K(Act.Map) }), (T("Menu"), new[] { "Esc" }) })
             {
                 var one = Row(keys, 4); Small(one, what).style.marginRight = 10;
                 foreach (string cap in caps)
@@ -457,7 +457,7 @@ namespace Villages
         /// <summary>Closes every window and goes on playing.</summary>
         public void Close()
         {
-            menu.style.display = village.style.display = build.style.display = DisplayStyle.None; play.style.display = DisplayStyle.Flex;
+            menu.style.display = village.style.display = build.style.display = map.style.display = DisplayStyle.None; map.Clear(); play.style.display = DisplayStyle.Flex;
             Time.timeScale = 1;
             if (Title) { Title = false; game.Begin(); }
             SetCursor();
@@ -504,7 +504,7 @@ namespace Villages
                 return side;
             }
             var left = Side(0.46f, T("Tasks"), v.Idle == 0 ? "" : v.Idle == 1 ? T("1 villager is free") : T("{0} villagers are free", v.Idle)); left.style.marginRight = 36;
-            for (int j = 0; j < v.jobs.Length - (v.Epoch < 4 ? 1 : 0); j++)   // nobody needs stone before the craft village
+            for (int j = 0; j < v.jobs.Length; j++) if (v.Epoch >= Plans.From(Village.JobRaw[j]) || v.jobs[j] > 0)
             {
                 int job = j; var row = Slab(left, Jobs[j].icon, T(Jobs[j].name), T(Jobs[j].text), out _);
                 Key(row, "−", 48, () => Assign(job, -1), v.jobs[j] > 0);
@@ -598,7 +598,7 @@ namespace Villages
         void ShowTasks(Village v)
         {
             var at = game.player.transform.position; var near = v.sites.FindAll(s => !s.Complete); near.Sort((a, b) => (a.plan.pos - at).sqrMagnitude.CompareTo((b.plan.pos - at).sqrMagnitude)); if (near.Count > 4) near.RemoveRange(4, near.Count - 4);
-            string now = v.Placed + "/" + v.sites.Count + "/" + v.Epoch + string.Join(",", near.ConvertAll(s => s.id)) + Options.KeyName(Act.Use) + Options.KeyName(Act.Build);
+            string now = v.Placed + "/" + v.sites.Count + "/" + v.Epoch + string.Join(",", near.ConvertAll(s => s.id)) + Options.KeyName(Act.Use) + Options.KeyName(Act.Build) + Options.KeyName(Act.Map);
             if (now == tasksShown) return;
             tasksShown = now; tasks.Clear();
             if (v.sites.Count == 0) Text(tasks, 22).text = T("Press [{0}], choose the hut and look for a nice place.", Options.KeyName(Act.Build));
@@ -620,6 +620,37 @@ namespace Villages
                 Text(words, 23).text = T(s.plan.name); Small(words, T("{0}: {1} to go", Names.Of(item), open)).style.fontSize = 20;
                 var done = Text(row, 21, true); done.text = s.DoneCount * 100 / s.done.Length + " %"; done.style.color = Art.Col("ember");
             }
+            Small(tasks, "[" + Options.KeyName(Act.Map) + "] " + T("Map")).style.marginTop = 10;
+        }
+
+        // ---------- map ----------
+        /// <summary>Opens the map of the valley, or closes it.</summary>
+        public void ToggleMap()
+        {
+            if (Paused) return;
+            if (Open) { Close(); return; }
+            game.builder.Stop(); enter = true; BuildMap(); enter = false;
+            map.style.display = DisplayStyle.Flex; play.style.display = DisplayStyle.None;
+            SetCursor();
+        }
+
+        void BuildMap()
+        {
+            const float side = 330; var ui = root.layout.size; if (float.IsNaN(ui.x) || ui.x < 1) ui = Options.I.UiSize;
+            float width = Mathf.Min((ui.y * 0.96f - Look.RoofHeight - 72) * Chart.Shape, ui.x * 0.94f - side - 180);   // as large as the window under the roof
+            var (c, _) = House(map, width + side + 180, T("The valley")); var sides = Row(c, 0); sides.style.alignItems = Align.Stretch;
+            var chart = new Chart(game, width); sides.Add(chart);
+            var right = new VisualElement(); right.style.width = side; right.style.marginLeft = 34; right.style.flexShrink = 0; sides.Add(right);
+            void Line(VisualElement picture, string text) { var r = Row(right, 7); if (picture != null) r.Add(picture); var l = Text(r, 23); l.text = text; l.style.flexShrink = 1; }
+            VisualElement Sketch(System.Action<Painter2D, float, float> draw) { var e = Look.Paint(new VisualElement { pickingMode = PickingMode.Ignore }, draw); e.style.width = e.style.height = 30; e.style.marginRight = 12; e.style.flexShrink = 0; return e; }
+            void Sign(string icon, string text) { var r = Row(right, 7); Look.Icon(r, icon, 30).style.marginRight = 12; Text(r, 23).text = text; }
+            for (int i = 0; i < game.players.Count; i++) { var one = game.players[i]; Line(Sketch((p, w, h) => Chart.Arrow(p, new Vector2(w / 2, h / 2 + 2), 0, Art.Col(Friends.Colours[one.hero % 4]), 11)), i == 0 ? T("You") : game.NameOf(one)); }
+            if (game.V.Population > 0) Line(Sketch((p, w, h) => { p.fillColor = Look.Linen; p.BeginPath(); p.Arc(new Vector2(w / 2, h / 2), 5, 0, 360); p.ClosePath(); p.Fill(); }), T("Villagers"));
+            if (game.V.folk.Exists(o => o.wish != Wish.None)) Line(Sketch((p, w, h) => { p.fillColor = Art.Col("ember"); p.BeginPath(); p.Arc(new Vector2(w / 2, h / 2), 5, 0, 360); p.ClosePath(); p.Fill(); }), T("Has a wish"));
+            if (game.V.sites.Exists(s => !s.Complete)) Line(Sketch((p, w, h) => { p.strokeColor = Art.Col("ember"); p.lineWidth = 3; p.BeginPath(); p.MoveTo(new Vector2(4, 7)); p.LineTo(new Vector2(w - 4, 7)); p.LineTo(new Vector2(w - 4, h - 7)); p.LineTo(new Vector2(4, h - 7)); p.ClosePath(); p.Stroke(); }), T("Building sites"));
+            Sign("fire", T("Fire")); foreach (var item in chart.found) Sign(Look.Goods[(int)item], Names.Of(item)); Sign("tree", T("Forest, wood"));
+            foreach (var p in game.V.folk) if (p.wish == Wish.Walk) { var l = Text(right, 23); l.style.marginTop = 12; l.style.color = Art.Col("ember"); l.text = T("{0} wants to go here: {1}", p.Name, T(Folk.Places[p.thing].name)); }
+            var gap = new VisualElement(); gap.style.flexGrow = 1; right.Add(gap); Btn(right, T("Close"), Close);
         }
 
         // ---------- choosing a building ----------

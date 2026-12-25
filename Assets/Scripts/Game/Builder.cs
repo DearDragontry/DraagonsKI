@@ -19,9 +19,15 @@ namespace Villages
         /// <summary>Starts with a building of the catalogue.</summary>
         public void Begin(Plan what)
         {
-            Stop(); kind = what; ready = Time.unscaledTime + 0.3f; yaw = Mathf.Round((Game.I.player.transform.eulerAngles.y + (what.villagers > 0 ? 180 : 0)) / Turn) * Turn;
+            Stop(); kind = plan = what; ready = Time.unscaledTime + 0.3f; yaw = Mathf.Round((Game.I.player.transform.eulerAngles.y + (what.villagers > 0 ? 180 : 0)) / Turn) * Turn;
+            Preview();
+        }
+
+        void Preview()
+        {
+            if (ghost != null) Destroy(ghost);
             ghost = new GameObject("Vorschau");
-            foreach (var s in what.slots) Art.Make(s.model, ghost.transform, s.pos, s.rot, s.scale, true);
+            foreach (var s in plan.slots) Art.Make(s.model, ghost.transform, s.pos, s.rot, s.scale, true);
             foreach (var r in ghost.GetComponentsInChildren<Renderer>()) r.gameObject.layer = Lake.Tufts;   // not in the mirror
         }
 
@@ -39,7 +45,7 @@ namespace Villages
             if (razing) return TakeDown(eye, yes, stop);
             float wheel = mouse?.scroll.ReadValue().y ?? 0;
             if (Mathf.Abs(wheel) > 0.01f) yaw += Mathf.Sign(wheel) * Turn; if (Options.Pressed(Act.Turn)) yaw += 45;
-            plan = V.Snap(kind.At(Spot(eye), yaw));
+            var before = plan.slots; plan = V.Snap(kind.At(Spot(eye), yaw)); if (plan.slots != before) Preview();   // bridges and fences fit their length to the place
             string why = V.Refuses(plan);
             ghost.transform.SetPositionAndRotation(plan.pos, Quaternion.Euler(0, plan.yaw, 0));
             Paint(ghost.GetComponentsInChildren<Renderer>(), why == null);
@@ -48,11 +54,11 @@ namespace Villages
                 if (why != null) Sfx.Play("soft");
                 else
                 {
-                    V.Found(plan.id, plan.pos, plan.yaw, V.me); Sfx.Play("wood");
+                    V.Found(plan.id, plan.pos, plan.yaw, V.me, plan.cut); Sfx.Play("wood");
                     if (kind.villagers > 0 || kind.group == "Meeting places" || kind.group == "Work and food" || kind.deck > 0) { Stop(); return null; }   // rows of stakes and little things go on
                 }
             }
-            return T(kind.name) + "\n" + (why != null ? T(why) : "[" + Options.KeyName(Act.Use) + "] " + T("Build here")) + " · [" + T("Mouse wheel") + "/" + Options.KeyName(Act.Turn) + "] " + T("Turn") + " · " + stop;
+            return T(kind.name) + (plan.cut > 0 ? " · " + T("{0} m long", (plan.cut / 100f).ToString("0.#")) : "") + "\n" + (why != null ? T(why) : "[" + Options.KeyName(Act.Use) + "] " + T("Build here")) + " · [" + T("Mouse wheel") + "/" + Options.KeyName(Act.Turn) + "] " + T("Turn") + " · " + stop;
         }
 
         /// <summary>Where the eyes meet the ground, not further than one can judge.</summary>

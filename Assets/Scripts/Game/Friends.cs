@@ -119,7 +119,7 @@ namespace Villages
             b.sit = Mathf.MoveTowards(b.sit, one.sits ? 1 : 0, dt * 2); b.who.Seated(b.sit); if (b.sit > 0) Lower(t, b.sit);
             b.wave -= dt; b.who.Wave(Mathf.Max(0, b.wave));
             b.blow = Mathf.MoveTowards(b.blow, one.works ? 1 : 0, dt * 6); b.who.Load(one.item, Mathf.Min(one.count, 3));
-            b.who.Pose(b.phase, b.swing, one.count > 0, b.blow > 0.1f ? (-70 + 45 * Mathf.Sin(Time.time * 9 + one.hero * 1.7f)) * b.blow : 0); b.who.Tool(b.blow > 0.1f);
+            b.who.Pose(b.phase, b.swing, one.count > 0, b.blow > 0.1f ? (-70 + 45 * Mathf.Sin(Time.time * 9 + one.hero * 1.7f)) * b.blow : 0); b.who.Tool(one.tool);
         }
 
         static void Lower(Transform t, float sit) { var p = t.position; p.y = G.world.Floor(p) - Villager.Low * sit; t.position = p; }
