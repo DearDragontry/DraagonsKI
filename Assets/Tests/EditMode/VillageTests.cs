@@ -251,7 +251,7 @@ namespace Villages.Tests
                     r.GetComponent<ParticleSystem>().Play();   // outside the game it does not start by itself
                     Fx.Burst(kind, Vector3.zero, 3, Color.white, Color.white, 0, Vector3.zero, 0, 1, 1, 1, 1, false);
                     Assert.AreEqual(3, fx.Count(kind), kind.ToString());
-                    Fx.Burst(kind, Vector3.zero, 1000, Color.white, Color.white, 0, Vector3.zero, 0, 1, 1, 1, 1, false);
+                    Fx.Burst(kind, Vector3.zero, Fx.Limits[(int)kind], Color.white, Color.white, 0, Vector3.zero, 0, 1, 1, 1, 1, false);
                     Assert.AreEqual(Fx.Limits[(int)kind], fx.Count(kind), kind.ToString());
                 }
             }
