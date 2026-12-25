@@ -296,19 +296,20 @@ namespace Villages
 
             // every tool, at rest and in the middle of a blow, then the load in free hands
             void Empty() { for (int i = 0; i < V.carry.Length; i++) V.carry[i] = 0; }
-            IEnumerator Before(string name, Vector3 thing, float high, Gear gear)
+            IEnumerator Before(string name, Vector3 thing, float high, Gear gear, float away = 1.7f)
             {
-                var side = (G.player.transform.position - thing); side.y = 0; var stand = thing + (thing.z < -24 || thing.x < -40 ? Vector3.forward : side.normalized) * 1.7f; stand.y = 0.2f; var d = thing + Vector3.up * high - stand - Vector3.up * 1.65f;
+                var side = (G.player.transform.position - thing); side.y = 0; var stand = thing + (thing.z < -24 || thing.x < -40 ? Vector3.forward : side.normalized) * away; stand.y = 0.2f; var d = thing + Vector3.up * high - stand - Vector3.up * 1.65f;
                 G.player.Teleport(stand, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg); yield return new WaitForSeconds(1.2f);
                 Check(G.player.Holds == gear, name + ": " + G.player.Holds + ", " + G.player.prompt); yield return Snap("h2_" + name); G.player.Swing(0.62f); yield return Snap("h2_" + name + "_schlag", 0);
             }
             foreach (var item in new[] { Item.Rods, Item.Reed, Item.Clay, Item.Stone })
             {
                 Empty(); var g = G.world.gathers.Where(x => x.item == item && x.gameObject.activeSelf).OrderBy(x => x.transform.position.sqrMagnitude).FirstOrDefault(); Check(g != null, item + " gibt es in Epoche " + V.Epoch); if (g != null) yield return Before(item.ToString().ToLowerInvariant(), g.transform.position, item is Item.Rods or Item.Reed ? 0.8f : 0.2f, Names.ToolFor(item));
+                if (g != null) yield return Before(item.ToString().ToLowerInvariant() + "_nah", g.transform.position, 0.2f, Names.ToolFor(item), 1.2f);
             }
             Empty(); var tree = G.world.trees.Where(t => t.Standing).OrderBy(t => t.transform.position.sqrMagnitude).First(); yield return Before("log", tree.transform.position, 1.2f, Gear.Axe);
             for (int n = 0; V.Room > 0 && n < 20; n++) V.carry[(int)Item.Log]++; yield return new WaitForSeconds(1); Check(G.player.Holds == Gear.None, "volle Last, freie Hände: " + G.player.Holds + ", " + G.player.prompt); yield return Snap("h3_last");
-            var hut = V.sites.Last(); yield return Look("h4_baustelle", hut.plan.pos + new Vector3(0, 0, -6), hut.plan.pos + Vector3.up, 0.4f); yield return new WaitForSeconds(0.8f); yield return Snap("h4_schlegel"); Empty(); yield return new WaitForSeconds(1.2f); yield return Snap("h5_freie_haende");
+            var hut = V.sites.Last(); yield return Look("h4_baustelle", hut.plan.pos + new Vector3(0, 0, -6), hut.plan.pos + Vector3.up, 0.4f); yield return new WaitForSeconds(0.8f); yield return Snap("h4_schlegel"); G.player.Swing(0.62f); yield return Snap("h4_schlegel_schlag", 0); Empty(); yield return new WaitForSeconds(1.2f); yield return Snap("h5_freie_haende");
             G.player.Teleport(new Vector3(0, 0.1f, 9), 0, -5); yield return new WaitForSeconds(1); G.player.Wave(); yield return Snap("h5_winken", 0.6f);
 
             // a yard of six sides, every piece where a player would aim
@@ -322,9 +323,11 @@ namespace Villages
             if (shut != null) { V.Found("fence", shut.pos, shut.yaw, -1, shut.cut); Sample.Raise(V, V.sites.Last()); yield return new WaitForSeconds(1); yield return Look("h6_zu", middle + new Vector3(0, 0, -9), middle, 0.4f); yield return Shot("h6_zu_oben", middle + new Vector3(0, 11, -6), 0, 62, 0.4f); }
 
             // the footbridge over the river, first as the player sees it, then walked over
-            const float at = 30; float x0 = Land.RiverX(at); G.player.enabled = true; G.player.Teleport(new Vector3(x0 - 9, 0.2f, at), 90, 14); G.builder.Begin(Plans.Find("footbridge")); yield return new WaitForSeconds(0.8f); yield return Snap("h7_steg_vorschau"); G.builder.Stop();
+            const float at = 30; G.player.enabled = true; float x0 = Land.RiverX(at); G.player.enabled = true; G.player.Teleport(new Vector3(x0 - 9, 0.2f, at), 90, 14); G.builder.Begin(Plans.Find("footbridge")); yield return new WaitForSeconds(0.8f); yield return Snap("h7_steg_vorschau"); G.builder.Stop();
             var deck = V.Snap(Plans.Find("footbridge").At(new Vector3(x0, 0, at), 90)); Check(V.Refuses(deck) == null, "Steg über den Fluss, " + deck.cut + " cm: " + V.Refuses(deck)); V.Found("footbridge", deck.pos, deck.yaw, -1, deck.cut); Sample.Raise(V, V.sites.Last()); yield return new WaitForSeconds(1.5f);
-            yield return Look("h7_steg_fertig", new Vector3(x0 - 11, 0, at - 9), deck.pos, 0.4f); var walker = G.villagers[1]; var way = V.paths.Find(new Vector3(x0 - 12, 0, at), new Vector3(x0 + 12, 0, at)); Check(way.Count > 0 && way.All(q => (q - deck.pos).magnitude < 25), "Weg über den Steg: " + way.Count);
+            yield return Look("h7_steg_fertig", new Vector3(x0 - 11, 0, at - 9), deck.pos, 0.4f); var way = V.paths.Find(new Vector3(x0 - 12, 0, at), new Vector3(x0 + 12, 0, at)); Check(way.Count > 0 && V.Deck(x0, at) > 0, "Deck über dem Fluss: " + V.Deck(x0, at).ToString("0.00") + " m"); float dip = 9;
+            for (int i = -2; i <= 2; i++) { G.player.Teleport(deck.pos + Quaternion.Euler(0, deck.yaw, 0) * Vector3.forward * (i * deck.half.y * 0.3f) + Vector3.up * 1.6f, 90, 5); yield return new WaitForSeconds(0.8f); dip = Mathf.Min(dip, G.player.transform.position.y); }
+            Check(dip > 0, "auf dem Steg gestanden, tiefster Punkt " + dip.ToString("0.00") + " m"); yield return Snap("h7_auf_dem_steg");
 
             // nobody walks into a goat
             G.player.enabled = true; float least = 9; var goat = G.world.herd[0].transform; var into = goat.position + goat.right * 0.1f; G.player.Teleport(into, goat.eulerAngles.y - 90, 25); yield return new WaitForSeconds(0.3f);

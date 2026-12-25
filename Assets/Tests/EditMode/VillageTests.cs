@@ -98,6 +98,8 @@ namespace Villages.Tests
                     if (!river && z > 55) continue;   // there the brook leaves the ground that can be built on
                     var p = v.Snap(Plans.Find("footbridge").At(new Vector3((river ? Land.RiverX(z) : Land.BrookX(z)) + 1.5f, 0, z), 45)); if ((p.pos - Land.Middle).magnitude > Land.BuildRadius) continue;
                     Assert.IsNull(v.Refuses(p), (river ? "river" : "brook") + " at " + z + ", " + p.cut + " cm"); Assert.That(p.cut, river ? Is.InRange(1000, 1900) : Is.InRange(500, 1000));
+                    // the same wherever one aims, also at the very middle
+                    foreach (float aside in new[] { 0, 0.05f, -0.3f }) { var o = v.Snap(Plans.Find("footbridge").At(new Vector3((river ? Land.RiverX(z) : Land.BrookX(z)) + aside, 0, z), 0)); Assert.IsNull(v.Refuses(o), "middle " + z + " " + aside + ", " + o.cut + " cm"); Assert.Less(Mathf.Abs(o.cut - p.cut), 250); }
                     for (int phase = 0; phase < p.phases.Length; phase++) Assert.IsTrue(p.slots.Exists(s => s.phase == phase));
                 }
             Assert.AreEqual("The water is too wide here", v.Refuses(v.Snap(Plans.Find("footbridge").At(Land.Pond, 0))) ?? "");

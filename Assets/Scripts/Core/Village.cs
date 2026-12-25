@@ -338,9 +338,21 @@ namespace Villages
             var water = river(p.pos.x, p.pos.z) < brook(p.pos.x, p.pos.z) || p.id == "mill" ? river : brook;
             float Far(Vector3 q) => water(q.x, q.z);
             Vector3 Out(Vector3 q) { var d = new Vector3(Far(q + Vector3.right * 0.5f) - Far(q + Vector3.left * 0.5f), 0, Far(q + Vector3.forward * 0.5f) - Far(q + Vector3.back * 0.5f)); return d.sqrMagnitude < 1e-4f ? Vector3.right : d.normalized; }
+            // the way over the water. In the middle both banks are as far, so there the slope is taken beside it, on the side of the nearer bank
+            Vector3 Across(Vector3 q)
+            {
+                if (Far(q) >= 0) return Out(q);
+                var way = Vector3.right; float least = float.MaxValue;
+                for (int i = 0; i < 12; i++)
+                {
+                    var e = Quaternion.Euler(0, i * 15, 0) * Vector3.right; float a = 0, b = 0; while (a < 20 && Far(q + e * a) < 0) a += 0.4f; while (b < 20 && Far(q - e * b) < 0) b += 0.4f;
+                    if (a + b < least) { least = a + b; way = a < b ? e : -e; }
+                }
+                return Out(q + way * 1.2f);
+            }
             if (p.deck > 0 && Far(p.pos) < 5)
             {
-                var at = p.pos; var d = Out(at);
+                var at = p.pos; var d = Across(at);
                 // to the middle: as far from one bank as from the other
                 float near = Far(at); while (near > -0.2f && (p.pos - at).magnitude < 9) { at -= d * 0.3f; near = Far(at); }
                 float a = 0, b = 0; while (Far(at + d * a) < 0 && a < 20) a += 0.1f; while (Far(at - d * b) < 0 && b < 20) b += 0.1f;

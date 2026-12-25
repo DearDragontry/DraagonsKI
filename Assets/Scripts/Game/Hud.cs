@@ -311,7 +311,7 @@ namespace Villages
             var (c, front) = House(menu, 1120, T("How to play"));
             foreach (var (icon, name, text) in new[]
             {
-                ("tree", T("Gather"), T("Fell trees, cut reed and rods, dig clay and later gather stone: hold [{0}].", K(Act.Use))),
+                ("tree", T("Gather"), T("Fell trees, cut reed and rods, from the first farmers on also dig clay and gather stone: hold [{0}].", K(Act.Use))),
                 ("house", T("Build"), T("Press {0}, choose a building and look for a place. Then carry the material to the glowing plan and set it there.", K(Act.Build))),
                 ("slots", T("Work it"), T("From the first farmers on, workplaces turn raw goods into posts, daub and thatch. Put material down and lend a hand: hold [{0}].", K(Act.Help))),
                 ("people", T("Villagers"), T("Villagers move into finished houses. Give them tasks and buy upgrades: {0}.", K(Act.Village))),

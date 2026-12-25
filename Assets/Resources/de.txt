@@ -182,7 +182,7 @@ gather, set bases and stairs	sammeln, Sockel und Treppen setzen
 Start game	Spiel starten
 a village by hand	ein Dorf von Hand
 last played	zuletzt gespielt
-Fell trees, cut reed and rods, dig clay and later gather stone: hold [{0}].	Fälle Bäume, schneide Schilf und Ruten, stich Lehm und sammle später Stein: [{0}] halten.
+Fell trees, cut reed and rods, from the first farmers on also dig clay and gather stone: hold [{0}].	Fälle Bäume, schneide Schilf und Ruten, ab den ersten Bauern stich auch Lehm und sammle Stein: [{0}] halten.
 From the first farmers on, workplaces turn raw goods into posts, daub and thatch. Put material down and lend a hand: hold [{0}].	Ab den ersten Bauern machst du an Werkplätzen Pfosten, Strohlehm und Reetbündel. Lege Material ab und hilf mit: [{0}] halten.
 Villagers move into finished houses. Give them tasks and buy upgrades: {0}.	In fertige Häuser ziehen Bewohner ein. Gib ihnen Aufgaben und kaufe Verbesserungen: {0}.
 Off	Aus

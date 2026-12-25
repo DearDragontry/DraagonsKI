@@ -278,6 +278,7 @@ namespace Villages
             // grazes while it stands, now and then it looks up
             bow = Mathf.MoveTowards(bow, wait > 0.8f && Mathf.PerlinNoise(Time.time * 0.25f, own) < 0.6f ? 1 : 0, Time.deltaTime * 1.6f);
             head.localRotation = Quaternion.Euler(Mathf.SmoothStep(0, 78, bow) + bow * 4 * Mathf.Sin(Time.time * 5 + own), 30 * (1 - bow) * (1 - swing) * (Mathf.PerlinNoise(own, Time.time * 0.3f) - 0.5f), 0);
+            var apart = Bulk.Out(transform.position, hen ? 0.15f : 0.4f, gameObject); if (apart != Vector3.zero) transform.position += Vector3.ClampMagnitude(apart, 0.4f * Time.deltaTime);   // two that started in the same spot part
             if (wait > 0) return;
             var d = target - transform.localPosition; d.y = 0;
             if (d.magnitude < 0.1f) { target = Somewhere(); wait = Random.Range(2, 9f); if (!hen && Random.value < 0.2f) Sfx.At("goat", transform.position, 0.5f); return; }

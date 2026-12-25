@@ -859,13 +859,13 @@ def tools():
     m.cone("oak", (0, -0.15, 0), 0.028, 0.03, 0.56, 7).cone("oakDark", (0, 0.42, -0.13), 0.078, 0.078, 0.26, 8, (90, 0, 0))
     m.cone("cut", (0, 0.42, -0.136), 0.066, 0.066, 0.272, 8, (90, 0, 0)).cone("cut", (0, 0.49, 0), 0.026, 0.02, 0.025, 6)
     m.done()
-    m = Model("hand")   # right hand around the grip: knuckles in front, fingertips and thumb on the left, forearm towards the eye
+    m = Model("hand")   # right hand around the grip: knuckles in front, fingertips and thumb on the left, forearm towards the eye, so long that no blow shows its end
     m.box("skin", (0.036, 0.0, -0.028), (0.05, 0.115, 0.085))
     for i in range(4):
         y, w = -0.044 + 0.0295 * i, 1 - 0.08 * abs(i - 2)
         m.box("skin", (0.044, y, 0.022), (0.03, 0.027, 0.05 * w), (0, -12, 0)).box("skin", (0.012, y, 0.047), (0.07 * w, 0.026, 0.028)).box("skin", (-0.036, y, 0.024), (0.024, 0.025, 0.05 * w), (0, -14, 0))
     m.box("skin", (0.004, 0.052, -0.044), (0.064, 0.03, 0.032), (0, 0, 12)).box("skin", (-0.036, 0.054, -0.018), (0.026, 0.028, 0.062), (0, 10, 0))
-    m.cone("skin", (0.034, -0.004, -0.05), 0.042, 0.036, 0.13, 7, (-90, 0, 0)).cone("linen", (0.034, -0.004, -0.135), 0.056, 0.082, 0.42, 8, (-90, 0, 0)).cone("hide", (0.034, -0.004, -0.13), 0.06, 0.061, 0.035, 8, (-90, 0, 0))
+    m.cone("skin", (0.034, -0.004, -0.05), 0.042, 0.036, 0.13, 7, (-90, 0, 0)).cone("linen", (0.034, -0.004, -0.135), 0.056, 0.125, 1.25, 8, (-90, 0, 0)).cone("hide", (0.034, -0.004, -0.13), 0.06, 0.061, 0.035, 8, (-90, 0, 0))
     m.done()
 
 def write(ob):

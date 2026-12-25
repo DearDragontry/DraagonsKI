@@ -76,7 +76,7 @@ namespace Villages
             {
                 if (s.plan.group == null) continue;
                 var l = Quaternion.Euler(0, -s.plan.yaw, 0) * (at - s.plan.pos); float d = new Vector2(Mathf.Max(0, Mathf.Abs(l.x) - s.plan.half.x), Mathf.Max(0, Mathf.Abs(l.z) - s.plan.half.y)).magnitude;
-                if (Physics.Raycast(eye.position, eye.forward, out var hit, Reach, ~0, QueryTriggerInteraction.Ignore) && hit.collider.GetComponentInParent<SiteView>() is SiteView view && view.site == s) d = -1;
+                if (Physics.Raycast(eye.position, eye.forward, out var hit, Reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.collider.GetComponentInParent<SiteView>() is SiteView view && view.site == s) d = -1;
                 if (d < least) { least = d; best = s; }
             }
             Mark(best);

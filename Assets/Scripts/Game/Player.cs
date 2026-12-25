@@ -21,16 +21,16 @@ namespace Villages
         public bool Swinging => swing > 0.05f;
         Transform hands, tool, right, left, pile; int shown = -1; readonly GameObject[] tools = new GameObject[Grips.Length];
 
-        /// <summary>How the hand holds a tool before the camera: place and turn at rest, what a blow adds to both, and how far the tool is tipped within the fist. By the order of Gear.</summary>
+        /// <summary>How the hand holds a tool before the camera: place and turn at rest, what a blow adds to both, and how far the tool is tipped within the fist. A blow turns about the forearm, which keeps the elbow out of the picture. By the order of Gear.</summary>
         static readonly (Vector3 at, Vector3 turn, Vector3 blowAt, Vector3 blowTurn, float tip)[] Grips =
         {
             default,
-            (new Vector3(0.36f, -0.34f, 0.62f), new Vector3(-12, -18, 6), Vector3.zero, new Vector3(75, 0, 0), 0),
-            (new Vector3(0.38f, -0.34f, 0.6f), new Vector3(-2, -62, 14), new Vector3(-0.3f, -0.06f, -0.02f), new Vector3(26, -24, 6), 0),
-            (new Vector3(0.32f, -0.3f, 0.56f), new Vector3(-8, -34, 24), new Vector3(-0.1f, -0.02f, 0.1f), new Vector3(24, -14, 10), 0),
-            (new Vector3(0.3f, -0.2f, 0.6f), new Vector3(-16, -16, 8), new Vector3(-0.02f, -0.15f, 0.1f), new Vector3(10, 0, 0), 166),
-            (new Vector3(0.36f, -0.36f, 0.62f), new Vector3(-12, -18, 6), Vector3.zero, new Vector3(75, 0, 0), 0),
-            (new Vector3(0.36f, -0.36f, 0.62f), new Vector3(-8, -20, 6), new Vector3(0, 0.02f, 0.04f), new Vector3(58, 0, 0), 0),
+            (new Vector3(0.36f, -0.34f, 0.62f), new Vector3(-12, -18, 6), new Vector3(-0.2f, 0.02f, 0.06f), new Vector3(14, -34, 52), 0),
+            (new Vector3(0.38f, -0.34f, 0.6f), new Vector3(-2, -62, 14), new Vector3(-0.3f, -0.02f, 0.02f), new Vector3(4, -14, 34), 0),
+            (new Vector3(0.32f, -0.3f, 0.56f), new Vector3(-8, -34, 24), new Vector3(-0.14f, 0, 0.12f), new Vector3(0, -16, 34), 0),
+            (new Vector3(0.27f, -0.15f, 0.62f), new Vector3(-10, -16, 10), new Vector3(-0.02f, -0.12f, 0.1f), new Vector3(6, 0, 4), 166),
+            (new Vector3(0.36f, -0.36f, 0.62f), new Vector3(-12, -18, 6), new Vector3(-0.16f, 0.04f, 0.06f), new Vector3(20, -24, 46), 0),
+            (new Vector3(0.36f, -0.36f, 0.62f), new Vector3(-8, -20, 6), new Vector3(-0.14f, 0.04f, 0.08f), new Vector3(18, -26, 44), 0),
         };
         const float Keep = 0.6f;   // seconds that a tool stays in the hand after the last look at the work
         Gear gear, wanted; float drawn, until, laden;
@@ -41,6 +41,7 @@ namespace Villages
 
         void Awake()
         {
+            gameObject.layer = 2;   // Ignore Raycast: whoever looks down would only see themselves
             body = gameObject.AddComponent<CharacterController>();
             body.height = 1.75f; body.center = new Vector3(0, 0.9f, 0); body.radius = 0.3f; body.stepOffset = 0.35f;
             cam = new GameObject("Kamera").AddComponent<Camera>();
@@ -162,7 +163,7 @@ namespace Villages
             var g = Grips[(int)gear];
             tool.localPosition = g.at + g.blowAt * blow + Vector3.up * (step - rest - 0.8f * Mathf.Max(up, reach, 1 - drawn)); tool.localRotation = Quaternion.Euler(g.turn + g.blowTurn * blow);
 
-            var at = new Vector3(0.36f, -0.36f + step - rest - 0.5f * drawn, 0.2f) + new Vector3(-0.1f, 0.12f, 0.22f) * blow; var turn = Open(new Vector3(-0.16f, 0.08f, 1), new Vector3(-0.35f, 1, 0));
+            var at = new Vector3(0.36f, -0.36f + step - rest - 0.5f * drawn, 0.2f) + new Vector3(-0.1f, 0.05f, 0.08f) * blow; var turn = Open(new Vector3(-0.16f, 0.08f, 1), new Vector3(-0.35f, 1, 0));
             if (up > 0) { at = Vector3.Lerp(at, new Vector3(0.36f, -0.45f, 0.62f), up); turn = Quaternion.Slerp(turn, Quaternion.Euler(0, 0, 20 * up * Mathf.Sin(waving * 13)) * Quaternion.LookRotation(Vector3.left, Vector3.down), up); }
             if (reach > 0)
             {
@@ -174,8 +175,8 @@ namespace Villages
             right.localPosition = at; right.localRotation = turn;
 
             laden = Mathf.MoveTowards(laden, V.Carried > 0 ? 1 : 0, dt * 4);   // the left hand goes under the load
-            left.localPosition = Vector3.Lerp(new Vector3(-0.36f, -0.36f - step - rest, 0.2f), new Vector3(-0.22f, -0.62f, 0.42f), laden);
-            left.localRotation = Quaternion.Slerp(Open(new Vector3(0.16f, 0.08f, 1), new Vector3(0.35f, 1, 0)), Open(new Vector3(-0.2f, 0.42f, 1), new Vector3(-1, 0.15f, 0)), laden);
+            left.localPosition = Vector3.Lerp(new Vector3(-0.36f, -0.36f - step - rest, 0.2f), new Vector3(-0.3f, -0.56f, 0.5f), laden);
+            left.localRotation = Quaternion.Slerp(Open(new Vector3(0.16f, 0.08f, 1), new Vector3(0.35f, 1, 0)), Open(new Vector3(-0.12f, 0.3f, 1), new Vector3(-1, 0.15f, 0)), laden);
         }
 
         /// <summary>Asks for the tool for the work before the eyes.</summary>
@@ -185,7 +186,7 @@ namespace Villages
         {
             placeWait -= dt;
             var ray = new Ray(cam.transform.position, cam.transform.forward);
-            if (Physics.Raycast(ray, out var hit, V.B.useReach, ~0, QueryTriggerInteraction.Collide) && hit.collider.GetComponentInParent<IUse>() is IUse target && target.Prompt is string words)
+            if (Before(ray) is IUse target && target.Prompt is string words)
             {
                 prompt = words; Take(target.Needs);
                 if (use) target.Use(dt);
@@ -204,6 +205,15 @@ namespace Villages
             V.Place(site, slot, V.me);
             Sfx.Play(Names.Sound(item));
             Swing(0.6f);
+        }
+
+        static readonly Collider[] around = new Collider[8];
+        /// <summary>What the player looks at, or stands so close to that the eyes are already inside its reach.</summary>
+        static IUse Before(Ray ray)
+        {
+            if (Physics.Raycast(ray, out var hit, V.B.useReach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide) && hit.collider.GetComponentInParent<IUse>() is IUse seen) return seen;
+            for (int i = Physics.OverlapSphereNonAlloc(ray.GetPoint(0.6f), 0.05f, around, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide) - 1; i >= 0; i--) if (around[i].GetComponentInParent<IUse>() is IUse close) return close;
+            return null;
         }
 
         /// <summary>Open part closest to the line of sight, preferring goods the player carries.</summary>

@@ -19,11 +19,11 @@ namespace Villages
             this.game = game; pickingMode = PickingMode.Ignore; style.width = width; style.height = width / Shape; style.flexShrink = 0; style.overflow = Overflow.Hidden;
             if (ground == null) ground = Ground();
             var land = new Image { image = ground, scaleMode = ScaleMode.StretchToFill, pickingMode = PickingMode.Ignore }; Fill(land); Add(land);
-            Layer((p, w, h) => { Trees(p); foreach (var s in game.V.sites) House(p, s); });
+            Layer((p, w, h) => { Trees(p); Cliff(p); foreach (var s in game.V.sites) House(p, s); });
             Goods();
             moving = Layer((p, w, h) => People(p));
             for (int i = 0; i < Folk.Places.Length; i++) Name(T(Folk.Places[i].name), Folk.Places[i].at, i);
-            Name(T("the waterfall"), World.FallAt); Name(T("the forest pond"), new Vector3(Land.Pond.x, 0, Land.Pond.z));
+            Name(T("the waterfall"), World.FallAt + new Vector3(0, 0, 13)); Name(T("the forest pond"), new Vector3(Land.Pond.x, 0, Land.Pond.z));
             var north = Word(T("N"), 30); north.style.right = 14; north.style.top = 6;
             schedule.Execute(moving.MarkDirtyRepaint).Every(200);
         }
@@ -55,17 +55,23 @@ namespace Villages
             t.SetPixels32(colours); t.Apply(false, true); return t;
         }
 
+        /// <summary>The trees that really stand there, the far ones first.</summary>
         void Trees(Painter2D p)
         {
-            const float cell = 6.5f; float s = Scale;
-            for (float z = South + High; z > South; z -= cell) for (float x = West; x < West + Wide; x += cell)
+            var all = game.world.trees.FindAll(t => t.Standing); all.Sort((a, b) => b.transform.position.z.CompareTo(a.transform.position.z));
+            foreach (var t in all)
             {
-                float luck = Look.Rnd(x * 1.7f + z * 5.3f); if (luck > Land.Forest(x, z) * 0.8f) continue;
-                var at = new Vector3(x + (luck - 0.4f) * cell, 0, z + (Look.Rnd(luck * 99) - 0.5f) * cell); if (Land.FromWater(at.x, at.z) < 2.5f || game.V.sites.Exists(q => (q.plan.pos - at).magnitude < q.plan.half.magnitude + 2)) continue;
-                var foot = At(at); float tall = (6 + 4 * luck) * s;
+                var foot = At(t.transform.position); float tall = 7 * t.transform.localScale.y * Scale;
                 Look.Poly(p, Look.Shade("leaf", -0.28f), foot.x - tall * 0.34f, foot.y, foot.x, foot.y - tall, foot.x + tall * 0.34f, foot.y);
                 Look.Poly(p, Look.Shade("leaf", 0.06f), foot.x - tall * 0.34f, foot.y, foot.x, foot.y - tall, foot.x + tall * 0.04f, foot.y);
             }
+        }
+
+        /// <summary>The rock in the lake and the white water that falls from it.</summary>
+        void Cliff(Painter2D p)
+        {
+            Vector2 Q(float x, float z) => At(World.FallAt + Quaternion.Euler(0, 38, 0) * new Vector3(x, 0, z)); void Four(Color c, Vector2 a, Vector2 b, Vector2 d, Vector2 e) => Look.Poly(p, c, a.x, a.y, b.x, b.y, d.x, d.y, e.x, e.y);
+            Four(Art.Col("stoneDark"), Q(-18, -9), Q(18, -9), Q(16, 1.5f), Q(-16, 1.5f)); Four(Art.Col("stone"), Q(-15, -8), Q(8, -8), Q(3, 0), Q(-14, 0)); Four(Art.Col("white"), Q(-2.5f, -3), Q(2.5f, -3), Q(3.5f, 6), Q(-3.5f, 6));
         }
 
         /// <summary>A building from above: a thatched or tiled roof, a deck, a field, or the glowing outline of a building site.</summary>
@@ -100,7 +106,12 @@ namespace Villages
             }
             Mark("fire", Vector3.zero, 30);
         }
-        void Mark(string icon, Vector3 at, float size) { var e = Look.Icon(this, icon, size); var q = At(at); e.style.position = Position.Absolute; e.style.marginRight = 0; e.style.left = q.x - size / 2; e.style.top = q.y - size / 2; }
+        void Mark(string icon, Vector3 at, float size)
+        {
+            var under = Look.Paint(new VisualElement { pickingMode = PickingMode.Ignore }, (p, w, h) => { Dot(p, new Vector2(w / 2, h / 2), w / 2, Look.Fade(Look.Ink, 0.75f)); }); Add(under); Put(under, at, size + 10); under.style.width = under.style.height = size + 10;
+            Put(Look.Icon(this, icon, size), at, size);
+        }
+        void Put(VisualElement e, Vector3 at, float size) { var q = At(at); e.style.position = Position.Absolute; e.style.marginRight = 0; e.style.left = q.x - size / 2; e.style.top = q.y - size / 2; }
 
         Label Word(string text, float size)
         {
@@ -112,7 +123,8 @@ namespace Villages
         {
             var who = place < 0 ? new List<Person>() : game.V.folk.FindAll(p => p.wish == Wish.Walk && p.thing == place); var q = At(at); const float room = 300;
             var l = Word(char.ToUpper(text[0]) + text.Substring(1) + (who.Count > 0 ? "\n" + string.Join(", ", who.ConvertAll(p => p.Name)) : ""), 23); if (who.Count > 0) l.style.color = Art.Col("ember");
-            l.style.width = room; l.style.left = Mathf.Clamp(q.x - room / 2, 70 - room / 2, style.width.value.value - 70 - room / 2); l.style.top = q.y + (place < 0 ? -14 : 9);
+            float half = text.Length * 6.5f + 8;   // a letter is about 13 wide
+            l.style.width = room; l.style.left = Mathf.Clamp(q.x, half, style.width.value.value - half) - room / 2; l.style.top = q.y + (place < 0 ? -14 : 9);
         }
 
         // ---------- what moves ----------
