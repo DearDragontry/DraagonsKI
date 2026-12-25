@@ -68,7 +68,7 @@ namespace Villages
             rolling = true; for (int i = 0; i < 5 * Rate; i++) { if (i == 60) one.Use(0); if (i == 66) one.Use(0); if (i == 105) V.Do(new Op { what = Deed.Wave, who = V.me }); yield return Frame(); } rolling = false; V.DropAll(); G.chatter.enabled = true;
 
             // a deer that has learned to trust
-            G.player.enabled = false; bare(true); G.SetTime(0.4f); side = Aside(deer.transform.position, 2.6f, 2.5f); yield return Settle(5, side, Yaw(deer.transform.position - side), 14); V.Do(new Op { what = Deed.Stroke, who = V.me, a = G.world.wild.IndexOf(deer) });
+            G.player.enabled = false; bare(true); G.SetTime(0.4f); deer = G.world.wild.Where(w => w.Kind.id == "deer" && w.transform.localScale.x > 0.8f).OrderByDescending(w => G.world.trees.Min(t => (t.transform.position - w.transform.position).sqrMagnitude)).First(); side = Aside(deer.transform.position, 2.4f, 2.5f); yield return Settle(5, side, Yaw(deer.transform.position - side), 14); V.Do(new Op { what = Deed.Stroke, who = V.me, a = G.world.wild.IndexOf(deer) });
             yield return Settle(75, side, Yaw(deer.transform.position - side), 14); G.player.enabled = true;
             var eyes = deer.transform.position; rolling = true;
             for (int i = 0; i < 4 * Rate; i++) { if (i == 30) V.Do(new Op { what = Deed.Stroke, who = V.me, a = G.world.wild.IndexOf(deer) }); eyes = Vector3.Lerp(eyes, deer.transform.position, 0.1f); G.player.Teleport(side, Yaw(eyes - side), 10); yield return Frame(); }

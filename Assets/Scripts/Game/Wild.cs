@@ -168,14 +168,14 @@ namespace Villages
             // somebody standing still or creeping comes close, somebody running is noticed from afar
             float pace = seen == null ? 0 : seen.speed.magnitude, nerve = Mathf.Lerp(0.45f, 1.25f, pace / 5) * (1 - 0.65f * trust); if (still > 2) nerve *= 0.6f;   // it may come closer by itself
             if (far < kind.alert && far > kind.flee * nerve && pace < 3) trust = Mathf.Min(1, trust + dt / kind.shy); else if (alarm > 0) trust = Mathf.Max(0, trust - dt * 0.02f);
-            bool scared = far < kind.flee * nerve && !(fond > 0 && seen == friend && pace < 3);
+            bool scared = far < kind.flee * nerve && !(fond > 0 && seen == friend);
             if (build.way == Way.Wing && !scared) foreach (var v in Game.I.villagers) if ((v.transform.position - transform.position).sqrMagnitude < 4) { scared = true; break; }
             if (scared && alarm <= 0) foreach (var w in pack) w.Flee(w == this ? 0 : Random.Range(0, 0.5f));
             if (alarm > 0) return;
             if ((fond -= dt) > 0 && build.way != Way.Wing && Game.I.players.Contains(friend))
             {
                 float gap = Flat(friend.at - transform.position).magnitude;
-                if (gap > 2.6f && gap < 45) { pose = Pose.Move; wait = 0; target = friend.at + Flat(transform.position - friend.at).normalized * 1.8f; } else if (pose == Pose.Move) { pose = Pose.Stand; wait = 1; }
+                if (gap > (pose == Pose.Move ? 2 : 3.4f) && gap < 45) { pose = Pose.Move; wait = 0; target = friend.at + Flat(transform.position - friend.at).normalized * 1.8f; } else if (pose == Pose.Move) { pose = Pose.Stand; wait = 1; }
                 return;
             }
             if (far < kind.alert * nerve * 1.2f && build.way == Way.Hoof && trust < 0.8f) { pose = Pose.Watch; wait = Mathf.Max(wait, 1.2f); return; }
@@ -241,7 +241,12 @@ namespace Villages
                 want *= Mathf.Lerp(1, 0.25f, Mathf.Abs(Mathf.DeltaAngle(yaw, turn)) / 120);
             }
             else if (pose == Pose.Watch && kind.id == "boar" && seen != null) yaw = Mathf.MoveTowardsAngle(yaw, Quaternion.LookRotation(Flat(seen.at - transform.position)).eulerAngles.y, dt * 90);
-            else if (fond > 0 && pose == Pose.Stand && Game.I.players.Contains(friend)) yaw = Mathf.MoveTowardsAngle(yaw, Quaternion.LookRotation(Flat(friend.at - transform.position)).eulerAngles.y + (Tame ? 20 : 55), dt * 240);   // side on, only the head turns to the friend
+            else if (fond > 0 && pose == Pose.Stand && Game.I.players.Contains(friend))
+            {
+                // side on, whichever side is nearer: only the head turns to the friend
+                float there = Quaternion.LookRotation(Flat(friend.at - transform.position)).eulerAngles.y, aside = Tame ? 20 : 55;
+                yaw = Mathf.MoveTowardsAngle(yaw, there + (Mathf.DeltaAngle(yaw, there) > 0 ? -aside : aside), dt * 240);
+            }
             speed = Mathf.MoveTowards(speed, want, dt * (run ? 9 : 2.5f));
             // nobody stands inside another of the pack
             foreach (var o in pack) { var off = Flat(transform.position - o.transform.position); if (o != this && off.sqrMagnitude < kind.space * kind.space * 0.6f) { var q = transform.position + (off.sqrMagnitude < 0.0001f ? Vector3.right * (own > 50 ? 1 : -1) : off.normalized) * (0.5f * dt); if (Free(q)) { transform.position = q; placed = false; } } }

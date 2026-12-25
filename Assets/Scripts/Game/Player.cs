@@ -111,15 +111,20 @@ namespace Villages
             axe.localRotation = Quaternion.Euler(-12 + 75 * Mathf.Sin(swing * Mathf.PI), -18, 6);
             axe.localPosition += Vector3.down * (0.8f * low);   // nobody holds an axe up while sitting by the fire
             waving = Mathf.Max(0, waving - dt); float up = Mathf.SmoothStep(0, 1, Mathf.Min(waving, 1.4f - waving) * 5);
-            if (up > 0) { axe.localPosition += Vector3.up * (0.2f * up); axe.localRotation *= Quaternion.Euler(0, 0, 22 * up * Mathf.Sin(waving * 13)); }
+            if (palm == null && waving + stroking > 0) { palm = Art.Person("v_fore", "", n => n, cam.transform, Vector3.zero); palm.localScale = new Vector3(0.8f, 1.27f, 0.8f); Unmirrored(palm); }
+            if (palm != null) palm.gameObject.SetActive(waving + stroking > 0);
+            if (up > 0)
+            {
+                palm.localPosition = new Vector3(0.36f, -0.95f + 0.5f * up, 0.62f); palm.localRotation = Quaternion.Euler(0, 0, 20 * up * Mathf.Sin(waving * 13)) * Quaternion.LookRotation(Vector3.left, Vector3.down);
+                axe.localPosition += Vector3.down * (0.8f * up);
+            }
             if (stroking > 0)
             {
                 stroking = Mathf.Max(0, stroking - dt); float reach = Mathf.SmoothStep(0, 1, Mathf.Min(stroking, 1.8f - stroking) * 3), sweep = Mathf.Sin(stroking * 7);
-                if (palm == null) { palm = Art.Person("v_fore", "", n => n, cam.transform, Vector3.zero, 0); palm.localScale = new Vector3(0.8f, 1.27f, 0.8f); Unmirrored(palm); }
                 // the elbow stays below the picture, the hand lies where the shoulder of the animal is seen
                 if (stroked != null) back = cam.transform.InverseTransformPoint(stroked.position + Vector3.up * high).normalized; var elbow = new Vector3(0.3f, -0.5f, 0.26f);
                 var way = Vector3.Lerp(new Vector3(0.1f, -0.5f, 0.5f), back * 0.64f + new Vector3(0.05f + 0.05f * sweep, 0.02f * Mathf.Abs(sweep) - 0.05f, 0), reach) - elbow; float far = way.magnitude; way /= far;
-                palm.gameObject.SetActive(stroking > 0); palm.localPosition = elbow + way * (far - 0.42f); palm.localRotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(Vector3.left, way), -way);
+                palm.localPosition = elbow + way * (far - 0.42f); palm.localRotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(Vector3.left, way), -way);
                 axe.localPosition += Vector3.down * (0.8f * reach);
             }
             ShowPile();
