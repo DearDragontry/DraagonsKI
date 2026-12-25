@@ -90,7 +90,7 @@ namespace Villages
                 if (Body(p) is Villager v) { v.Wave(2.4f); Fx.Joy(v.transform.position + Vector3.up * 1.9f); chatter.Say(v, Talk.Thanks, who); }
             };
             V.Greeted += (p, who, follow) => { if (Body(p) is Villager v) { v.Wave(); if (follow) v.follow = who; } };
-            V.Said += (p, text, who) => { if (Body(p) is Villager v) { v.Talks(1.2f + text.Length * 0.04f); hud.Say(v, T(text, "", NameOf(who))); } };
+            V.Said += (p, text, who) => { if (Body(p) is Villager v) { v.Talks(1.2f + text.Length * 0.04f); string words = T(text, "", NameOf(who)); hud.Say(v, char.ToUpper(words[0]) + words.Substring(1)); } };
             V.Felled += world.OnFelled; var rain = gameObject.AddComponent<Rain>(); V.Rained += rain.Begin;
             V.Waved += who =>
             {
@@ -143,7 +143,7 @@ namespace Villages
         public Villager Body(Person p) => villagers.Find(v => v.person == p);
         /// <summary>What villagers call a player.</summary>
         public string NameOf(int hero) => NameOf(players.Find(p => p.hero == hero));
-        public string NameOf(Someone one) => one != null && one.name != "" ? one.name : T("friend");
+        public string NameOf(Someone one) => one != null && one.name != "" ? one.name : T("my friend");
         /// <summary>The player closest to a place.</summary>
         public Someone Nearest(Vector3 to, out float far)
         {

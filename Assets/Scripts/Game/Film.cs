@@ -34,12 +34,12 @@ namespace Villages
 
             // morning at the edge of the forest
             G.SetTime(0.285f); var deer = G.world.wild.First(w => w.Kind.id == "deer"); yield return Settle(60, deer.transform.position + new Vector3(30, 0, 0), 270, 0);
-            var side = Aside(deer.transform.position, 7.5f, 2.2f); bare(true);
+            var side = Aside(deer.transform.position, 7.5f, 4); bare(true);
             yield return Fly(4.5f, side, Toward(side, deer.transform.position), 0.6f, () => deer.transform.position + Vector3.up * 0.7f);
 
             // the first tree
             var tree = G.world.trees.Where(t => t.Standing).OrderBy(t => t.transform.position.magnitude).First(); var foot = tree.transform.position; var stand = foot - foot.normalized * 1.9f;
-            G.SetTime(0.36f); float turn = Yaw(foot - stand); G.player.enabled = true; bare(false); yield return Settle(20, stand, turn, 2);
+            G.SetTime(0.36f); float turn = Yaw(foot - stand); G.player.enabled = true; bare(false); yield return Settle(90, stand, turn, 2);
             rolling = true; for (int i = 0; i < 4 * Rate; i++) { if (tree.Standing && i > 6) tree.Use(1f / Rate); else if (!tree.Standing) G.player.Teleport(stand, turn, -8); yield return Frame(); } rolling = false;
 
             // a hut, from the plan to the smoke
@@ -62,16 +62,16 @@ namespace Villages
 
             // somebody has a wish, on the empty shore with the village behind
             G.SetTime(0.42f); V.DropAll(); see = new Vector3(-7, 0.1f, -25); var one = G.villagers[0];
-            for (int i = 0; i < 3; i++) { var v = G.villagers[i]; v.StopAllCoroutines(); if (v.person.wish != Wish.None) V.Do(new Op { what = Deed.Fade, who = -1, a = v.person.n }); v.transform.position = see + new Vector3(i * i * 1.1f - i * 2.3f, 0, 2.5f + i * 1.3f); v.transform.rotation = Quaternion.Euler(0, 180, 0); G.world.OnGround(v.transform); }
-            yield return Settle(60, see, 0, 0); V.Do(new Op { what = Deed.Wish, who = -1, a = one.person.n, b = (int)Wish.Bring, c = (int)Item.Clay, x = 2 }); V.carry[(int)Item.Clay] = 2;
+            for (int i = 0; i < 3; i++) { var v = G.villagers[i]; v.Stay(); if (v.person.wish != Wish.None) V.Do(new Op { what = Deed.Fade, who = -1, a = v.person.n }); v.transform.position = see + new Vector3(i * i * 1.1f - i * 2.3f, 0, 2.5f + i * 1.3f); v.transform.rotation = Quaternion.Euler(0, 180, 0); G.world.OnGround(v.transform); }
+            G.chatter.enabled = false; yield return Settle(150, see, 0, 0); V.Do(new Op { what = Deed.Wish, who = -1, a = one.person.n, b = (int)Wish.Bring, c = (int)Item.Clay, x = 2 }); V.carry[(int)Item.Clay] = 2;
             G.hud.ShowPlay(false, true); G.player.ShowHands(true); G.player.enabled = true; yield return Settle(20, see, Yaw(one.transform.position - see), 2);
-            rolling = true; for (int i = 0; i < 5 * Rate; i++) { if (i == 60) one.Use(0); if (i == 66) one.Use(0); if (i == 105) V.Do(new Op { what = Deed.Wave, who = V.me }); yield return Frame(); } rolling = false; V.DropAll();
+            rolling = true; for (int i = 0; i < 5 * Rate; i++) { if (i == 60) one.Use(0); if (i == 66) one.Use(0); if (i == 105) V.Do(new Op { what = Deed.Wave, who = V.me }); yield return Frame(); } rolling = false; V.DropAll(); G.chatter.enabled = true;
 
             // a deer that has learned to trust
-            G.player.enabled = false; bare(true); G.SetTime(0.4f); side = Aside(deer.transform.position, 2.1f); yield return Settle(5, side, Yaw(deer.transform.position - side), 14); V.Do(new Op { what = Deed.Stroke, who = V.me, a = G.world.wild.IndexOf(deer) });
+            G.player.enabled = false; bare(true); G.SetTime(0.4f); side = Aside(deer.transform.position, 2.6f, 2.5f); yield return Settle(5, side, Yaw(deer.transform.position - side), 14); V.Do(new Op { what = Deed.Stroke, who = V.me, a = G.world.wild.IndexOf(deer) });
             yield return Settle(75, side, Yaw(deer.transform.position - side), 14); G.player.enabled = true;
             var eyes = deer.transform.position; rolling = true;
-            for (int i = 0; i < 4 * Rate; i++) { if (i == 30) V.Do(new Op { what = Deed.Stroke, who = V.me, a = G.world.wild.IndexOf(deer) }); eyes = Vector3.Lerp(eyes, deer.transform.position, 0.1f); G.player.Teleport(side, Yaw(eyes - side), 16); yield return Frame(); }
+            for (int i = 0; i < 4 * Rate; i++) { if (i == 30) V.Do(new Op { what = Deed.Stroke, who = V.me, a = G.world.wild.IndexOf(deer) }); eyes = Vector3.Lerp(eyes, deer.transform.position, 0.1f); G.player.Teleport(side, Yaw(eyes - side), 10); yield return Frame(); }
             rolling = false; G.player.enabled = false;
 
             // a shower and what comes after it
@@ -99,16 +99,18 @@ namespace Villages
         static float Yaw(Vector3 d) => Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
         static Vector3 Toward(Vector3 from, Vector3 to) { var d = to - from; d.y = 0; return d.normalized; }
 
-        /// <summary>A place so many metres away from which nothing stands in the way.</summary>
+        /// <summary>A place so many metres away on open ground, where the trees stand farthest from the line of sight.</summary>
         internal static Vector3 Aside(Vector3 at, float far, float clear = 1.3f)
         {
-            var p = at;
-            for (int i = 0; i < 36; i++)
+            var best = at + Vector3.forward * far; float most = -1;
+            for (int i = 0; i < 36 && most < clear; i++)
             {
-                p = at + Quaternion.Euler(0, 40 + i * 10, 0) * Vector3.forward * far; if (Land.FromWater(p.x, p.z) < 0.5f || !V.paths.Open(p)) continue;
-                var way = (at - p) / far; if (!G.world.trees.Exists(t => { var d = t.transform.position - p; d.y = 0; float k = Mathf.Clamp(Vector3.Dot(d, way), 0, far); return (d - way * k).magnitude < clear; }) && Enumerable.Range(1, 5).All(n => V.paths.Open(Vector3.Lerp(p, at, n / 6f)))) break;
+                var p = at + Quaternion.Euler(0, 40 + i * 10, 0) * Vector3.forward * far; var way = (at - p) / far;
+                if (Land.FromWater(p.x, p.z) < 0.5f || !Enumerable.Range(0, 6).All(n => V.paths.Open(Vector3.Lerp(p, at, n / 6f)))) continue;
+                float room = G.world.trees.Min(t => { var d = t.transform.position - p; d.y = 0; return (d - way * Mathf.Clamp(Vector3.Dot(d, way), 0, far)).magnitude; });
+                if (room > most) { most = room; best = p; }
             }
-            p.y = G.world.Floor(p); return p;
+            best.y = G.world.Floor(best); return best;
         }
 
         void Aim(Vector3 pos, float yaw, float pitch) { G.player.Teleport(pos, yaw, pitch); G.player.Speed = Vector3.zero; if (!G.player.enabled) G.player.cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0); }

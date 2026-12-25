@@ -84,6 +84,9 @@ namespace Villages
             return this;
         }
 
+        /// <summary>Drops whatever they are doing and stands still from now on, for pictures.</summary>
+        public void Stay() { StopAllCoroutines(); walking = false; }
+
         // ---------- talking with the players ----------
         /// <summary>A new wish: they will come and say so.</summary>
         public void Wishes() => told = false;

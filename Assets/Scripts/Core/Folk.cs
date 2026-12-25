@@ -54,7 +54,7 @@ namespace Villages
         public static readonly string[] Thanks = { "Thank you, {1}! I won't forget that.", "You are a good soul, {1}.", "Oh! For me? You have made my day.", "That is what I call a neighbour. Thank you!", "Look at that! The whole village will hear about it." };
         public static readonly string[] Sulk = { "Never mind. I will manage on my own.", "Forget it, it was only a thought.", "Nobody listens to me." };
         public static readonly string[] Hello = { "Good day, {1}!", "Ah, {1}! Good to see you.", "Hello there!", "Fine weather for thatching, isn't it?", "Mind the mud, {1}." };
-        public static readonly string[] Friend = { "{1}, my friend! Come, come!", "There you are, {1}! I was just talking about you.", "{1}! I have saved you a place by the fire." };
+        public static readonly string[] Friend = { "{1}! Come, come!", "There you are, {1}! I was just talking about you.", "{1}! I have saved you a place by the fire." };
         public static readonly string[] Night = { "Still awake, {1}?", "Listen. The owl.", "Come closer to the fire, it is getting cold.", "The stars are bright tonight." };
         public static readonly string[] Heavy = { "That looks heavy, {1}!", "Careful with your back!", "You carry like an ox." };
         public static readonly string[] Cold = { "You are shivering, {1}! Off to the fire with you.", "Your lips are blue. Warm yourself!" };

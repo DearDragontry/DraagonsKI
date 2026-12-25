@@ -221,7 +221,7 @@ Look at the building you want to take down	Sieh das Gebäude an, das weg soll
 {0}: people live here	{0}: Hier wohnt jemand
 Take down: {0}	Abreißen: {0}
 {0} is happy. +{1} shells	{0} freut sich. +{1} Muscheln
-friend	mein Freund
+my friend	mein Freund
 From a Stone Age camp to a market town.	Vom Steinzeitlager zur Marktstadt.
 {0} parts set, {1} villagers	{0} Teile gesetzt, {1} Bewohner
 Empty slot	Freier Platz
@@ -297,7 +297,7 @@ Ah, {1}! Good to see you.	Ah, {1}! Schön, dich zu sehen.
 Hello there!	Hallo du!
 Fine weather for thatching, isn't it?	Gutes Wetter zum Dachdecken, nicht wahr?
 Mind the mud, {1}.	Pass auf den Matsch auf, {1}.
-{1}, my friend! Come, come!	{1}! Komm her, komm her!
+{1}! Come, come!	{1}! Komm her, komm her!
 There you are, {1}! I was just talking about you.	Da bist du ja, {1}! Gerade habe ich von dir erzählt.
 {1}! I have saved you a place by the fire.	{1}! Ich habe dir einen Platz am Feuer freigehalten.
 Still awake, {1}?	Noch wach, {1}?

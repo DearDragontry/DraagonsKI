@@ -194,10 +194,12 @@ namespace Villages
             pose = Pose.Move; wait = 0;
             if (Tame && far < 25 && Random.value < 0.35f) { friend = seen; fond = Random.Range(15, 40f); }
             var middle = Vector3.Lerp(home, Land.Middle, build.way is Way.Hoof or Way.Hop ? 0.3f * Game.I.world.Night : 0);
-            if (still > 6 && far < kind.alert * 1.3f && (kind.id is "duck" or "fox" || trust > 0.6f)) target = Somewhere(transform.position + Flat(seen.at - transform.position) * Mathf.Clamp01(1 - 2.6f / far), 1.5f);
+            bool curious = still > 6 && far < kind.alert * 1.3f && (kind.id is "duck" or "fox" || trust > 0.6f);
+            if (curious) target = Somewhere(transform.position + Flat(seen.at - transform.position) * Mathf.Clamp01(1 - 2.6f / far), 1.5f);
             else if (pack[0] != this) target = Somewhere(pack[0].target, kind.space * 3);
             else target = Somewhere(middle, kind.range);
-            if (!Free(target)) { pose = Pose.Stand; wait = 2; }
+            // nobody grazes towards a stranger
+            if (!Free(target) || !curious && !Tame && seen != null && Flat(target - seen.at).magnitude < kind.flee) { pose = Pose.Stand; wait = 2; }
         }
 
         void Speak()
@@ -239,7 +241,7 @@ namespace Villages
                 want *= Mathf.Lerp(1, 0.25f, Mathf.Abs(Mathf.DeltaAngle(yaw, turn)) / 120);
             }
             else if (pose == Pose.Watch && kind.id == "boar" && seen != null) yaw = Mathf.MoveTowardsAngle(yaw, Quaternion.LookRotation(Flat(seen.at - transform.position)).eulerAngles.y, dt * 90);
-            else if (fond > 0 && pose == Pose.Stand && Game.I.players.Contains(friend)) yaw = Mathf.MoveTowardsAngle(yaw, Quaternion.LookRotation(Flat(friend.at - transform.position)).eulerAngles.y, dt * 240);
+            else if (fond > 0 && pose == Pose.Stand && Game.I.players.Contains(friend)) yaw = Mathf.MoveTowardsAngle(yaw, Quaternion.LookRotation(Flat(friend.at - transform.position)).eulerAngles.y + (Tame ? 20 : 55), dt * 240);   // side on, only the head turns to the friend
             speed = Mathf.MoveTowards(speed, want, dt * (run ? 9 : 2.5f));
             // nobody stands inside another of the pack
             foreach (var o in pack) { var off = Flat(transform.position - o.transform.position); if (o != this && off.sqrMagnitude < kind.space * kind.space * 0.6f) { var q = transform.position + (off.sqrMagnitude < 0.0001f ? Vector3.right * (own > 50 ? 1 : -1) : off.normalized) * (0.5f * dt); if (Free(q)) { transform.position = q; placed = false; } } }
