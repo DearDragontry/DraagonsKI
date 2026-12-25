@@ -428,3 +428,10 @@ Finch	Fink
 It lets you stroke it! I have never seen that.	Es lässt sich streicheln! So etwas habe ich noch nie gesehen.
 You have a way with animals, {1}.	Du kannst gut mit Tieren umgehen, {1}.
 Look, it is not afraid at all!	Schau, es hat gar keine Angst!
+Quick, under a roof!	Schnell, unter ein Dach!
+The fields will be glad of the rain.	Die Felder freuen sich über den Regen.
+You are getting soaked, {1}!	Du wirst ja klatschnass, {1}!
+A good roof is worth all the work now.	Jetzt zeigt sich, was ein gutes Dach wert ist.
+Look up! A rainbow!	Schau nach oben! Ein Regenbogen!
+A rainbow! That brings luck.	Ein Regenbogen! Das bringt Glück.
+Smell that? The earth after the rain.	Riechst du das? Die Erde nach dem Regen.

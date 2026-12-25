@@ -77,7 +77,7 @@ Shader "Hidden/Villages/Clouds"
     {
         p.xz += _CloudTime * float2(0.006, 0.0025);
         float place = SAMPLE_TEXTURE3D_LOD(_CloudNoise, sampler_LinearRepeat, float3(p.xz * 0.062, _CloudTime * 0.0004), 0).b;
-        float cover = smoothstep(0.5, 0.68, place);
+        float cover = smoothstep(0.5 - 0.3 * _Weather.x, 0.68 - 0.25 * _Weather.x, place);
         if (cover <= 0) return 0;
         float top = lerp(0.3, 1, cover);
         float room = cover * smoothstep(0, 0.07, high) * (1 - smoothstep(0.35 * top, top, high));   // flat below, round above

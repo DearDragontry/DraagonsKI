@@ -66,7 +66,7 @@ Shader "Villages/Sky"
                 float2 cell = floor(p), f = p - cell; bool under = f.x > f.y;
                 float a = CloudAt(cell), b = CloudAt(cell + 1), c = CloudAt(cell + (under ? float2(1, 0) : float2(0, 1)));
                 float at = under ? a * (1 - f.x) + c * (f.x - f.y) + b * f.y : a * (1 - f.y) + c * (f.y - f.x) + b * f.x;
-                float edge = pixel * wide * 0.25, cover = smoothstep(-edge, edge, at - 0.6);
+                float edge = pixel * wide * 0.25, cover = smoothstep(-edge, edge, at - 0.6 + 0.35 * _Weather.x);
                 float facet = Hash(int3((int2)cell, under), 23);
                 half3 color = lerp(_CloudLit.rgb, _CloudShade.rgb, saturate((at - 0.6) * 5) * 0.55 + 0.35 * facet);
                 return half4(color, cover * smoothstep(0.05, 0.25, ray.y) * _CloudLit.w);
@@ -91,6 +91,12 @@ Shader "Villages/Sky"
                     color = color * (1 - cloud.a) + cloud.rgb;
                 }
                 else if (_CloudLit.w > 0 && ray.y > 0.05) { half4 cloud = Clouds(ray, pixel); color = lerp(color, cloud.rgb, cloud.a); }
+                if (_Weather.z > 0 && _SunAt.w > 0)   // a rainbow stands 42 degrees around the point opposite the sun, red outside
+                {
+                    float at = (degrees(acos(clamp(-dot(ray, _SunAt.xyz), -1, 1))) - 40) / 3.4;
+                    half3 hue = saturate(1.6 - 3.2 * abs(at - half3(0.8, 0.5, 0.2)));
+                    color += hue * _SkyTop.rgb * (0.55 * _Weather.z * smoothstep(0, 0.15, ray.y) * (1 - 0.35 * saturate(ray.y)));
+                }
                 return half4(color, 1);
             }
             ENDHLSL

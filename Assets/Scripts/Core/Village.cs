@@ -120,6 +120,8 @@ namespace Villages
         public event Action<Op> Felled;
         /// <summary>A player waves, or strokes the animal with this number.</summary>
         public event Action<int> Waved; public event Action<int, int> Stroked;
+        /// <summary>A shower of so many seconds begins.</summary>
+        public event Action<float> Rained;
         public event Action<int> Joined;
 
         /// <summary>Every change that went through, for the other players.</summary>
@@ -237,6 +239,7 @@ namespace Villages
                 case Deed.Fell: Felled?.Invoke(op); return true;
                 case Deed.Wave: Waved?.Invoke(op.who); return hero != null;
                 case Deed.Stroke: Stroked?.Invoke(op.a, op.who); return hero != null;
+                case Deed.Rain: Rained?.Invoke(op.x); return true;
                 case Deed.Join:
                     int seat = heroes.FindIndex(x => x.id == op.text);
                     if (seat < 0) { heroes.Add(new Hero { id = op.text }); seat = heroes.Count - 1; }

@@ -10,7 +10,7 @@ namespace Villages
 {
     /// <summary>
     /// Unattended check: start the game with -shots [folder]. It builds the sample village by the real rules, lets the villagers work and wish, takes
-    /// pictures, measures the frame rate, writes bericht.txt and quits. "-menues" takes only the menus and clicks through them, "-tiere" only the animals, "-film" the trailer, "-gastgeber" and "-gast" two games that play together, "-schnell" leaves out the
+    /// pictures, measures the frame rate, writes bericht.txt and quits. "-menues" takes only the menus and clicks through them, "-tiere" only the animals, "-regen" only the rain, "-film" the trailer, "-gastgeber" and "-gast" two games that play together, "-schnell" leaves out the
     /// menus and the working villagers, -nur "name,x,y,z,yaw,pitch,time;..." takes only these pictures of the finished village. It never touches a save.
     /// </summary>
     public class ShotRun : MonoBehaviour
@@ -61,6 +61,11 @@ namespace Villages
                 Done(); yield break;
             }
 
+            if (Has("-regen"))
+            {
+                for (int e = 0; e < Plans.EpochNames.Length; e++) Sample.Build(V, e);
+                yield return new WaitForSeconds(6); yield return Showers(); Done(); yield break;
+            }
             if (Has("-tiere")) { yield return Animals(); Done(); yield break; }
             // the camp: the way into the game as the player sees it
             yield return Shot("01_start", new Vector3(0, 0.1f, 3.2f), 180, 5, 0.4f);
@@ -87,7 +92,7 @@ namespace Villages
                 yield return Shot(name + "_strasse", new Vector3(0, 0.1f, 10), 0, -2, time); yield return Shot(name + "_fluss", new Vector3(55, 0.1f, 12), 20, 4, time); yield return Shot(name + "_wald", new Vector3(-37, 0.1f, 57), 285, 0, time); yield return Shot(name + "_oben", new Vector3(-34, 34, -34), 32, 24, time);
             }
             yield return Extras();
-            yield return Animals();
+            yield return Animals(); yield return Showers();
             yield return Evening();
             G.hud.Show(Page.Title); yield return new WaitForSeconds(1); yield return Snap("50_titel_dorf"); G.hud.Close();
 
@@ -151,6 +156,22 @@ namespace Villages
         }
 
         /// <summary>Every kind of animal: calm while somebody stands still nearby, and away when somebody comes running.</summary>
+        /// <summary>Rain on village, lake and forest, whether people run for a roof, and the rainbow afterwards.</summary>
+        IEnumerator Showers()
+        {
+            var rain = G.GetComponent<Rain>(); int idle = G.villagers.Count(v => v.person.job < 0); int Inside() => G.villagers.Count(v => v.person.job < 0 && V.sites.Exists(s => s.plan.villagers > 0 && s.plan.Covers(v.transform.position)));
+            G.SetTime(0.42f); rain.Set(true); yield return new WaitForSeconds(1.5f);
+            yield return Shot("80_regen_dorf", new Vector3(0, 0.2f, 34), 0, 2, 0.42f, 1);
+            yield return Shot("81_regen_see", new Vector3(3, 0.1f, -16), 180, 12, 0.42f, 1);
+            yield return Shot("82_regen_wald", new Vector3(-30, 0.1f, 78), 320, 2, 0.42f, 1);
+            yield return Shot("83_regen_boden", new Vector3(1, 0.1f, 9), 200, 35, 0.42f, 1);
+            Time.timeScale = 4; yield return new WaitForSeconds(45); Time.timeScale = 1;
+            Check(idle == 0 || Inside() > idle / 3, Inside() + " von " + idle + " ohne Aufgabe stehen bei Regen unter einem Dach");
+            rain.Set(false); yield return new WaitForSeconds(1);
+            G.SetTime(0.68f); yield return null; yield return null; var away = -(Vector3)Shader.GetGlobalVector("_SunAt");
+            rain.Set(false); yield return Shot("84_regenbogen", new Vector3(0, 0.2f, 30), Mathf.Atan2(away.x, away.z) * Mathf.Rad2Deg, -8, 0.68f, 0.5f);
+        }
+
         IEnumerator Animals()
         {
             G.SetTime(0.4f); G.player.enabled = false; Bare(true); float wide = G.player.cam.fieldOfView;

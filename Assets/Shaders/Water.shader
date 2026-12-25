@@ -147,6 +147,15 @@ Shader "Villages/Water"
                 return seen * flash * flash * smoothstep(0.988, 0.997, dot(reflect(-view, tilted), sun));
             }
 
+            // 1 on the rings that drops of rain leave
+            float Rings(float2 p, float pixel)
+            {
+                float2 q = p * 1.7; int2 cell = (int2)floor(q); float life = _Time.y * 1.2 + Hash(int3(cell, 0), 31), old = frac(life); uint turn = (uint)(int)floor(life) & 1023;
+                float2 at = cell + 0.35 + 0.3 * float2(Hash(int3(cell, 1), turn), Hash(int3(cell, 2), turn));
+                float edge = max(0.05, pixel * 3);
+                return (1 - smoothstep(0, edge, abs(length(q - at) - 0.33 * old))) * (1 - old) * step(Hash(int3(cell, 3), turn), _Weather.x) * saturate(2 - pixel * 14);
+            }
+
             half4 WaterFragment(Varyings i) : SV_Target
             {
                 float3 p = i.positionWS, n = normalize(i.normalWS), view = GetWorldSpaceNormalizeViewDir(p);
@@ -175,6 +184,8 @@ Shader "Villages/Water"
                 float3 calm = normalize(lerp(float3(0, 1, 0), n, 0.5 * rough) + ripple * 0.1);
                 half fresnel = 0.04 + 0.86 * pow(1 - saturate(dot(view, normalize(lerp(float3(0, 1, 0), n, rough) + ripple * 0.16))), 4);
                 color = lerp(color, Mirrored(reflect(-view, calm)), fresnel);
+
+                if (_Weather.x > 0) color += 0.3 * light * Rings(p.xz, pixel);
 
                 // foam: a broken line that laps at the bank, rings and wakes from the map
                 float lap = 0.06 + 0.04 * sin(_Time.y * 0.8 + 6 * Noise(p.xz * 0.5, 3));

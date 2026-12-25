@@ -6,6 +6,7 @@ half4 _SkyTop;    // straight up; at the horizon the sky has the colour of the f
 half4 _SkyGlow;   // added above the place where the sun goes up and down
 float4 _SunAt;    // direction to the sun, w: 1 when it can be seen
 float4 _MoonAt;
+float4 _Weather;   // how hard it rains, how wet everything is, how much of a rainbow there is. Set by Rain.cs
 
 half3 SkyColor(float3 ray)
 {

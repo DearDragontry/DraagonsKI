@@ -10,7 +10,7 @@ namespace Villages
         static Sfx self;
         Dictionary<string, AudioClip[]> clips;
         readonly AudioSource[] near = new AudioSource[10], voices = new AudioSource[14];
-        AudioSource flat, fire, wind, water, fall, crickets;
+        AudioSource flat, fire, wind, water, fall, crickets, rain;
         List<Note> piece = new List<Note>(); int next, nearNext, voiceNext;
         float clock, pause = 3, animal = 4;
 
@@ -26,6 +26,7 @@ namespace Villages
             for (int i = 0; i < near.Length; i++) near[i] = Spatial(32);
             wind = Endless("wind", gameObject.AddComponent<AudioSource>());
             crickets = Endless("cricket", gameObject.AddComponent<AudioSource>());
+            rain = Endless("rain", gameObject.AddComponent<AudioSource>());
             fire = Endless("fire", Spatial(18));
             water = Endless("water", Spatial(26));
             fall = Endless("water", Spatial(55)); fall.transform.position = World.FallFoot(); fall.minDistance = 5; fall.pitch = 0.7f;   // deeper than the lake
@@ -65,12 +66,12 @@ namespace Villages
         {
             var ear = Game.I.player.cam.transform.position; float night = Game.I.world.Night, dt = Time.unscaledDeltaTime;
             fire.volume = O.ambience; water.volume = O.ambience * 0.8f; fall.volume = O.ambience;
-            wind.volume = O.ambience * (0.1f + 0.08f * night); crickets.volume = O.ambience * 0.3f * night;
+            wind.volume = O.ambience * (0.1f + 0.08f * night); crickets.volume = O.ambience * 0.3f * night * (1 - Rain.Now); rain.volume = O.ambience * 0.75f * Rain.Now;
             water.transform.position = Shore(ear);
 
             if ((animal -= dt) < 0)
             {
-                animal = Random.Range(5f, 14f) * (1 + night);
+                animal = Random.Range(5f, 14f) * (1 + night + 2 * Rain.Now);
                 var dir = Quaternion.Euler(0, Random.Range(0, 360f), 0) * Vector3.forward;
                 var bank = Shore(ear); bool frogs = night > 0.35f && (bank - ear).magnitude < 26 && Random.value < 0.6f;
                 PlayAt(frogs ? "frog" : night > 0.6f ? "owl" : "bird", frogs ? bank : ear + dir * 14 + Vector3.up * 6, O.ambience * 0.6f);

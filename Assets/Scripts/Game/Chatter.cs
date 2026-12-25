@@ -45,10 +45,11 @@ namespace Villages
             greeted.TryGetValue((p.n, who.hero), out float last); bool known = last > 0 && Time.time - last < 150;
             string[] from = null; var hero = V.heroes[who.hero];
             if (who.cold > 0.65f) from = Talk.Cold;
-            else if (!known) { from = p.Bond(who.hero) >= 2 ? Talk.Friend : Game.I.world.Night > 0.6f ? Talk.Night : Talk.Hello; greeted[(p.n, who.hero)] = Time.time; V.Do(new Op { what = Deed.Greet, who = who.hero, a = p.n }); }
+            else if (!known) { from = p.Bond(who.hero) >= 2 ? Talk.Friend : Rain.Now > 0.5f ? Talk.Rain : Game.I.world.Night > 0.6f ? Talk.Night : Talk.Hello; greeted[(p.n, who.hero)] = Time.time; V.Do(new Op { what = Deed.Greet, who = who.hero, a = p.n }); }
             else if (luck.Next(12) > 0) return;
             else if (Game.I.players.Exists(o => o != who && (o.at - who.at).magnitude < 6)) from = Talk.Two;
             else if (hero.Carried >= V.CapacityOf(hero) - 1) from = Talk.Heavy;
+            else if (Rain.Now > 0.5f) from = Talk.Rain;
             else if (Game.I.world.Night > 0.6f) from = Talk.Night;
             if (from != null) Say(v, from, who.hero);
         }

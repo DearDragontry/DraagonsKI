@@ -10,15 +10,15 @@ namespace Villages
     /// </summary>
     public class Fx : MonoBehaviour
     {
-        public enum Kind { Smoke, Dust, Spark, Chip, Straw, Leaf, Firefly, Pollen, Butterfly, Spray }
-        public static readonly int[] Limits = { 420, 160, 140, 160, 160, 420, 90, 60, 10, 60 };
+        public enum Kind { Smoke, Dust, Spark, Chip, Straw, Leaf, Firefly, Pollen, Butterfly, Spray, Rain }
+        public static readonly int[] Limits = { 420, 160, 140, 160, 160, 420, 90, 60, 10, 60, 900 };
 
         public static Fx I { get; private set; }
         /// <summary>Where houses let their smoke out.</summary>
         public readonly List<Vector3> chimneys = new List<Vector3>();
         readonly ParticleSystem[] systems = new ParticleSystem[Limits.Length];
         readonly List<float> puffs = new List<float>();
-        float spark, smoke, nature, flies, spray;
+        float spark, smoke, nature, flies, spray, drops;
 
         static readonly Color Smoky = Color.Lerp(Art.Col("white"), Art.Col("stone"), 0.35f), Earth = Color.Lerp(Art.Col("oak"), Art.Col("linen"), 0.45f);
         static readonly Color[] Shells = { Art.Col("white"), Art.Col("linen"), Art.Col("ember"), Art.Col("dusk"), Art.Col("leafLight") };
@@ -38,6 +38,7 @@ namespace Villages
             s[7] = fx.Make(Kind.Pollen, Shard(0.8f, 0.8f), 2.2f); Fade(s[7], (0, 0), (0.3f, 0.7f), (0.7f, 0.7f), (1, 0)); Stir(s[7], 0.2f, 0.3f, 0);
             s[8] = fx.Make(Kind.Butterfly, Paper(0.5f, 0.35f), 0); Stir(s[8], 1.1f, 0.4f, 0);
             s[9] = fx.Make(Kind.Spray, puff, 0); Fade(s[9], (0, 0), (0.2f, 1), (0.5f, 0.7f), (1, 0)); Grow(s[9], (0, 0.35f), (0.5f, 0.85f), (1, 1.1f)); Stir(s[9], 0.12f, 0.3f, 0.5f); Wind(s[9], 0.12f);
+            s[10] = fx.Make(Kind.Rain, Shard(0.035f, 0.035f), 0);
             // wings: the width goes up and down
             var flap = new Keyframe[101]; for (int i = 0; i <= 100; i++) flap[i] = new Keyframe(i / 100f, i == 0 || i == 100 ? 0 : i % 2 == 0 ? 0.35f : 1);
             var size = s[8].sizeOverLifetime; size.enabled = true; size.separateAxes = true; size.x = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(flap)); size.y = size.z = new ParticleSystem.MinMaxCurve(1);
@@ -135,6 +136,7 @@ namespace Villages
                 for (puffs[i] += dt * 2.2f * Mathf.Sqrt(share); puffs[i] > 1; puffs[i]--)
                     Burst(Kind.Smoke, chimneys[i], 1, Smoky, Art.Col("white"), 0.12f, new Vector3(0.05f, 0.8f, 0), 0.1f, 0.6f, 1.25f, 7, 0.62f, false, 110);
 
+            if (Rain.Now > 0) Pour(from, dt * 850 * share * Rain.Now);
             if (Options.I.quality == 0) return;
             var eye = Game.I.player.cam.transform.position;
             for (spray += dt * 11 * share; spray > 1; spray--)   // where the waterfall hits the lake
@@ -142,7 +144,7 @@ namespace Villages
             for (nature += dt * 6 * share; nature > 1; nature--)
             {
                 var spot = eye + Quaternion.Euler(0, Random.value * 360, 0) * new Vector3(0, 0, Random.Range(2.5f, 14)); spot.y = 0;
-                if (night < 0.4f)
+                if (night < 0.4f && Rain.Now < 0.2f)
                 {
                     if (Random.value < 0.35f && Beside(eye, 28, false, out var tree)) Burst(Kind.Leaf, tree + Vector3.up * 3.6f, 1, Art.Col("leafLight"), Art.Col("wheat"), 1.3f, Vector3.zero, 0.2f, 0.09f, 0.17f, 7, 1, false);
                     if (Count(Kind.Butterfly) < 6 && Random.value < 0.12f && spot.z > World.ShoreZ + 5 && World.Free(spot) > 0)
@@ -150,9 +152,24 @@ namespace Villages
                 }
                 if (world.LowSun > 0.25f) Burst(Kind.Pollen, spot + Vector3.up * Random.Range(0.4f, 2.4f), 2, Art.Col("sun"), Art.Col("ember"), 0.5f, new Vector3(0.12f, 0.02f, 0), 0.1f, 0.025f, 0.05f, 6, world.LowSun, false);
             }
-            if (night < 0.75f) return;
+            if (night < 0.75f || Rain.Now > 0.2f) return;
             for (flies += dt * 11 * share; flies > 1; flies--)
                 if (Beside(eye, 26, Random.value < 0.5f, out var at)) Burst(Kind.Firefly, at + Vector3.up * 1.3f, 1, Color.Lerp(Art.Col("ember"), Art.Col("leafLight"), 0.35f), Art.Col("wheat"), 1.5f, Vector3.zero, 0.25f, 0.11f, 0.17f, 8, 1, false);
+        }
+
+        /// <summary>Rain around the eye. Every drop falls to what lies below it, so it stays dry under a roof, and something splashes there.</summary>
+        void Pour(Vector3 eye, float n)
+        {
+            const float high = 9, fast = 12; var way = new Vector3(0.12f, -1, 0.04f); var p = new ParticleSystem.EmitParams(); var s = systems[(int)Kind.Rain];
+            for (drops += n; drops > 1; drops--)
+            {
+                float a = Random.value * Mathf.PI * 2, r = 13 * Mathf.Sqrt(Random.value); var from = eye + new Vector3(r * Mathf.Cos(a), high, r * Mathf.Sin(a));
+                float deep = Physics.Raycast(from, way, out var hit, 40, ~0, QueryTriggerInteraction.Ignore) ? hit.distance / way.magnitude : 40; deep = Mathf.Min(deep, from.y - Lake.Level);
+                var c = Art.Col("day"); c.a = 0.4f;
+                p.position = from; p.velocity = way * fast; p.startLifetime = deep / fast; p.startSize = Random.Range(0.35f, 0.6f); p.startColor = c; p.rotation3D = Quaternion.LookRotation(way).eulerAngles; s.Emit(p, 1);
+                if (deep > 39 || r > 9) continue;
+                p.position = from + way * deep + Vector3.up * 0.03f; p.velocity = new Vector3(Random.Range(-0.5f, 0.5f), 0.9f, Random.Range(-0.5f, 0.5f)); p.startLifetime = 0.13f; p.startSize = 0.11f; c.a = 0.6f; p.startColor = c; s.Emit(p, 1);
+            }
         }
 
         /// <summary>Looks for a tree, or else a bed of reeds, within reach. Gives up after some tries, so it costs the same everywhere.</summary>

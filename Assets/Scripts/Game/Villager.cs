@@ -164,6 +164,7 @@ namespace Villages
                 if (person.wish == Wish.Fire && TakeSeat()) { yield return Rest(); continue; }
                 if (job < 0)
                 {
+                    if (Rain.Now > 0.3f && Shelter() is Site roof) { yield return Dry(roof); continue; }
                     if ((Game.I.world.Night > 0.1f || Random.value < 0.25f) && Random.value < 0.5f && TakeSeat()) { yield return Rest(); continue; }
                     yield return Walk(FreeSpot(), 0.2f, 0.5f);
                     for (float t = Random.Range(2, 7f); t > 0 && follow < 0 && told; t -= Time.deltaTime) yield return null;
@@ -192,6 +193,25 @@ namespace Villages
                 }
                 else yield return new WaitForSeconds(1.5f);
             }
+        }
+
+        /// <summary>One of the houses close by.</summary>
+        Site Shelter()
+        {
+            var near = V.sites.FindAll(s => s.Complete && s.plan.villagers > 0 && (s.plan.pos - transform.position).magnitude < 45);
+            near.Sort((a, b) => (a.plan.pos - transform.position).sqrMagnitude.CompareTo((b.plan.pos - transform.position).sqrMagnitude));
+            return near.Count == 0 ? null : near[Random.Range(0, Mathf.Min(near.Count, 4))];
+        }
+
+        /// <summary>Runs into a house, waits there until the rain is over and comes out by the door.</summary>
+        IEnumerator Dry(Site house)
+        {
+            var turn = Quaternion.Euler(0, house.plan.yaw, 0); var door = house.plan.pos + turn * Vector3.forward * (house.plan.half.y + 1);
+            yield return Walk(door, 0.5f, 1.7f, 40);
+            if ((Flat(transform.position - door)).magnitude > 2) yield break;
+            yield return Walk(house.plan.pos + turn * new Vector3(Random.Range(-0.4f, 0.4f) * house.plan.half.x, 0, Random.Range(-0.3f, 0.3f) * house.plan.half.y), 0.3f, 1.2f, 8);
+            while (Rain.Now > 0.3f && follow < 0) yield return null;
+            yield return new WaitForSeconds(Random.Range(0, 4f)); yield return Walk(door, 0.3f, 1, 8);
         }
 
         /// <summary>How far a body sinks when it sits down, for a grown villager.</summary>

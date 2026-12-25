@@ -569,17 +569,17 @@ namespace Villages
             // SetGlobalColor hands colours on as they are, the shaders calculate in linear light
             void Set(string name, Color color, float strength, float alpha = 1) { var v = (Vector4)color.linear * strength; v.w = alpha; Shader.SetGlobalVector(name, v); }
             var top = Color.Lerp(Art.Col("night") * 0.7f, Color.Lerp(Art.Col("day"), Art.Col("water"), 0.42f), light);
-            Set("_SkyTop", Color.Lerp(top, Art.Col("duskTop"), glow * 0.7f), 1);
+            Set("_SkyTop", Color.Lerp(Color.Lerp(top, Art.Col("duskTop"), glow * 0.7f), horizon, 0.7f * Rain.Now), 1 - 0.2f * Rain.Now);
             Set("_SkyGlow", Color.Lerp(Art.Col("ember"), Art.Col("flame"), glow), 0.08f * light + 0.6f * glow);
             // in the sky the sun sinks to the horizon, its light stops a little higher so that shadows do not get endless
             float yaw = -35 + (day - 0.5f) * 140, high = h > 0 ? Mathf.Lerp(-4, Mathf.Lerp(12, 50, h), Mathf.Sqrt(Mathf.Clamp01(h / 0.12f))) : -4;
             Vector4 At(float pitch, float seen) { var v = Quaternion.Euler(pitch, yaw, 0) * Vector3.back; return new Vector4(v.x, v.y, v.z, seen); }
-            Shader.SetGlobalVector("_SunAt", At(high, h > 0 ? 1 : 0));
+            Shader.SetGlobalVector("_SunAt", At(high, h > 0 ? 1 - Rain.Now : 0));
             Shader.SetGlobalVector("_MoonAt", At(35, Mathf.SmoothStep(0, 1, -h / 0.3f)));
             Set("_SunDisc", Color.Lerp(Art.Col("sun"), Art.Col("ember"), Mathf.Sqrt(glow)), 5);
             Set("_MoonDisc", Color.Lerp(Art.Col("white"), Art.Col("day"), 0.4f), 2);
-            Set("_CloudLit", Color.Lerp(Art.Col("white"), Art.Col("dusk"), glow), 1.05f, 0.85f * Mathf.Max(light, 0.8f * glow));
-            Set("_CloudShade", Color.Lerp(Color.Lerp(Art.Col("day"), Art.Col("white"), 0.45f), Art.Col("duskTop"), glow * 0.75f), 0.95f);
+            Set("_CloudLit", Color.Lerp(Color.Lerp(Art.Col("white"), Art.Col("dusk"), glow), horizon, 0.7f * Rain.Now), 1.05f, 0.85f * Mathf.Max(light, 0.8f * glow));
+            Set("_CloudShade", Color.Lerp(Color.Lerp(Art.Col("day"), Art.Col("white"), 0.45f), Art.Col("duskTop"), glow * 0.75f), 0.95f - 0.45f * Rain.Now);
             Shader.SetGlobalFloat("_Stars", Mathf.Clamp01(Night * 2 - 1));
 
             float low = h > 0 ? 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.1f, 0.65f, h)) : 0;
@@ -587,7 +587,7 @@ namespace Villages
             bloom.intensity.value = Mathf.Lerp(1.2f, 5, Night);
             distance.gaussianStart.value = Mathf.Lerp(80, 1000, Night); distance.gaussianEnd.value = distance.gaussianStart.value + 170;   // the stars stay sharp
             float forenoon = (1 - low) * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.7f, 0.97f, h)));   // and afternoon: thin beams beside posts and trees
-            float thick = h > 0 ? 0.028f * low + 0.014f * forenoon : 0.007f;   // haze per metre: none at noon
+            float thick = h > 0 ? 0.028f * low + 0.014f * forenoon : 0.007f; thick *= 1 - 0.8f * Rain.Now;   // haze per metre: none at noon
             Set("_HazeSun", Color.Lerp(sun.color, Color.Lerp(Art.Col("dusk"), Art.Col("ember"), 0.5f), 0.75f * low), 1.3f * sun.intensity, thick);
             float mist = day < 0.5f ? 0.07f * Mathf.SmoothStep(0, 1, 1 - Mathf.Abs(day - 0.265f) / 0.07f) : 0;
             Set("_HazeMist", Color.Lerp(horizon, Art.Col("white"), 0.25f), Mathf.Lerp(0.4f, 0.9f, light), mist);
@@ -629,7 +629,11 @@ namespace Villages
             float glow = Mathf.Clamp01(1 - Mathf.Abs(h) * 3.5f);
             LowSun = h > 0 ? glow : 0;
             var horizon = RenderSettings.fogColor = Color.Lerp(Color.Lerp(Art.Col("night"), Art.Col("day"), light), Color.Lerp(Art.Col("dusk"), Art.Col("flame"), 0.3f), glow * 0.85f);
-            Sky(day, h, light, glow, horizon, seam);
+            // under rain clouds: a dim sun, grey air, and the hills fade away
+            float dull = Rain.Now; var grey = Color.Lerp(Art.Col("night"), Color.Lerp(Art.Col("stoneDark"), Art.Col("day"), 0.5f), light);
+            sun.intensity *= 1 - 0.72f * dull; horizon = RenderSettings.fogColor = Color.Lerp(horizon, grey, 0.85f * dull);
+            RenderSettings.fogStartDistance = Mathf.Lerp(55, 22, dull); RenderSettings.fogEndDistance = Mathf.Lerp(210, 135, dull);
+            Sky(day, h, light, glow * (1 - dull), horizon, seam);
             RenderSettings.ambientSkyColor = Color.Lerp(Art.Col("night") * 1.7f, Art.Col("day") * 0.75f, light);
             RenderSettings.ambientEquatorColor = Color.Lerp(Art.Col("night"), Art.Col("linen") * 0.55f, light);
             RenderSettings.ambientGroundColor = Color.Lerp(Art.Col("night") * 0.6f, Art.Col("oak") * 0.5f, light);

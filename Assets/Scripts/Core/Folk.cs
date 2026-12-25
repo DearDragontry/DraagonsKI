@@ -66,7 +66,9 @@ namespace Villages
         public static readonly string[] Tame = { "It lets you stroke it! I have never seen that.", "You have a way with animals, {1}.", "Look, it is not afraid at all!" };
 
         public static readonly string[] Sit = { "Room for one more? Always!", "Rest your legs, {1}.", "Sit, sit. The work won't run away." };
-        public static readonly string[][] All = { Build, Bring, Work, Rest, Fire, Walk, Thanks, Sulk, Hello, Friend, Night, Heavy, Cold, Tree, Two, Built, Animal, Tame, Sit };
+        public static readonly string[] Rain = { "Quick, under a roof!", "The fields will be glad of the rain.", "You are getting soaked, {1}!", "A good roof is worth all the work now." };
+        public static readonly string[] Bow = { "Look up! A rainbow!", "A rainbow! That brings luck.", "Smell that? The earth after the rain." };
+        public static readonly string[][] All = { Build, Bring, Work, Rest, Fire, Walk, Thanks, Sulk, Hello, Friend, Night, Heavy, Cold, Tree, Two, Built, Animal, Tame, Sit, Rain, Bow };
 
         /// <summary>How a villager puts their wish. The same words for every player.</summary>
         public static string Of(Person p)

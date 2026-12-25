@@ -38,6 +38,8 @@ namespace Villages
         public int stationSlots, slotsPerUpgrade;
         public float coldSeconds, nightColdFactor, warmSeconds, warmRadius, daySeconds, autosaveSeconds;
         public float villagerSpeed, villagerGatherSeconds;
+        /// <summary>A shower lasts about rainSeconds, about rainPause seconds lie between two.</summary>
+        public float rainPause, rainSeconds;
         public int villagerCarry, xpPerGather, xpBase, xpStep, milestoneBase, milestoneStep;
         public int maxSites, maxFolk, wishShells, wishMost;
         public float wishSeconds, wishPause, moodGain, moodLoss, moodGreet, moodPace;

@@ -192,6 +192,9 @@ Varyings LitVertex(Attributes v)
     return o;
 }
 
+float4 _Weather;   // how hard it rains, how wet everything is, how much of a rainbow there is. Set by Rain.cs
+static half puddle = 0;   // 1 where rain stands on bare earth
+
 half3 Albedo(Varyings i)
 {
     half3 color = _BaseColor.rgb;
@@ -232,6 +235,7 @@ half3 Albedo(Varyings i)
             half3 earth = _WornColor.rgb * (1 + strength * (0.6 * small + Layer(s, float3(p.x, 0, p.y) * 9, 9, 3, 7)));
             earth *= lerp(1, half3(1.05, 1.2, 1.3), worn.b);   // swept floors are paler
             color = lerp(color, earth, max(0.35 * Above(edge, 0.34, s.size) + 0.4 * Above(edge, 0.62, s.size), Above(worn.b, 0.5, s.size)));
+            if (_Weather.y > 0) puddle = Above(_Weather.y * bare * (1 - worn.b), 0.5, s.size) * Above(Noise(p * 0.55, 12) + 0.12 * Noise(p * 2.3, 13), 0.68, s.size * 0.5);
         }
         return color;
     }
@@ -258,6 +262,9 @@ half4 LitFragment(Varyings i) : SV_Target
     SurfaceData surface = (SurfaceData)0;
     surface.albedo = Albedo(i);
     surface.smoothness = _Smoothness;
+    half wet = _Weather.y * saturate(1.6 * normalize(i.normalWS).y);   // shortcut: floors under a roof get as dark, a mask of the houses would keep them dry
+    surface.albedo *= lerp(1, 0.66, wet) * (1 - 0.5 * puddle);
+    surface.smoothness = lerp(_Smoothness, 0.5, 0.6 * wet);
     surface.normalTS = half3(0, 0, 1);
     surface.occlusion = 1;
     surface.alpha = 1;
@@ -266,6 +273,7 @@ half4 LitFragment(Varyings i) : SV_Target
     input.positionWS = i.positionWS;
     input.normalWS = normalize(i.normalWS);
     input.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.positionWS);
+    surface.emission = unity_FogColor.rgb * (puddle * lerp(0.12, 0.8, pow(1 - saturate(input.viewDirectionWS.y), 3)));   // the sky in a puddle
     shadowPixel = i.positionCS.xy;
     shadowFacet = input.normalWS;
 #ifdef _ALPHATEST_ON
