@@ -23,7 +23,7 @@ namespace Villages
         {
             var v = new GameObject(s.plan.name).AddComponent<SiteView>();
             v.transform.SetParent(parent, false);
-            v.transform.SetPositionAndRotation(s.plan.pos, Quaternion.Euler(0, s.plan.yaw, 0));
+            v.transform.SetPositionAndRotation(s.plan.pos + Vector3.up * (s.plan.Road ? s.id % 4 * 0.007f : 0), Quaternion.Euler(0, s.plan.yaw, 0));
             v.site = s; v.solid = new GameObject[s.done.Length];
             for (int i = 0; i < s.done.Length; i++) if (s.done[i]) v.Solid(i);
             v.Refresh();

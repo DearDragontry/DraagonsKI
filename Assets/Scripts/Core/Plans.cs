@@ -40,6 +40,9 @@ namespace Villages
         /// <summary>Length in centimetres when it was made to measure, 0 for the usual one, see Plans.Sized.</summary>
         public int cut;
 
+        /// <summary>A piece of a way that everybody walks faster on.</summary>
+        public bool Road => id is "path" or "planks";
+
         /// <summary>The same building at another place. The parts are shared.</summary>
         public Plan At(Vector3 at, float turned) { var p = (Plan)MemberwiseClone(); p.pos = at; p.yaw = turned; return p; }
 
@@ -164,7 +167,9 @@ namespace Villages
                 In(cosy, "Light for dark evenings.", Thing("torch", "Fire basket", 1, Item.Stone, new Vector2(0.4f, 0.4f), ("basket_fire", 0, 0, 0, 1))),
                 In(cosy, "A few pots by the door.", Thing("pots", "Clay pots", 1, Item.Clay, new Vector2(0.8f, 0.6f), ("pot", -0.4f, 0, 0, 1.1f), ("pot", 0.25f, 0.2f, 60, 0.9f), ("pot", 0.1f, -0.35f, 130, 0.75f))),
                 In(cosy, "Linen that flutters in the wind.", Thing("banner", "Linen banner", 2, Item.Rods, new Vector2(0.7f, 0.3f), ("banner", 0, 0, 0, 1))),
-                Palisade()
+                Palisade(),
+                In(ways, "Everybody walks faster on it. Set piece to piece.", Way("path", "Stone path", Item.Stone, "roadStone")),
+                In(ways, "As fast as stone, made of split oak.", Way("planks", "Plank path", Item.Post, "roadPlank"))
             }.WithLofts();
         }
 
@@ -515,6 +520,13 @@ namespace Villages
         {
             var p = new Plan { id = id, name = name, epoch = epoch, half = half, phases = new[] { "Set it up" } };
             foreach (var (model, x, z, yaw, size) in parts) Add(p, item, 0, model, new Vector3(x, 0, z), Quaternion.Euler(0, yaw, 0), Vector3.one * size);
+            return p;
+        }
+
+        /// <summary>Three metres of a way, in two parts.</summary>
+        static Plan Way(string id, string name, Item item, string model)
+        {
+            var p = Thing(id, name, 1, item, new Vector2(1.5f, 0.8f), (model, -0.75f, 0, 0, 1), (model, 0.75f, 0, 180, 1)); p.phases = new[] { "Lay the way" };
             return p;
         }
 

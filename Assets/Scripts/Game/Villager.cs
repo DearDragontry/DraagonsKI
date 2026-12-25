@@ -30,7 +30,7 @@ namespace Villages
         /// <summary>Who sits where on the logs by the fire, two on each.</summary>
         static readonly Dictionary<int, Villager> seats = new Dictionary<int, Villager>();
         int seat = -1; float sit;
-        static bool Blocked(Vector3 p) => Plans.FirePlace.Exists(o => o.Covers(p)) || V.sites.Exists(s => s.DoneCount > 0 && s.plan.deck <= 0 && s.plan.id is not ("gate" or "field") && s.plan.Covers(p));
+        static bool Blocked(Vector3 p) => Plans.FirePlace.Exists(o => o.Covers(p)) || V.sites.Exists(s => s.DoneCount > 0 && s.plan.deck <= 0 && !s.plan.Road && s.plan.id is not ("gate" or "field") && s.plan.Covers(p));
         float Pace => V.VillagerPace * (person == null ? 1 : (1 - V.B.moodPace / 2 + V.B.moodPace * person.mood) * (person.full > 0 ? 1 + V.B.fedPace : 1));
 
         /// <summary>The villager with number n of the village. The number decides how they look, so everybody is the same again after loading. Players <paramref name="wear"/> a colour of their own.</summary>
@@ -438,7 +438,7 @@ namespace Villages
                     if (Time.time > until || mate != with || job < 0 && follow != led || site != null && (Time.frameCount + person.n) % 15 == 0 && site.Needs(item) == 0)   // who shall come along does not finish the stroll first
                     { walking = false; yield break; }
                     if (d.magnitude <= near || Flat(to - transform.position).magnitude <= stop || Close(path[i], out _) && Close(transform.position, out _)) break;   // the player stands where they want to go
-                    transform.position += d.normalized * Mathf.Min(V.B.villagerSpeed * Pace * factor * (transform.position.y < -0.35f ? 0.5f : 1) * Time.deltaTime, d.magnitude);
+                    transform.position += d.normalized * Mathf.Min(V.B.villagerSpeed * Pace * V.RoadPace(transform.position) * factor * (transform.position.y < -0.35f ? 0.5f : 1) * Time.deltaTime, d.magnitude);
                     Game.I.world.OnGround(transform);
                     transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d), Time.deltaTime * 9);
                     yield return null;

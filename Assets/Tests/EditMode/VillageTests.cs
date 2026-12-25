@@ -366,6 +366,18 @@ namespace Villages.Tests
             var prev = pit + Vector3.left * 6; foreach (var q in v.paths.Find(prev, pit + Vector3.right * 6)) { for (float t = 0; t < 1; t += 0.05f) Assert.Greater((Vector3.Lerp(prev, q, t) - pit).magnitude, 1.9f); prev = q; }
         }
 
+        [Test] public void EverybodyTakesTheLaidWayAndIsFasterOnIt()
+        {
+            var v = New(); Finish(v, 0); Assert.AreEqual(0.25f, 1 - 1 / (1 + v.B.roadPace), 0.02f, "a way costs three quarters in Paths, as much as the time on it");
+            Vector3 a = new Vector3(-30, 0, 30), b = new Vector3(18, 0, 30); float Bend(List<Vector3> way) { float most = 0; foreach (var p in way) most = Mathf.Max(most, Mathf.Abs(p.z - 30)); return most; }
+            Assert.Less(Bend(v.paths.Find(a, b)), 1); Site last = null; float x = -24;
+            for (int i = 0; i < 12; i++, x += 3) { var p = v.Snap(Plans.Find("path").At(new Vector3(x + 0.3f, 0, 33.2f), 0)); if (last != null) p = v.Snap(Plans.Find("path").At(last.plan.pos + Vector3.right * 3.4f, 0)); Assert.IsNull(v.Refuses(p)); last = Place(v, "path", p.pos.x, p.pos.z, p.yaw); Sample.Raise(v, last); }
+            Assert.AreEqual(33, last.plan.pos.x - v.sites[v.sites.Count - 12].plan.pos.x, 0.01f, "piece to piece without a gap"); Assert.IsNotNull(v.Refuses(Plans.Find("path").At(last.plan.pos, 0)));
+            var way = v.paths.Find(a, b); Assert.Greater(Bend(way), 2, "the way is worth it"); Assert.Less(way.Count, 14, "straight, not from cell to cell"); foreach (var p in way) Assert.IsTrue(v.paths.Open(p));
+            Assert.AreEqual(1 + v.B.roadPace, v.RoadPace(last.plan.pos)); Assert.AreEqual(1, v.RoadPace(last.plan.pos + Vector3.forward * 4)); Assert.Less(Bend(v.paths.Find(new Vector3(-10, 0, 28), new Vector3(-6, 0, 28))), 3.1f);
+            var cross = Place(v, "planks", 0, 33.2f, 90); Assert.IsNotNull(cross, "ways may cross"); Assert.IsNull(Place(v, "hut", 0, 33.2f), "but nothing is built on them");
+        }
+
         [Test] public void WaysCrossTheRiverOnTheBridge()
         {
             var v = New(); for (int e = 0; e < 5; e++) Finish(v, e);

@@ -512,3 +512,8 @@ Second loft room	Zweite Dachkammer
 Floor and beams	Boden und Balken
 Only a finished house gets a loft room	Nur ein fertiges Haus bekommt eine Dachkammer
 Not enough shells	Zu wenig Muscheln
+Stone path	Steinweg
+Plank path	Bohlenweg
+Lay the way	Weg legen
+Everybody walks faster on it. Set piece to piece.	Darauf laufen alle schneller. Setz Stück an Stück.
+As fast as stone, made of split oak.	So schnell wie Stein, aus gespaltener Eiche.

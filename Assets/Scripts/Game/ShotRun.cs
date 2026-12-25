@@ -356,6 +356,7 @@ namespace Villages
             for (float t = 0; t < 200 && G.villagers.Count(v => v.Bears && v.Brings) == 0; t += Time.deltaTime) yield return null;
             Time.timeScale = 1; int carried = G.villagers.Count(v => v.Bears && v.Brings); Check(carried > 0, carried + " Bewohner tragen Holz zur Hütte"); foreach (var s in V.sites.ToArray()) Sample.Raise(V, s); yield return new WaitForSeconds(1);
             int late = G.villagers.Count(v => v.Bears && v.Brings); Check(late == 0, "eine Sekunde nach dem letzten Teil tragen noch " + late + " etwas hin"); if (busy != null) yield return Look("h9_fertig", busy.plan.pos + new Vector3(0, 0, -10), busy.plan.pos, 0.4f);
+            yield return Ways();
             yield return Farming();
             G.hud.ToggleMap(); yield return Snap("h9_karte"); G.hud.Close(); for (int e = 3; e < Plans.EpochNames.Length; e++) Sample.Build(V, e); yield return new WaitForSeconds(5); yield return Lofts(); G.hud.ToggleMap(); yield return Snap("h9_karte_gross"); G.hud.Close(); G.hud.Show(Page.Help); yield return Snap("h9_hilfe"); G.hud.Close();
         }
@@ -411,6 +412,23 @@ namespace Villages
             }
             Time.timeScale = 1; G.player.enabled = true; Check(V.folk.Count(p => p.full > 0) >= 3, "ein Bauer macht " + V.folk.Count(p => p.full > 0) + " Bewohner satt, Brot " + V.Bread + ", Getreide im Ofen " + oven.grain); if (V.Bread == 0) V.Stoke(oven, 8); foreach (var p in V.folk) p.full = 999;
             Time.timeScale = 4; yield return new WaitForSeconds(V.B.bakeSeconds * 2.2f); Time.timeScale = 1; Check(V.Bread > 0, "Brot im Vorrat: " + V.Bread); yield return Snap("j5_anzeige"); G.hud.ToggleVillage(); yield return Snap("j5_aufgaben"); G.hud.Close();
+        }
+
+        /// <summary>A stone path with a bend and a plank path across it, then the pace on them.</summary>
+        IEnumerator Ways()
+        {
+            Vector3 at = new Vector3(-24, 0, 44); for (int k = 0; k < 400 && !Enumerable.Range(0, 9).All(i => V.Refuses(Plans.Find("path").At(at + Vector3.right * (i * 2.6f), 0)) == null); k++) at = new Vector3(-40 + k % 20 * 2, 0, 34 + k / 20 * 2);
+            Plan last = null; var start = at; float yaw = 0;
+            for (int i = 0; i < 9; i++)
+            {
+                if (i > 4) yaw -= 12; var ahead = Quaternion.Euler(0, yaw, 0) * Vector3.right; var p = V.Snap(Plans.Find("path").At(last == null ? at : last.pos + Quaternion.Euler(0, last.yaw, 0) * Vector3.right * 1.5f + ahead * 1.5f, yaw));
+                string no = V.Refuses(p); if (!V.Found("path", p.pos, p.yaw)) { Check(false, "Weg " + i + ": " + no); break; } if (i < 8) Sample.Raise(V, V.sites.Last()); last = p;
+            }
+            for (int i = -1; i <= 1; i++) if (V.Found("planks", start + new Vector3(6, 0, i * 3), 90)) Sample.Raise(V, V.sites.Last()); yield return new WaitForSeconds(1);
+            yield return Look("w1_weg", start + new Vector3(-3.5f, 0, -2.5f), start + new Vector3(7, 0, 0.5f), 0.42f); yield return Shot("w1_weg_oben", start + new Vector3(8, 9, -9), 0, 45, 0.42f); yield return Look("w1_weg_nah", start + new Vector3(3, 0, -1.8f), start + new Vector3(5.5f, 0, 0), 0.42f);
+            float most = 0; G.player.Teleport(start + Vector3.up * 0.3f, 90); yield return new WaitForSeconds(0.6f); var body = G.player.GetComponent<CharacterController>();
+            for (float t = 0; t < 1.5f; t += Time.deltaTime) { body.Move(Vector3.right * (V.WalkSpeed * V.RoadPace(G.player.transform.position) * Time.deltaTime)); most = Mathf.Max(most, G.player.transform.position.y); yield return null; }
+            float gone = G.player.transform.position.x - start.x; Check(gone > V.WalkSpeed * 1.5f * 1.2f && most < 0.6f, "auf dem Weg in 1,5 s " + gone.ToString("0.0") + " m, auf der Wiese " + (V.WalkSpeed * 1.5f).ToString("0.0") + " m"); G.hud.ToggleMap(); yield return Snap("w2_karte"); G.hud.Close();
         }
 
         /// <summary>Both loft rooms of every kind of house: asked for by the player, planned, half built and finished, by day and at night.</summary>

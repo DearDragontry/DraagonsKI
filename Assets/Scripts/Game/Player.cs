@@ -133,7 +133,7 @@ namespace Villages
             var was = transform.position; float deep = Mathf.Clamp01((Land.Water - was.y) / 0.9f);   // wading is slow
             if (!Sitting) 
             {
-                var step = transform.rotation * move * (V.WalkSpeed * (1 - 0.55f * deep) * dt);
+                var step = transform.rotation * move * (V.WalkSpeed * V.RoadPace(was) * (1 - 0.55f * deep) * dt);
                 body.Move(step + Bulk.Out(was + step, body.radius, move == Vector3.zero ? Game.I.world.wild.Find(w => w.Tame)?.gameObject : null) + Vector3.up * (fall * dt));   // animals are solid, but the running dog does not push away who stands still
             }
             var p = transform.position; if (dt > 0) Speed = (p - was) / dt;

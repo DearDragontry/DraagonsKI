@@ -724,6 +724,26 @@ def homes():
     m.done()
 
 
+def roads():
+    """Half a piece of a way: 1.5 m long, 1.6 m wide, along x."""
+    m, own = Model("roadStone"), random.Random("road")
+    for i in range(5):   # flat stones in rows, small ones in the joints
+        for k in range(5):
+            x, z = -0.6 + 0.3 * i + own.uniform(-.05, .05), -0.62 + 0.31 * k + (0.08 if i % 2 else -0.08) + own.uniform(-.04, .04)
+            r, h, n, turn = own.uniform(0.15, 0.2), own.uniform(0.045, 0.075), own.choice((5, 6, 7)), own.uniform(0, 6)
+            ring = lambda y, s: [Vector((x + s * r * math.cos(turn + a * math.tau / n), y, z + s * r * 0.92 * math.sin(turn + a * math.tau / n))) for a in range(n)]
+            m.solid(own.choice(("stone", "stone", "stoneDark")), [ring(-0.02, 1.05), ring(h * 0.7, 1), ring(h, 0.78)])
+    for i in range(26):
+        m.cone(own.choice(("stone", "stoneDark")), (own.uniform(-.75, .75), -0.01, own.uniform(-.82, .82)), own.uniform(0.04, 0.07), 0.02, own.uniform(0.03, 0.05), 5, (0, own.uniform(0, 70), 0))
+    m.done()
+    m, own = Model("roadPlank"), random.Random("road plank")
+    for s in (-1, 1):
+        m.box("oakDark", (0, 0.02, s * 0.5), (1.5, 0.08, 0.14))
+    for i in range(5):
+        m.box("oak" if i % 3 else "oakDark", (-0.6 + 0.3 * i, 0.085 + own.uniform(-.006, .006), own.uniform(-.04, .04)), (0.265, 0.055, 1.58), (0, own.uniform(-2.5, 2.5), 0))
+    m.done()
+
+
 def lofts():
     """The dormer of a loft room for a roof that rises 1 m per metre. The origin is the foot of its front on the roof, outside is +z; the game squeezes z for steeper roofs."""
     wide, wall, ridge, over = 0.7, 0.8, 1.35, 0.22   # half the width, height of the cheeks and of the ridge, overhang
@@ -931,7 +951,7 @@ def write(ob):
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for f in (post, plank, wheel, palisade, thatch, wattle, daub, goods, nature, trees, places, homes, lofts, creatures, hand, tools):
+    for f in (post, plank, wheel, palisade, thatch, wattle, daub, goods, nature, trees, places, homes, roads, lofts, creatures, hand, tools):
         rnd.seed(f.__name__)   # so a change in one group leaves the others as they are
         f()
     os.makedirs(OUT, exist_ok=True)

@@ -10,14 +10,14 @@ namespace Villages
     public class Paths
     {
         const int W = 264, H = 220; static readonly Vector2 Corner = new Vector2(-118, -44);
-        const byte Meadow = 1, Eaves = 3, Hall = 4, Ford = 6, Deep = 40, Lake = 200, Wall = 120;
-        static byte[] land;
-        readonly byte[] cost = new byte[W * H]; readonly float[] dist = new float[W * H]; readonly int[] prev = new int[W * H], heap = new int[W * H * 2]; readonly float[] key = new float[W * H * 2]; readonly bool[] closed = new bool[W * H];
+        const ushort Way = 3, Meadow = 4, Eaves = 12, Hall = 16, Ford = 24, Deep = 160, Lake = 800, Wall = 480;   // a way is as much cheaper as one is faster on it, see roadPace
+        static ushort[] land; bool ways;
+        readonly ushort[] cost = new ushort[W * H]; readonly float[] dist = new float[W * H]; readonly int[] prev = new int[W * H], heap = new int[W * H * 2]; readonly float[] key = new float[W * H * 2]; readonly bool[] closed = new bool[W * H];
         int size;
 
-        static byte[] Bare()
+        static ushort[] Bare()
         {
-            var c = new byte[W * H];
+            var c = new ushort[W * H];
             for (int i = 0; i < c.Length; i++)
             {
                 var p = Middle(i);
@@ -29,7 +29,7 @@ namespace Villages
         /// <summary>Takes over where buildings and workplaces stand now. What is only planned is no obstacle.</summary>
         public void Lay(List<Site> sites, int epoch)
         {
-            (land ??= Bare()).CopyTo(cost, 0);
+            (land ??= Bare()).CopyTo(cost, 0); ways = false;
             foreach (var s in sites) if (s.plan.on == null && s.DoneCount > 0 && Roofed(s.plan)) Fill(s.plan, Eaves, 0.8f);   // first, so that no margin takes a wall away
             foreach (var f in Plans.FirePlace) Fill(f, Wall);
             foreach (var w in Plans.Workplaces) if (w.epoch <= epoch) Fill(w, Wall);
@@ -37,6 +37,7 @@ namespace Villages
             {
                 if (s.DoneCount == 0 || s.plan.on != null) continue;   // a loft room stands in no way of its own
                 if (s.plan.deck > 0) { if (s.Complete) Fill(s.plan, Meadow); }
+                else if (s.plan.Road) { if (s.Complete) { ways = true; Fill(s.plan, Way, 0.01f); } }   // only over the open ground, not under the eaves
                 else if (s.plan.id == "ring") Ring();
                 else if (s.plan.id != "gate" && s.plan.id != "field") Fill(s.plan, Wall);
                 if (!s.Complete || !Home(s.plan)) continue;
@@ -50,7 +51,7 @@ namespace Villages
         static bool Home(Plan p) => p.villagers > 0 && p.id != "timber";
 
         /// <summary>Gives all cells on a footprint a price. A margin around it only counts on open ground, a negative one leaves the rim out.</summary>
-        void Fill(Plan p, byte with, float margin = 0)
+        void Fill(Plan p, ushort with, float margin = 0)
         {
             float r = p.half.magnitude + 1 + Mathf.Max(0, margin); int x0 = X(p.pos.x - r), x1 = X(p.pos.x + r), z0 = Z(p.pos.z - r), z1 = Z(p.pos.z + r);
             var half = Vector2.Max(p.half, new Vector2(0.5f, 0.5f)) + Vector2.one * margin; var turn = Quaternion.Euler(0, -p.yaw, 0);   // a thin row of stakes leaves no gap between the cells
@@ -72,14 +73,16 @@ namespace Villages
         static int Z(float z) => Mathf.Clamp(Mathf.FloorToInt(z - Corner.y), 0, H - 1);
         static Vector3 Middle(int i) => new Vector3(Corner.x + i % W + 0.5f, 0, Corner.y + i / W + 0.5f);
         /// <summary>True on open ground, false in buildings, under their eaves, at a workplace and in the water.</summary>
-        public bool Open(Vector3 p) => cost[Z(p.z) * W + X(p.x)] == Meadow;
+        public bool Open(Vector3 p) => cost[Z(p.z) * W + X(p.x)] <= Meadow;
+        /// <summary>True on a finished way.</summary>
+        public bool Road(Vector3 p) => cost[Z(p.z) * W + X(p.x)] == Way;
 
         /// <summary>The corners of the way from one place to another. The last one is the goal itself.</summary>
         public List<Vector3> Find(Vector3 from, Vector3 to)
         {
             from.y = to.y = 0;
             var path = new List<Vector3> { to };
-            if (Clear(from, to)) return path;
+            if ((!ways || (to - from).sqrMagnitude < 100) && Straight(from, to) < float.MaxValue) return path;
             int start = Z(from.z) * W + X(from.x), goal = Z(to.z) * W + X(to.x);
             for (int i = 0; i < dist.Length; i++) { dist[i] = float.MaxValue; closed[i] = false; }
             size = 0; dist[start] = 0; prev[start] = -1; Push(start, 0);
@@ -100,34 +103,34 @@ namespace Villages
                         if (d >= dist[m]) continue;
                         dist[m] = d; prev[m] = n;
                         int ax = Mathf.Abs(u - goal % W), az = Mathf.Abs(v - goal / W);
-                        Push(m, d + Mathf.Max(ax, az) + 0.4142f * Mathf.Min(ax, az));
+                        Push(m, d + (ways ? Way : Meadow) * (Mathf.Max(ax, az) + 0.4142f * Mathf.Min(ax, az)));
                     }
             }
-            var cells = new List<Vector3>(); for (int i = prev[goal]; i >= 0 && i != start; i = prev[i]) cells.Add(Middle(i));
+            var cells = new List<int>(); for (int i = prev[goal]; i >= 0 && i != start; i = prev[i]) cells.Add(i);
             cells.Reverse();
-            // pulled tight like a string
-            path.Clear(); var at = from; int next = 0;
+            // pulled tight like a string, but not off a way that is worth its bends
+            path.Clear(); var at = from; int next = 0; float gone = 0; bool Better(Vector3 end, int cell) => Straight(at, end) <= (dist[cell] - gone) * 1.02f + Meadow;
             while (next < cells.Count)
             {
-                if (Clear(at, to)) break;
-                int far = next; for (int k = next + 1; k < cells.Count && k < next + 60; k++) if (Clear(at, cells[k])) far = k;
-                path.Add(at = cells[far]); next = far + 1;
+                if (Better(to, goal)) break;
+                int far = next; for (int k = next + 1; k < cells.Count && k < next + 60; k++) if (Better(Middle(cells[k]), cells[k])) far = k;
+                path.Add(at = Middle(cells[far])); gone = dist[cells[far]]; next = far + 1;
             }
             path.Add(to);
             return path;
         }
 
-        /// <summary>True when the straight line leads only over open ground. The cells of both ends do not count.</summary>
-        bool Clear(Vector3 a, Vector3 b)
+        /// <summary>The price of the straight line, or the largest number when it does not lead only over open ground. The cells of both ends do not count.</summary>
+        float Straight(Vector3 a, Vector3 b)
         {
-            int first = Z(a.z) * W + X(a.x), last = Z(b.z) * W + X(b.x); float length = (b - a).magnitude;
+            int first = Z(a.z) * W + X(a.x), last = Z(b.z) * W + X(b.x); float length = (b - a).magnitude, sum = 0;
             var side = length > 0.01f ? Quaternion.Euler(0, 90, 0) * (b - a) / length * 0.25f : Vector3.zero;
             for (float d = 0; d < length; d += 0.4f)
             {
                 var p = a + (b - a) * (d / length);
-                for (int s = -1; s <= 1; s += 2) { var q = p + side * s; int i = Z(q.z) * W + X(q.x); if (cost[i] != Meadow && i != first && i != last) return false; }
+                for (int s = -1; s <= 1; s += 2) { var q = p + side * s; int i = Z(q.z) * W + X(q.x); if (cost[i] > Meadow && i != first && i != last) return float.MaxValue; sum += 0.2f * Mathf.Min(cost[i], Meadow); }
             }
-            return true;
+            return sum;
         }
 
         void Push(int cell, float k)

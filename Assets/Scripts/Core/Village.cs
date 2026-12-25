@@ -330,8 +330,7 @@ namespace Villages
         {
             if (p.group == null && p.on == null || p.epoch > Epoch) return "This comes in a later epoch";
             if (sites.Count >= B.maxSites) return "The village has as many buildings as it can take";
-            if (p.on != null) return !sites.Exists(s => NextLoft(s) is Plan next && next.id == p.id && Same(next, p)) ? "Only a finished house gets a loft room" : Shells < B.loftShells[p.stage - 1] ? "Not enough shells" : null;
-            bool line = IsLine(p);
+            if (p.on != null) return !sites.Exists(s => s.plan.id == p.on && Same(s.plan, p) && NextLoft(s)?.id == p.id) ? "Only a finished house gets a loft room" : Shells < B.loftShells[p.stage - 1] ? "Not enough shells" : null;
             if (p.deck > 0)
             {
                 if (Mathf.Min(Land.FromRiver(p.pos.x, p.pos.z), Land.FromBrook(p.pos.x, p.pos.z)) > -0.5f || p.pos.z < Land.ShoreZ + 4) return "A bridge has to cross river or brook";
@@ -356,7 +355,8 @@ namespace Villages
             foreach (var s in sites)
             {
                 if (s.plan.id == "ring") { if (Ring(p)) return "The palisade is in the way"; continue; }
-                if (line && IsLine(s.plan)) { if ((s.plan.pos - p.pos).magnitude < Mathf.Min(1.2f, 0.6f * (Arm(s.plan) + Arm(p)))) return "Something stands here already"; }
+                if (p.Road && s.plan.id == "gate" || s.plan.Road && p.id == "gate") continue;   // through the gate
+                if (Kin(p, s.plan)) { if (!(p.Road && Mathf.Abs(Mathf.Sin((s.plan.yaw - p.yaw) * Mathf.Deg2Rad)) > 0.5f) && (s.plan.pos - p.pos).magnitude < Mathf.Min(1.2f, 0.6f * (Arm(s.plan) + Arm(p)))) return "Something stands here already"; }
                 else if (p.Touches(s.plan, 0)) return "Something stands here already";
             }
             return null;
@@ -364,6 +364,10 @@ namespace Villages
         static Plan Round(Vector3 at, float r) => new Plan { pos = at, half = new Vector2(r, r) };
         /// <summary>Pieces that are set in a row and may touch each other.</summary>
         static bool IsLine(Plan p) => p.id is "wall" or "gate" or "fence";
+        /// <summary>Two pieces that go on from one another: of a fence or palisade, or of a way.</summary>
+        static bool Kin(Plan a, Plan b) => IsLine(a) && IsLine(b) || a.Road && b.Road;
+        /// <summary>How much faster somebody walks at a place.</summary>
+        public float RoadPace(Vector3 p) => paths.Road(p) ? 1 + B.roadPace : 1;
         /// <summary>Metres from the middle of such a piece to the end where the next one goes on.</summary>
         static float Arm(Plan p) => p.id == "gate" ? 2.1f : p.id == "fence" ? p.half.x - 0.1f : p.half.x;
         static Vector3 End(Plan p, int side) => p.pos + Quaternion.Euler(0, p.yaw, 0) * Vector3.right * (Arm(p) * side);
@@ -409,12 +413,12 @@ namespace Villages
                 for (int i = 0; i < 6; i++) q.pos += d * (Far(q.pos + d * Plans.MillAxle.x) + 0.75f);
                 return q;
             }
-            if (!IsLine(p)) return p;
+            if (!IsLine(p) && !p.Road) return p;
             if (Closing(p) is Plan fits) return fits;
             Vector3 along = Quaternion.Euler(0, p.yaw, 0) * Vector3.right; float len = Arm(p), best = 1.6f; var to = p.pos;
             foreach (var s in sites)
             {
-                if (!IsLine(s.plan)) continue;
+                if (!Kin(p, s.plan)) continue;
                 foreach (int e in new[] { -1, 1 }) foreach (int f in new[] { -1, 1 })
                 {
                     var q = End(s.plan, e) - along * (len * f); float d = (q - p.pos).magnitude;

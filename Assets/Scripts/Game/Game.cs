@@ -89,7 +89,7 @@ namespace Villages
             V.Lifted += (h, who) => { var view = heaps[h]; Sfx.At("soft", view.transform.position); if (h.Count > 0) view.Show(); else { heaps.Remove(h); Destroy(view.gameObject); } };
             V.PartPlaced += (s, i) => views[s].Placed(i);
             V.SiteDone += OnSiteDone;
-            V.Founded += s => { world.Settle(V.sites); views[s] = SiteView.Create(world.transform, s); };
+            V.Founded += s => { world.Settle(new[] { s }); views[s] = SiteView.Create(world.transform, s); };
             V.Razed += s => { if (views.Remove(s, out var view)) Destroy(view.gameObject); world.Razed(); world.Settle(V.sites); };
             V.Wished += p => { if (Body(p) is Villager v) v.Wishes(); };
             V.Granted += (p, who) =>
@@ -124,6 +124,7 @@ namespace Villages
 
         void OnSiteDone(Site s)
         {
+            if (s.plan.Road) { Save(); return; }   // no feast for every three metres
             Sfx.Play("done"); Fx.Finished(s.plan);
             hud.Banner(T("Finished: {0}", T(s.plan.name)), s.plan.villagers == 1 ? T("A villager moves in. Give them a task with [{0}].", Options.KeyName(Act.Village)) : s.plan.villagers > 0 ? T("{0} villagers move in. Give them a task with [{1}].", s.plan.villagers, Options.KeyName(Act.Village)) : "");
             var door = s.plan.Door();
