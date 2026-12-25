@@ -166,7 +166,7 @@ namespace Villages
                 float a = Random.value * Mathf.PI * 2, r = 24 * Mathf.Sqrt(Random.value); var from = eye + new Vector3(r * Mathf.Cos(a), high, r * Mathf.Sin(a));
                 float deep = Physics.Raycast(from, way, out var hit, 40, ~0, QueryTriggerInteraction.Ignore) ? hit.distance / way.magnitude : 40; deep = Mathf.Min(deep, from.y - Lake.Level);
                 var c = Color.Lerp(Art.Col("day"), Color.white, 0.6f); c.a = 0.42f;
-                p.position = from; p.velocity = way * fast; p.startLifetime = deep / fast; p.startSize = 1; p.startColor = c; p.rotation3D = Quaternion.LookRotation(way).eulerAngles; s.Emit(p, 1);
+                p.position = from; p.velocity = way * fast; p.startLifetime = deep / fast; p.startSize = 3; p.startColor = c; p.rotation3D = Quaternion.LookRotation(way).eulerAngles; s.Emit(p, 1);
                 if (deep > 39 || r > 9 || Random.value < 0.4f) continue;
                 p.position = from + way * deep + Vector3.up * 0.03f; p.velocity = new Vector3(Random.Range(-0.5f, 0.5f), 0.9f, Random.Range(-0.5f, 0.5f)); p.startLifetime = 0.16f; p.startSize = Random.Range(0.03f, 0.06f); c.a = 0.75f; p.startColor = c; systems[(int)Kind.Drop].Emit(p, 1);
             }
@@ -254,13 +254,13 @@ namespace Villages
             return Solid(new List<Vector3> { a, c, b, a, b, d, b, c, d, c, a, d });
         }
 
-        /// <summary>A handful of thin threads of rain, pointing forward.</summary>
+        /// <summary>A handful of thin threads of rain, pointing forward. All of them lie behind the origin, so none reaches through the roof on which the drop ends.</summary>
         static Mesh Streaks()
         {
             var v = new List<Vector3>(); var luck = new System.Random(3); float N(float r) => ((float)luck.NextDouble() * 2 - 1) * r;
             for (int i = 0; i < 12; i++)
             {
-                Vector3 at = new Vector3(N(1), N(1), N(1.6f)), end = at + Vector3.forward * (0.28f + 0.2f * (float)luck.NextDouble()); const float w = 0.005f;
+                float back = i / 11f; Vector3 end = new Vector3(N(0.33f), N(0.33f), -0.87f * back), at = end + Vector3.back * (0.13f - 0.04f * (float)luck.NextDouble() * (1 - back)); const float w = 0.0017f;
                 Vector3 a = at + new Vector3(-w, -w, 0), b = at + new Vector3(w, -w, 0), c = at + new Vector3(0, w, 0); v.AddRange(new[] { a, c, b, a, b, end, b, c, end, c, a, end });
             }
             return Solid(v);
