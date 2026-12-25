@@ -444,7 +444,7 @@ namespace Villages
         /// <summary>Buildings of the fixed first village, used by old saves and by the picture runs.</summary>
         public void Lay(Plan p) => Found(p);
 
-        void Ways() => paths.Lay(sites);
+        void Ways() => paths.Lay(sites, Epoch);
 
         // ---------- building ----------
         /// <summary>Places one part, a player with practised hands also the next ones. A player pays with what they carry, a villager with -1. False when the part is not open.</summary>
@@ -482,7 +482,7 @@ namespace Villages
             while (!Won && GoalsMet(Epoch))
             {
                 Shells += Mathf.RoundToInt(Placed * B.epochRewardShare);
-                Epoch++;
+                Epoch++; Ways();
                 EpochDone?.Invoke(Epoch - 1);
             }
             return true;

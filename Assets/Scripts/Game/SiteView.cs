@@ -74,7 +74,7 @@ namespace Villages
         /// <summary>What stands in and around a finished building that is no plain home.</summary>
         void Furnish()
         {
-            furnished = true; if (site.plan.id is not ("torch" or "tower" or "bench" or "bridge" or "footbridge")) Art.Make("d_" + site.plan.id, transform, Vector3.zero);
+            furnished = true; if (site.plan.id is not ("torch" or "tower" or "bench" or "bridge" or "footbridge")) { var inside = Art.Make("d_" + site.plan.id, transform, Vector3.zero); if (site.plan.id == "pen") Block(inside, new Vector3(2.35f, 0.21f, 1.35f), new Vector3(1.5f, 0.42f, 0.7f)); else Art.Firm(inside); }   // the gate of the pen lets through
             void Smoke(float x, float y, float z) { smokes.Add(transform.TransformPoint(x, y, z)); Fx.I.chimneys.Add(smokes[^1]); }
             void Lights(float power, float range, params Vector3[] at) { glow = power; hearths = System.Array.ConvertAll(at, p => World.PointLight(transform, p, range)); }
             switch (site.plan.id)
@@ -96,6 +96,8 @@ namespace Villages
             }
         }
 
+        static void Block(GameObject go, Vector3 center, Vector3 size) { var c = go.AddComponent<BoxCollider>(); c.center = center; c.size = size; }
+
         /// <summary>A finished home: warm light at night and smoke from the hearth.</summary>
         void MoveIn()
         {
@@ -106,8 +108,9 @@ namespace Villages
             if (hut) { Art.Make("d_hut", transform, Vector3.zero); Art.Make("d_basket", transform, new Vector3(-1.75f, 0, 2.35f)); }
             else
             {
-                Art.Make("d_home", transform, new Vector3(0, 0, back));
-                for (float z = back + 1.5f; z < -back; z += 3) Art.Make("d_bay", transform, new Vector3(0, 0, z));
+                var gable = Art.Make("d_home", transform, new Vector3(0, 0, back));   // the hide in the door lets through
+                Block(gable, new Vector3(-1.65f, 0.26f, -0.42f), new Vector3(1.7f, 0.52f, 0.32f)); Block(gable, new Vector3(2.3f, 0.4f, -0.62f), new Vector3(1.1f, 0.8f, 0.5f));   // log and firewood
+                for (float z = back + 1.5f; z < -back; z += 3) Art.Firm(Art.Make("d_bay", transform, new Vector3(0, 0, z)));
                 for (int i = 0; i < 2; i++) Art.Make("d_basket", transform, new Vector3(-0.95f + i * 0.5f, 0, back - 0.5f - i * 0.45f), i * 100, 1 - i * 0.25f);
             }
             smokes.Add(transform.position + Vector3.up * (hut ? 3.4f : 4.8f)); Fx.I.chimneys.Add(smokes[^1]);

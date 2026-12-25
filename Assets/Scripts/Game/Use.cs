@@ -132,10 +132,11 @@ namespace Villages
 
         public static StationView Create(Transform parent, string model, Vector3 pos, Station s)
         {
-            var v = Art.Make(model, parent, pos).AddComponent<StationView>();
+            var v = Art.Firm(Art.Make(model, parent, pos)).AddComponent<StationView>();
             v.s = s;
             v.verb = s.product == Item.Tile ? Verbs[3] : s.raw == Item.Log ? Verbs[0] : s.raw == Item.Clay ? Verbs[1] : Verbs[2];
             var c = v.gameObject.AddComponent<BoxCollider>(); c.isTrigger = true; c.size = new Vector3(3.2f, 2.2f, 2.8f); c.center = new Vector3(0, 1, 0);
+            if (s.raw == Item.Reed) { var full = v.gameObject.AddComponent<BoxCollider>(); full.size = new Vector3(3.5f, 1.9f, 1); full.center = new Vector3(0.1f, 0.95f, 0.05f); }   // the bundles hang between the thin poles
             return v;
         }
 

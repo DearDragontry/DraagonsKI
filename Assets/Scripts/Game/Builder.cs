@@ -82,7 +82,7 @@ namespace Villages
             Mark(best);
             if (best == null) return T("Look at the building you want to take down") + " · " + stop;
             if (!V.CanRaze(best)) return T("{0}: people live here", T(best.plan.name)) + " · " + stop;
-            if (yes) { Fx.Finished(best.plan); Sfx.Play("fall", 0.7f); V.Raze(best); aimed = null; marked.Clear(); return null; }
+            if (yes) { Fx.Finished(best.plan); Sfx.Play("fall", 0.7f); V.Raze(best); Mark(null); return null; }
             return "[" + Options.KeyName(Act.Use) + "] " + T("Take down: {0}", T(best.plan.name)) + " · " + stop;
         }
 

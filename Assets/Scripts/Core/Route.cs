@@ -10,7 +10,7 @@ namespace Villages
     public class Paths
     {
         const int W = 264, H = 220; static readonly Vector2 Corner = new Vector2(-118, -44);
-        const byte Meadow = 1, Ford = 6, Deep = 40, Lake = 200, Wall = 120;
+        const byte Meadow = 1, Eaves = 3, Hall = 4, Ford = 6, Deep = 40, Lake = 200, Wall = 120;
         static byte[] land;
         readonly byte[] cost = new byte[W * H]; readonly float[] dist = new float[W * H]; readonly int[] prev = new int[W * H], heap = new int[W * H * 2]; readonly float[] key = new float[W * H * 2]; readonly bool[] closed = new bool[W * H];
         int size;
@@ -26,25 +26,35 @@ namespace Villages
             return c;
         }
 
-        /// <summary>Takes over where buildings stand now. What is only planned is no obstacle.</summary>
-        public void Lay(List<Site> sites)
+        /// <summary>Takes over where buildings and workplaces stand now. What is only planned is no obstacle.</summary>
+        public void Lay(List<Site> sites, int epoch)
         {
             (land ??= Bare()).CopyTo(cost, 0);
+            foreach (var s in sites) if (s.DoneCount > 0 && Roofed(s.plan)) Fill(s.plan, Eaves, 0.8f);   // first, so that no margin takes a wall away
             foreach (var f in Plans.FirePlace) Fill(f, Wall);
+            foreach (var w in Plans.Workplaces) if (w.epoch <= epoch) Fill(w, Wall);
             foreach (var s in sites)
             {
                 if (s.DoneCount == 0) continue;
                 if (s.plan.deck > 0) { if (s.Complete) Fill(s.plan, Meadow); }
                 else if (s.plan.id == "ring") Ring();
                 else if (s.plan.id != "gate" && s.plan.id != "field") Fill(s.plan, Wall);
+                if (!s.Complete || !Home(s.plan)) continue;
+                Fill(s.plan, Hall, -1.05f); Fill(new Plan { pos = s.plan.Door(-0.6f), yaw = s.plan.yaw, half = new Vector2(0.75f, 1.1f) }, Hall);   // in and out by the door, not through the wall
             }
         }
 
-        void Fill(Plan p, byte with)
+        /// <summary>Under these roofs a head would be in the thatch.</summary>
+        static bool Roofed(Plan p) => p.deck <= 0 && p.id != "field" && Mathf.Min(p.half.x, p.half.y) > 1.2f;
+        /// <summary>A home with a room inside. The timber-framed house stays shut.</summary>
+        static bool Home(Plan p) => p.villagers > 0 && p.id != "timber";
+
+        /// <summary>Gives all cells on a footprint a price. A margin around it only counts on open ground, a negative one leaves the rim out.</summary>
+        void Fill(Plan p, byte with, float margin = 0)
         {
-            float r = p.half.magnitude + 1; int x0 = X(p.pos.x - r), x1 = X(p.pos.x + r), z0 = Z(p.pos.z - r), z1 = Z(p.pos.z + r);
-            var half = Vector2.Max(p.half, new Vector2(0.5f, 0.5f)); var turn = Quaternion.Euler(0, -p.yaw, 0);   // a thin row of stakes leaves no gap between the cells
-            for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) { var l = turn * (Middle(z * W + x) - p.pos); if (Mathf.Abs(l.x) <= half.x && Mathf.Abs(l.z) <= half.y) cost[z * W + x] = with; }
+            float r = p.half.magnitude + 1 + Mathf.Max(0, margin); int x0 = X(p.pos.x - r), x1 = X(p.pos.x + r), z0 = Z(p.pos.z - r), z1 = Z(p.pos.z + r);
+            var half = Vector2.Max(p.half, new Vector2(0.5f, 0.5f)) + Vector2.one * margin; var turn = Quaternion.Euler(0, -p.yaw, 0);   // a thin row of stakes leaves no gap between the cells
+            for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) { var l = turn * (Middle(z * W + x) - p.pos); if (Mathf.Abs(l.x) <= half.x && Mathf.Abs(l.z) <= half.y && (margin <= 0 || cost[z * W + x] == Meadow)) cost[z * W + x] = with; }
         }
 
         void Ring()
@@ -61,7 +71,7 @@ namespace Villages
         static int X(float x) => Mathf.Clamp(Mathf.FloorToInt(x - Corner.x), 0, W - 1);
         static int Z(float z) => Mathf.Clamp(Mathf.FloorToInt(z - Corner.y), 0, H - 1);
         static Vector3 Middle(int i) => new Vector3(Corner.x + i % W + 0.5f, 0, Corner.y + i / W + 0.5f);
-        /// <summary>True on open ground, false in buildings and in the water.</summary>
+        /// <summary>True on open ground, false in buildings, under their eaves, at a workplace and in the water.</summary>
         public bool Open(Vector3 p) => cost[Z(p.z) * W + X(p.x)] == Meadow;
 
         /// <summary>The corners of the way from one place to another. The last one is the goal itself.</summary>

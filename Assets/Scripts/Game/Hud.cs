@@ -59,7 +59,7 @@ namespace Villages
             });
             cross.style.position = Position.Absolute; cross.style.left = cross.style.top = Length.Percent(50); cross.style.width = cross.style.height = 16; cross.style.marginLeft = cross.style.marginTop = -8; play.Add(cross);
             prompt = Note(56, 3).parent; prompt.Clear(); prompt.style.alignItems = Align.Center; toast = Note(74, 8);
-            keys = Sign(play, 300); keys.style.left = 28; keys.style.top = StyleKeyword.Auto; keys.style.bottom = 24; signs.Add(keys);
+            keys = Sign(play, 232); Pad(keys, 9, 14); keys.style.left = 28; keys.style.top = StyleKeyword.Auto; keys.style.bottom = 24; signs.Add(keys);
             var top = Across(play); top.style.top = Length.Percent(11);
             banner = Look.Paint(new VisualElement { pickingMode = PickingMode.Ignore }, (p, w, h) => Look.House(p, w, h, 54)); banner.style.maxWidth = 1000; banner.style.paddingTop = 72; banner.style.paddingBottom = 26; banner.style.paddingLeft = banner.style.paddingRight = 74; banner.style.alignItems = Align.Center; banner.style.opacity = 0; top.Add(banner);
             bannerTitle = Text(banner, 44, true); bannerText = Text(banner, 24); bannerTitle.style.unityTextAlign = bannerText.style.unityTextAlign = TextAnchor.UpperCenter;
@@ -587,7 +587,7 @@ namespace Villages
             foreach (var (act, what) in new[] { (Act.Jump, game.player.Sitting ? T("Stand up") : T("Jump")), (Act.Build, T("Choose a building")), (Act.Village, T("Manage the village")), (Act.Map, T("Map")), (Act.Wave, T("Wave")), (Act.Throw, T("Throw a stick")) }) lines.Add(Options.Hint(act, what));
             lines.Add("[Esc] " + T("Menu"));
             string now = string.Join("\n", lines); if (now == keysShown) return;
-            keysShown = now; keys.Clear(); foreach (string line in lines) Hint(keys, line, 19);
+            keysShown = now; keys.Clear(); foreach (string line in lines) Hint(keys, line, 15);
         }
 
         /// <summary>A row of words in which everything in square brackets is a key.</summary>

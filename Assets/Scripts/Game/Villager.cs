@@ -238,7 +238,8 @@ namespace Villages
                     while (count > 0 && station.Put()) count--;
                     Hold(raw, 0);   // was nicht mehr passt, bleibt liegen
                 }
-                else yield return new WaitForSeconds(1.5f);
+                else if (V.paths.Open(me) && Random.value < 0.85f) yield return new WaitForSeconds(1.5f);
+                else yield return Walk(FreeSpot(), 0.2f, 0.5f, 12);   // nothing to do: not with the head in the thatch, and not on one spot for ever
             }
         }
 
@@ -253,7 +254,7 @@ namespace Villages
         /// <summary>Runs into a house, waits there until the rain is over and comes out by the door.</summary>
         IEnumerator Dry(Site house)
         {
-            var turn = Quaternion.Euler(0, house.plan.yaw, 0); var door = house.plan.pos + turn * Vector3.forward * (house.plan.half.y + 1);
+            var turn = Quaternion.Euler(0, house.plan.yaw, 0); var door = house.plan.Door();
             yield return Walk(door, 0.5f, 1.7f, 40);
             if ((Flat(transform.position - door)).magnitude > 2) yield break;
             yield return Walk(house.plan.pos + turn * new Vector3(Random.Range(-0.4f, 0.4f) * house.plan.half.x, 0, Random.Range(-0.3f, 0.3f) * house.plan.half.y), 0.3f, 1.2f, 8);

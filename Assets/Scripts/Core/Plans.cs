@@ -40,6 +40,9 @@ namespace Villages
         /// <summary>The same building at another place. The parts are shared.</summary>
         public Plan At(Vector3 at, float turned) { var p = (Plan)MemberwiseClone(); p.pos = at; p.yaw = turned; return p; }
 
+        /// <summary>Where the door is, on the ground some metres outside the footprint. A longhouse is open at one end, all others face forward.</summary>
+        public Vector3 Door(float before = 1) => pos + Quaternion.Euler(0, yaw, 0) * (id.StartsWith("house") ? new Vector3(0.75f, 0, -half.y - before) : new Vector3(0, 0, half.y + before));
+
         /// <summary>A corner of the footprint in the world, from 0 to 3 around it, moved out by a margin.</summary>
         public Vector3 Corner(int i, float margin = 0) => pos + Quaternion.Euler(0, yaw, 0) * new Vector3((i == 0 || i == 3 ? -1 : 1) * (half.x + margin), 0, (i < 2 ? -1 : 1) * (half.y + margin));
 
@@ -190,6 +193,9 @@ namespace Villages
 
         /// <summary>The stones of the fire and the three logs to sit on, for walking around them. The first is the fire.</summary>
         public static readonly List<Plan> FirePlace = new List<Plan> { new Plan { id = "fire", half = new Vector2(1.2f, 1.2f) }, SeatLog(30), SeatLog(150), SeatLog(270) };
+        /// <summary>The workplaces and the clay pit with the epoch they come in, for walking around them.</summary>
+        public static readonly List<Plan> Workplaces = new List<Plan> { Workplace(Land.Stations[0], 1, 1.2f, 1.3f), Workplace(Land.Stations[1], 1, 1.6f, 1.6f), Workplace(Land.Stations[2], 1, 1.8f, 0.6f), Workplace(Land.Stations[3], 5, 1.3f, 1), Workplace(Land.ClayPit, 1, 2.4f, 2.4f) };
+        static Plan Workplace(Vector3 at, int epoch, float x, float z) => new Plan { id = "work", pos = at, epoch = epoch, half = new Vector2(x, z) };
         static Plan SeatLog(float a) => new Plan { id = "seat", pos = Dir(a) * 2.3f, yaw = 90 - a, half = new Vector2(1, 0.4f) };
 
         static Vector3 Dir(float degrees) => new Vector3(Mathf.Cos(degrees * Mathf.Deg2Rad), 0, Mathf.Sin(degrees * Mathf.Deg2Rad));

@@ -262,6 +262,44 @@ namespace Villages.Tests
             Assert.Less(inside, steps * 0.01f);   // the grid has cells of a metre, so a corner may be cut
         }
 
+        [Test] public void NobodyWalksWithTheHeadInTheThatch()
+        {
+            var v = New(); for (int e = 0; e < 3; e++) Finish(v, e);
+            foreach (var s in v.sites.FindAll(s => s.plan.villagers > 0))
+            {
+                Vector3 Beside(float x, float away) => s.plan.pos + Quaternion.Euler(0, s.plan.yaw, 0) * new Vector3(x, 0, s.plan.half.y + away);
+                for (float x = -s.plan.half.x; x <= s.plan.half.x; x += 0.5f) Assert.IsFalse(v.paths.Open(Beside(x, 0.25f)), s.plan.id);
+            }
+            var luck = new System.Random(5); var ends = new List<Vector3>(); while (ends.Count < 14) { var p = new Vector3(luck.Next(-40, 40), 0, luck.Next(-20, 50)); if (v.paths.Open(p)) ends.Add(p); }
+            var roofs = v.sites.FindAll(s => s.plan.villagers > 0).ConvertAll(s => { var p = s.plan.At(s.plan.pos, s.plan.yaw); p.half += Vector2.one * 0.25f; return p; }); int under = 0, steps = 0;
+            foreach (var a in ends) foreach (var b in ends) { var prev = a; foreach (var q in v.paths.Find(a, b)) { for (float t = 0; t <= 1; t += 0.05f) { steps++; if (roofs.Exists(r => r.Covers(Vector3.Lerp(prev, q, t)))) under++; } prev = q; } }
+            Assert.Less(under, steps * 0.01f);
+        }
+
+        [Test] public void InAndOutOfAHouseByTheDoor()
+        {
+            foreach (string kind in new[] { "hut", "house4", "house9" })
+                foreach (float yaw in new[] { 0f, 20, 45, 90, 200 })
+                {
+                    var v = New(); v.Lay(Plans.Find(kind).At(new Vector3(-20.3f, 0, 20.6f), yaw)); Sample.Raise(v, v.sites[0]); var p = v.sites[0].plan; var prev = p.pos; bool inside = true;
+                    foreach (var q in v.paths.Find(prev, p.pos + (p.pos - p.Door()) * 2))
+                        for (float t = 0; t <= 1; t += 0.02f)
+                        {
+                            var at = Vector3.Lerp(prev, q, t); if (t == 1) prev = q;
+                            if (!inside || p.Covers(at)) continue;
+                            inside = false; Assert.Less((at - p.Door(0)).magnitude, 1.6f, kind + " " + yaw);
+                        }
+                    Assert.IsFalse(inside, kind + " " + yaw);
+                }
+        }
+
+        [Test] public void WaysLeadAroundWorkplacesOnceTheyAreThere()
+        {
+            var v = New(); var pit = Land.ClayPit; Assert.IsTrue(v.paths.Open(pit)); Finish(v, 0); Assert.AreEqual(1, v.Epoch);
+            foreach (var w in Plans.Workplaces) Assert.AreEqual(w.epoch > 1, v.paths.Open(w.pos), w.pos.ToString());
+            var prev = pit + Vector3.left * 6; foreach (var q in v.paths.Find(prev, pit + Vector3.right * 6)) { for (float t = 0; t < 1; t += 0.05f) Assert.Greater((Vector3.Lerp(prev, q, t) - pit).magnitude, 1.9f); prev = q; }
+        }
+
         [Test] public void WaysCrossTheRiverOnTheBridge()
         {
             var v = New(); for (int e = 0; e < 5; e++) Finish(v, e);
