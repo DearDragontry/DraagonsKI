@@ -113,10 +113,13 @@ namespace Villages
             smokes.Add(transform.position + Vector3.up * (hut ? 3.4f : 4.8f)); Fx.I.chimneys.Add(smokes[^1]);
         }
 
+        /// <summary>1 or -1: the side of a mill along its z to which the river flows, always towards the lake in the south.</summary>
+        public static float Downstream(Transform mill) => mill.forward.z > 0 ? -1 : 1;
+
         void Update()
         {
             if (plans != null) plans.SetActive(!Game.I.hud.Title || Game.I.V.Epoch == 0);   // the title shows what stands, only an empty meadow shows the plan
-            if (wheel != null) wheel.transform.localRotation = Quaternion.Euler(Time.time * -24 % 360, 0, 0);
+            if (wheel != null) wheel.transform.localRotation = Quaternion.Euler(Time.time * -24 * Downstream(transform) % 360, 0, 0);
             if (hearths == null) return;
             // far away nobody sees the light on the walls, and every light costs
             bool near = (Game.I.player.cam.transform.position - transform.position).sqrMagnitude < 70 * 70; float flicker = site.plan.id == "torch" ? 0.85f + 0.3f * Mathf.PerlinNoise(Time.time * 6, site.id * 3.7f) : 1;

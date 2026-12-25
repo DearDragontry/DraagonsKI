@@ -143,18 +143,20 @@ namespace Villages
             var eye = Game.I.player.cam.transform.position;
             for (spray += dt * 11 * share; spray > 1; spray--)   // where the waterfall hits the lake
                 Burst(Kind.Spray, World.FallFoot(Random.Range(-1.9f, 1.9f)) + Vector3.up * 0.2f, 1, Color.white, Art.Col("day"), 0.35f, new Vector3(0.3f, 0.8f, 0.45f), 0.35f, 0.8f, 1.9f, 3.6f, 0.42f, false, 70);
-            for (wheel += dt * 26 * share; wheel > 1; wheel--)   // the paddles come out of the water on the +z side
+            for (wheel += dt * 45 * share; wheel > 1; wheel--)   // the paddles come out of the water downstream
                 foreach (var m in mills)
                 {
-                    var paddle = Plans.MillAxle + new Vector3(Random.Range(-0.4f, 0.4f), Random.Range(-1.1f, -0.3f), Random.Range(1.1f, 1.5f));
-                    Burst(Kind.Drop, m.TransformPoint(paddle), 1, Art.Col("day"), Art.Col("white"), 0.06f, new Vector3(0, 0.3f, 0), 0.35f, 0.03f, 0.075f, 0.45f, 0.8f, false);
-                    if (Random.value < 0.1f) Burst(Kind.Spray, m.TransformPoint(new Vector3(paddle.x, Lake.Level + 0.1f, 1.1f)), 1, Color.white, Art.Col("day"), 0.2f, new Vector3(0, 0.25f, 0), 0.15f, 0.35f, 0.7f, 1.5f, 0.35f, false);
+                    float down = SiteView.Downstream(m); var paddle = Plans.MillAxle + new Vector3(Random.Range(-0.4f, 0.4f), Random.Range(-1.1f, -0.3f), down * Random.Range(1.1f, 1.5f));
+                    Burst(Kind.Drop, m.TransformPoint(paddle), 1, Art.Col("day"), Art.Col("white"), 0.06f, new Vector3(0, 0.3f, 0), 0.35f, 0.04f, 0.1f, 0.45f, 0.9f, false);
+                    if (Random.value < 0.08f) Burst(Kind.Spray, m.TransformPoint(new Vector3(paddle.x, Lake.Level + 0.1f, down * 1.1f)), 1, Color.white, Art.Col("day"), 0.2f, new Vector3(0, 0.25f, 0), 0.15f, 0.35f, 0.7f, 1.5f, 0.35f, false);
                 }
-            var stones = world.stones;
-            for (ripple += dt * 14 * share; ripple > 1 && stones.Count > 0; ripple--)   // where the current runs against a stone
+            for (ripple += dt * 14 * share; ripple > 1; ripple--)   // where the current runs against a stone, one of those nearby
             {
-                var s = stones[Random.Range(0, stones.Count)]; float side = Random.Range(-0.8f, 0.8f);
-                Burst(Kind.Drop, new Vector3(s.x + side * s.y, Lake.Level + 0.04f, s.z + s.y * Mathf.Sqrt(1 - side * side)), 2, Art.Col("day"), Art.Col("white"), 0.04f, new Vector3(side * 0.3f, 0.75f, 0), 0.2f, 0.02f, 0.045f, 0.3f, 0.75f, false, 25);
+                var s = Vector3.zero; int near = 0;
+                foreach (var o in world.stones) if ((new Vector2(o.x, o.z) - new Vector2(eye.x, eye.z)).sqrMagnitude < 25 * 25 && Random.Range(0, ++near) == 0) s = o;
+                if (near == 0) { ripple = 0; break; }
+                float side = Random.Range(-0.8f, 0.8f);
+                Burst(Kind.Drop, new Vector3(s.x + side * s.y, Lake.Level + 0.04f, s.z + s.y * Mathf.Sqrt(1 - side * side)), 2, Art.Col("day"), Art.Col("white"), 0.04f, new Vector3(side * 0.3f, 0.75f, 0), 0.2f, 0.03f, 0.065f, 0.3f, 0.85f, false, 25);
             }
             for (nature += dt * 6 * share; nature > 1; nature--)
             {
