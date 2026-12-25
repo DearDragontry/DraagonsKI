@@ -47,7 +47,7 @@ namespace Villages
             yield return Snap("00_titel");
             if (Has("-vier")) { yield return Four(Has("-gast")); Done(); yield break; }
             if (Has("-gast") || Has("-gastgeber")) { yield return Together(Has("-gast")); if (V.Guest || Has("-gastgeber")) Done(); yield break; }
-            if (Has("-film")) { yield return new Film(dir, Bare).Run(); Done(); yield break; }
+            if (Has("-film")) { if (Has("-deutsch")) { Options.I.language = 1; Options.Apply(); } yield return new Film(dir, Bare).Run(); Done(); yield break; }
             if (Has("-menues")) { yield return Menus(); Done(); yield break; }
             G.hud.Close();
             int only = Array.IndexOf(args, "-nur") + 1;

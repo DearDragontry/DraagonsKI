@@ -92,21 +92,22 @@ namespace Villages
             return best;
         }
 
-        /// <summary>Starts a new piece now.</summary>
-        public static void Tune() { self.next = self.piece.Count; self.pause = 0; }
+        /// <summary>For the trailer: starts dance music now, one piece of 32 seconds after the other without a pause, the same every time.</summary>
+        public static void Tune() { self.next = self.piece.Count; self.pause = 0; self.film = true; }
+        bool film;
 
         /// <summary>Plays one piece, then leaves a long pause so the music never gets in the way.</summary>
         Villager live;
         void Music(float dt, bool night)
         {
             // in the evening somebody plays by the fire, and the other music waits for them
-            var piper = Game.I.villagers.Find(v => v.Plays);
+            var piper = film ? null : Game.I.villagers.Find(v => v.Plays);
             if (piper != live) { live = piper; next = piece.Count; pause = live != null ? 0.6f : 20; if (live == null) foreach (var a in band) a.Stop(); }
             if (next >= piece.Count)
             {
                 if ((pause -= dt) > 0) return;
-                piece = live != null ? Tones.Compose(new System.Random(Game.I.V.Placed), Mathf.Max(1, Game.I.V.Epoch), false, true) : Tones.Compose(new System.Random(Random.Range(0, int.MaxValue)), Game.I.V.Epoch, night);
-                next = 0; clock = 0; pause = live != null ? 2 : Time.captureDeltaTime > 0 ? 1 : Random.Range(50f, 100f);
+                piece = film ? Tones.Compose(new System.Random(11), Plans.EpochNames.Length - 1, false, true) : live != null ? Tones.Compose(new System.Random(Game.I.V.Placed), Mathf.Max(1, Game.I.V.Epoch), false, true) : Tones.Compose(new System.Random(Random.Range(0, int.MaxValue)), Game.I.V.Epoch, night);
+                next = 0; clock = 0; pause = film ? 32 - piece[piece.Count - 1].time : live != null ? 2 : Random.Range(50f, 100f);
             }
             clock += Mathf.Min(dt, 0.1f);
             for (; next < piece.Count && piece[next].time <= clock; next++)

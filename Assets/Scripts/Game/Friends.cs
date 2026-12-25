@@ -70,6 +70,8 @@ namespace Villages
         public static SaveData Arrive(out int seat) { seat = arrived?.seat ?? 0; var save = arrived?.save; arrived = null; return save; }
 
         // ---------- what moves ----------
+        /// <summary>Players that nobody plays: the trailer moves them, see Film.</summary>
+        public static readonly List<Someone> Cast = new List<Someone>();
         static void Tell(BinaryWriter w)
         {
             w.Write(G.Clock); w.Write(odd);
@@ -96,6 +98,7 @@ namespace Villages
                 all.AddRange(Now.others);
                 if ((wait -= Time.unscaledDeltaTime) <= 0) { wait = Beat; odd = !odd; Now.Share(all[0]); }
             }
+            all.AddRange(Cast);
             foreach (var one in all) if (one != all[0]) Move(one);
             foreach (var gone in new List<Someone>(bodies.Keys)) if (!all.Contains(gone)) { Destroy(bodies[gone].who.gameObject); bodies.Remove(gone); }
         }
@@ -116,7 +119,7 @@ namespace Villages
             b.sit = Mathf.MoveTowards(b.sit, one.sits ? 1 : 0, dt * 2); b.who.Seated(b.sit); if (b.sit > 0) Lower(t, b.sit);
             b.wave -= dt; b.who.Wave(Mathf.Max(0, b.wave));
             b.blow = Mathf.MoveTowards(b.blow, one.works ? 1 : 0, dt * 6); b.who.Load(one.item, Mathf.Min(one.count, 3));
-            b.who.Pose(b.phase, b.swing, one.count > 0, b.blow > 0.1f ? (-70 + 45 * Mathf.Sin(Time.time * 9)) * b.blow : 0);
+            b.who.Pose(b.phase, b.swing, one.count > 0, b.blow > 0.1f ? (-70 + 45 * Mathf.Sin(Time.time * 9 + one.hero * 1.7f)) * b.blow : 0); b.who.Tool(b.blow > 0.1f);
         }
 
         static void Lower(Transform t, float sit) { var p = t.position; p.y = G.world.Floor(p) - Villager.Low * sit; t.position = p; }

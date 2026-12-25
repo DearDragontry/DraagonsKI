@@ -111,7 +111,7 @@ namespace Villages
         public void Talks(float seconds) => talks = seconds;
         public void Wave(float seconds = 1.6f) => wave = seconds;
         /// <summary>Somebody has waved: they wave back, each a little later than the other.</summary>
-        public void Greeted(Someone one) { if (sit == 0 && blow == 0 && one != null) StartCoroutine(Back()); IEnumerator Back() { yield return new WaitForSeconds(Random.Range(0.3f, 1.4f)); Wave(); } }
+        public void Greeted(Someone one) { if (isActiveAndEnabled && sit == 0 && blow == 0 && one != null) StartCoroutine(Back()); IEnumerator Back() { yield return new WaitForSeconds(Random.Range(0.3f, 1.4f)); Wave(); } }
 
         public string Prompt
         {
@@ -351,6 +351,14 @@ namespace Villages
                 if (V.Place(s, slot)) { Hold(what, count - 1); Sfx.At(Names.Sound(what), p, 0.6f); }   // war jemand schneller, sucht die Schleife das nächste Teil
             }
             Hold(what, 0);
+        }
+
+        GameObject tool;
+        /// <summary>Puts the axe into the hand of another player while they work.</summary>
+        public void Tool(bool on)
+        {
+            if (tool == null && on) tool = Art.Make("axe", joints[3], new Vector3(0, -0.27f, 0.02f), Quaternion.Euler(90, 0, 0), Vector3.one);
+            if (tool != null) tool.SetActive(on);
         }
 
         /// <summary>Shows a load that comes from somewhere else, for the other players.</summary>

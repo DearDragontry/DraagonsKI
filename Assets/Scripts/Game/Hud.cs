@@ -548,7 +548,8 @@ namespace Villages
 
         // ---------- laufende Anzeige ----------
         /// <summary>Shows or hides everything over the running game, used by the picture run.</summary>
-        public void ShowPlay(bool on, bool talk = false) { play.style.display = on || talk ? DisplayStyle.Flex : DisplayStyle.None; foreach (var c in play.Children()) c.visible = on || c == bubbles; }
+        public void ShowPlay(bool on, bool talk = false) { play.style.display = on || talk ? DisplayStyle.Flex : DisplayStyle.None; foreach (var c in play.Children()) c.visible = on || c == bubbles; mute = !on; }
+        bool mute;
 
         public void Toast(string text) { toast.text = text; toastTime = 4; }
         public void Banner(string title, string text, float seconds = 6) { bannerTitle.text = title; bannerText.text = text; bannerText.style.display = text == "" ? DisplayStyle.None : DisplayStyle.Flex; bannerTime = seconds; }
@@ -572,8 +573,8 @@ namespace Villages
             coldBox.style.visibility = game.player.cold > 0.3f ? Visibility.Visible : Visibility.Hidden;
             cold.Set(game.player.cold);
             promptText.text = Open ? "" : game.player.prompt ?? (game.player.cold > 0.75f ? T("You are very cold. Go to the fire or into a finished house.") : "");
-            promptText.parent.style.visibility = promptText.text == "" ? Visibility.Hidden : Visibility.Visible;
-            cross.style.visibility = Open ? Visibility.Hidden : Visibility.Visible;
+            promptText.parent.style.visibility = mute || promptText.text == "" ? Visibility.Hidden : Visibility.Visible;
+            cross.style.visibility = Open || mute ? Visibility.Hidden : Visibility.Visible;
             toastTime -= Time.unscaledDeltaTime; bannerTime -= Time.unscaledDeltaTime;
             toast.parent.style.opacity = Mathf.Clamp01(toastTime); banner.style.opacity = Open ? 0 : Mathf.Clamp01(bannerTime);
         }
