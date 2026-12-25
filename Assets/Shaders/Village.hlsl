@@ -225,7 +225,7 @@ half3 Albedo(Varyings i)
         {
             float under = shade + 0.5 * (Noise(p * 0.7, 8) - 0.5) + 0.3 * Fade(s, 4) * (Noise(p * 3.7, 9) - 0.5);
             half3 litter = _Litter.rgb * (1 + strength * (0.7 * small + 1.4 * Layer(s, float3(p.x, 0, p.y) * 11, 11, 4, 10)));
-            color = lerp(color * lerp(1, half3(0.55, 0.68, 0.6), smoothstep(0, 0.8, shade)), litter, 0.45 * Above(under, 0.5, s.size) + 0.35 * Above(under, 0.78, s.size));
+            color = lerp(color * lerp(1, half3(0.55, 0.68, 0.6), smoothstep(0, 0.6, shade)), litter, 0.6 * Above(under, 0.32, s.size) + 0.3 * Above(under, 0.62, s.size));
         }
         half3 worn = SAMPLE_TEXTURE2D_LOD(_WornMap, sampler_LinearClamp, (p - _HeightArea.xy) * _HeightArea.z, 0).rgb;
         float bare = max(worn.r, worn.g * _WornColor.a);

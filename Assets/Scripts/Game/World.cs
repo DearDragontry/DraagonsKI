@@ -192,6 +192,9 @@ namespace Villages
             var ground = Surface(mesh, System.Array.ConvertAll(new[] { "grass", "grass2", "grass3" }, m => new Material(Art.Mat(m))));
             ground.gameObject.AddComponent<MeshCollider>().sharedMesh = mesh;
             grounds = ground.sharedMaterials;
+            // the bed of the lake beyond the ground: nobody sees it, but haze and focus ask how far away things are, and the water leaves no depth
+            var bed = new Mesh { name = "Seegrund", vertices = new[] { new Vector3(-215, -1.9f, -245), new Vector3(-215, -1.9f, ShoreZ - 1), new Vector3(215, -1.9f, ShoreZ - 1), new Vector3(215, -1.9f, -245) }, triangles = new[] { 0, 1, 2, 0, 2, 3 } };
+            bed.RecalculateNormals(); Surface(bed, Art.Mat("stoneDark")).shadowCastingMode = ShadowCastingMode.Off;
 
             lake = Lake.Create(Surface(Facets("See", new Vector2(-211.2f, ShoreZ + 4 - 24 * 8.8f), 8.8f, 48, 60, (i, k) => k < 25, z => z < ShoreZ - 4, (x, z) => Lake.Level, new int[48, 60, 2], out _), new Material[1]));
         }
@@ -347,7 +350,7 @@ namespace Villages
             const int n = MapSize; const float size = MapArea, texel = size / n; var corner = MapCorner;
             var h = lifts = new float[n * n];
             for (int k = 0; k < n; k++) for (int i = 0; i < n; i++) h[k * n + i] = Relief(corner.x + (i + 0.5f) * texel, corner.y + (k + 0.5f) * texel);
-            void Flat(Vector3 at) => Pixels(at, 4, (i, x, z) => h[i] *= Mathf.SmoothStep(0, 1, (new Vector2(x - at.x, z - at.z).magnitude - 2.3f) / 1.6f));
+            void Flat(Vector3 at) => Pixels(at, 5.3f, (i, x, z) => h[i] *= Mathf.SmoothStep(0, 1, (new Vector2(x - at.x, z - at.z).magnitude - 1.7f) / 3.6f));
             foreach (var t in trees) Flat(t.transform.position);
             foreach (var g in gathers) if (g.item != Item.Reed) Flat(g.transform.position);
             map = new Texture2D(n, n, TextureFormat.RFloat, false, true) { name = "Höhenkarte", wrapMode = TextureWrapMode.Clamp };
@@ -470,7 +473,7 @@ namespace Villages
                 var chunks = new Dictionary<Vector2Int, GrassChunk>();
                 foreach (var t in tufts)
                 {
-                    if (Free(new Vector3(t.x, 0, t.y)) < 0.2f) continue;
+                    if (Free(new Vector3(t.x, 0, t.y)) < 0.2f || N() < 0.75f * Land.Forest(t.x, t.y)) continue;   // little light under the trees
                     var key = new Vector2Int(Mathf.FloorToInt(t.x / 24), Mathf.FloorToInt(t.y / 24));
                     if (!chunks.TryGetValue(key, out var c)) chunks[key] = c = new GrassChunk();
                     for (int card = 0; card < 2; card++) Card(c, own.Next(3) == 0 ? 1 : 0, t.x, t.y, t.z + card * 80, 0.32f * t.w, 0.36f * t.w);
