@@ -45,6 +45,7 @@ namespace Villages
             if (Has("-einzeln")) ((UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline).gpuResidentDrawerMode = UnityEngine.Rendering.GPUResidentDrawerMode.Disabled;
             yield return new WaitForSeconds(2);
             yield return Snap("00_titel");
+            if (Has("-vier")) { yield return Four(Has("-gast")); Done(); yield break; }
             if (Has("-gast") || Has("-gastgeber")) { yield return Together(Has("-gast")); if (V.Guest || Has("-gastgeber")) Done(); yield break; }
             if (Has("-film")) { yield return new Film(dir, Bare).Run(); Done(); yield break; }
             if (Has("-menues")) { yield return Menus(); Done(); yield break; }
@@ -160,6 +161,25 @@ namespace Villages
             // jobs are all away, so the number stays the same on both sides
             report.AppendLine("Vergleichszahl " + V.Sum + ", Teile " + V.Placed + ", Muscheln " + V.Shells + ", Bauten " + V.sites.Count + ", Spieler " + V.heroes.Count);
             yield return new WaitForSeconds(guest ? 1 : 25); if (!guest) Check(G.players.Count == 1, "Gast ist wieder gegangen");
+        }
+
+        /// <summary>Four started games at once, "-vier" with "-gastgeber" or "-gast": everybody founds a hut and sets a part, and all have to end up with the same village.</summary>
+        IEnumerator Four(bool guest)
+        {
+            string[] names = { "Bero", "Freya", "Ida", "Tjark" }; int number = Mathf.Max(0, Array.IndexOf(names, args[Array.IndexOf(args, "-vier") + 1])); Options.I.name = names[number];
+            if (!guest) { G.hud.Close(); for (int e = 0; e < 4; e++) foreach (var s in Sample.Build(V, e, 0)) Sample.Raise(V, s); Friends.Open(false); }
+            else { for (int i = 0; i < 40 && !V.Guest; i++) { if (!Friends.Live) Friends.Visit("127.0.0.1"); yield return new WaitForSeconds(2); } G.hud.Close(); Check(V.Guest, "eingelassen: " + Friends.Note); if (!V.Guest) yield break; }
+            G.SetTime(0.4f); G.player.Teleport(new Vector3(number % 2 * 3 - 1.5f, 0.1f, 8 + number / 2 * 3), number % 2 == 0 ? 90 : 270);
+            for (float t = 0; t < 180 && G.players.Count < 4; t += Time.unscaledDeltaTime) yield return null;
+            int sites = V.sites.Count, placed = V.Placed; Check(G.players.Count == 4, "zu viert im Dorf: " + G.players.Count); yield return new WaitForSeconds(8); yield return Snap("75_zu_viert");
+            // everybody in a strip of their own, so that nobody takes the place of another
+            var at = Vector3.zero; for (int i = 0; i < 4000 && at == Vector3.zero; i++) { var p = new Vector3(-40 + number * 22 + UnityEngine.Random.Range(0, 12f), 0, UnityEngine.Random.Range(5, 90f)); if (V.Refuses(Plans.Find("hut").At(p, 0)) == null) at = p; }
+            V.Found("hut", at, 0, V.me); yield return new WaitForSeconds(2); var mine = V.sites.Find(s => (s.plan.pos - at).magnitude < 0.1f); Check(mine != null, "eigene Hütte steht im Plan");
+            if (mine != null) { V.Gather(mine.plan.slots[0].item, 2); yield return new WaitForSeconds(0.6f); V.Place(mine, 0, V.me); }
+            for (float t = 0; t < 40 && (V.sites.Count < sites + 4 || V.Placed < placed + 4); t += Time.unscaledDeltaTime) yield return null;
+            yield return new WaitForSeconds(3); Check(V.sites.Count == sites + 4 && V.Placed == placed + 4, "Bauten " + sites + " auf " + V.sites.Count + ", Teile " + placed + " auf " + V.Placed);
+            report.AppendLine("Vergleichszahl " + V.Sum + ", Teile " + V.Placed + ", Muscheln " + V.Shells + ", Bauten " + V.sites.Count + ", Spieler " + V.heroes.Count);
+            yield return new WaitForSeconds(guest ? 10 : 40); if (!guest) Check(G.players.Count == 1, "Alle Gäste sind wieder gegangen");
         }
 
         /// <summary>Rain on village, lake and forest, whether people run for a roof, and the rainbow afterwards.</summary>
