@@ -112,6 +112,8 @@ namespace Villages
             // "-to [folder]" baut woanders hin, damit eine laufende Fassung nicht gestört wird
             var args = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(args, "-to") + 1;
             string folder = i > 0 && i < args.Length ? args[i] : "Builds/Windows";
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Icon.png");
+            PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Standalone, System.Array.ConvertAll(PlayerSettings.GetIconSizes(UnityEditor.Build.NamedBuildTarget.Standalone, IconKind.Application), _ => icon), IconKind.Application);
             var report = BuildPipeline.BuildPlayer(new[] { ScenePath }, folder + "/Thatchfolk.exe", BuildTarget.StandaloneWindows64, BuildOptions.None);
             Debug.Log("Build: " + report.summary.result + ", " + report.summary.totalSize / 1048576 + " MB");
             if (Application.isBatchMode && report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);

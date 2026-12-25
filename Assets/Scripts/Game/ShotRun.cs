@@ -218,7 +218,7 @@ namespace Villages
         IEnumerator Menus()
         {
             for (int i = 0; i < 3; i++) { G.hud.Show(Page.Settings, i); yield return Snap("2" + i + "_einstellungen"); }
-            G.hud.Show(Page.Help); yield return Snap("23_hilfe"); G.hud.Show(Page.Saves); yield return Snap("25_spielstaende"); G.hud.Close();
+            G.hud.Show(Page.Help); yield return Snap("23_hilfe"); G.hud.Show(Page.Credits); yield return Snap("26_mitwirkende"); G.hud.Show(Page.Saves); yield return Snap("25_spielstaende"); G.hud.Close();
             G.hud.Show(Page.Pause); yield return Snap("24_pause"); G.hud.Close();
             yield return Shot("m0_anfang", new Vector3(0, 0.1f, 3.2f), 180, 5, 0.4f);
             G.hud.ToggleVillage(); yield return Snap("m1_dorffenster_leer"); G.hud.Close(); G.hud.ToggleBuild(); yield return Snap("m1_baufenster"); G.hud.Close();

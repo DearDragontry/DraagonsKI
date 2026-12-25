@@ -6,7 +6,7 @@ using static Villages.Lang;
 
 namespace Villages
 {
-    public enum Page { Title, Pause, Settings, Help, Saves, Friends }
+    public enum Page { Title, Pause, Settings, Help, Saves, Friends, Credits }
 
     /// <summary>Display, title and pause menu, settings, and the village window with upgrades and tasks.</summary>
     public class Hud : MonoBehaviour
@@ -188,7 +188,7 @@ namespace Villages
             menu.style.alignItems = title ? Align.FlexStart : Align.Center;
             menu.style.paddingLeft = title ? 90 : 0;
             menu.style.backgroundColor = Dark(title ? 0 : 0.6f);
-            if (title) TitlePage(); else if (page == Page.Pause) PausePage(); else if (page == Page.Help) HelpPage(); else if (page == Page.Saves) SavesPage(); else if (page == Page.Friends) FriendsPage(); else SettingsPage();
+            if (title) TitlePage(); else if (page == Page.Pause) PausePage(); else if (page == Page.Help) HelpPage(); else if (page == Page.Saves) SavesPage(); else if (page == Page.Friends) FriendsPage(); else if (page == Page.Credits) CreditsPage(); else SettingsPage();
         }
 
         void TitlePage()
@@ -326,6 +326,21 @@ namespace Villages
                     var stone = Look.Paint(new VisualElement { pickingMode = PickingMode.Ignore }, (p, w, h) => Look.Board(p, w, h, Art.Col("stoneDark"), 1)); Pad(stone, 5, 13); stone.style.minWidth = 42; stone.style.alignItems = Align.Center; stone.style.marginRight = 5; one.Add(stone);
                     Text(stone, 22, true).text = cap;
                 }
+            }
+            var credits = Btn(Foot(front), T("Credits"), () => Show(Page.Credits)); credits.style.marginTop = 0; credits.style.marginLeft = 12; credits.style.width = 220;
+        }
+
+        /// <summary>Who made what, and the licences that have to travel with the game.</summary>
+        void CreditsPage()
+        {
+            var (c, front) = House(menu, 1120, T("Credits"));
+            Text(c, 30, true).text = "Thatchfolk " + Application.version;
+            Small(c, T("A game by {0}. Models, sound recipes, texts and code were made with the help of Claude, an AI by Anthropic.", Application.companyName));
+            Small(c, T("Sounds mixed with earshot. Made with Unity.")).style.marginBottom = 10;
+            foreach (var (what, file) in new[] { (T("Headings: Skranji"), "Skranji"), (T("Text: Alegreya Sans"), "AlegreyaSans"), (T("Playing together: Facepunch.Steamworks"), "Steam") })
+            {
+                var head = Text(c, 25, true); head.text = what; head.style.marginTop = 14;
+                Small(c, Resources.Load<TextAsset>("Licences/" + file).text).style.fontSize = 17;
             }
             Foot(front);
         }

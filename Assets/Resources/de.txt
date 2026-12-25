@@ -405,3 +405,9 @@ Steam is not running. Start it, then start the game again.	Steam läuft nicht. S
 Visit a friend by address	Freund per Adresse besuchen
 At home in the same network, without Steam.	Zu Hause im selben Netzwerk, ohne Steam.
 Visit	Besuchen
+Credits	Mitwirkende
+A game by {0}. Models, sound recipes, texts and code were made with the help of Claude, an AI by Anthropic.	Ein Spiel von {0}. Modelle, Geräuschrezepte, Texte und Programm entstanden mit Hilfe von Claude, einer KI von Anthropic.
+Sounds mixed with earshot. Made with Unity.	Geräusche mit earshot gemischt. Mit Unity gemacht.
+Headings: Skranji	Überschriften: Skranji
+Text: Alegreya Sans	Text: Alegreya Sans
+Playing together: Facepunch.Steamworks	Gemeinsam spielen: Facepunch.Steamworks

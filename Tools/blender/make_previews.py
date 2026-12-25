@@ -52,7 +52,7 @@ def model(name, cache):
     return [o for o in cache[file] if not group or o.name.split(".")[0] == group]
 
 
-def picture(slots, name):
+def picture(slots, name, wide=512, path=None):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene, cache, corners = bpy.context.scene, {}, []
     parts = [line.split() for line in open(os.path.join(slots, name + ".txt"))]
@@ -69,7 +69,7 @@ def picture(slots, name):
     right, up = look @ Vector((1, 0, 0)), look @ Vector((0, 1, 0))
     x, y = [right.dot(c) for c in corners], [up.dot(c) for c in corners]
     camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
-    camera.data.type, camera.data.ortho_scale, camera.data.clip_end = "ORTHO", max(max(x) - min(x), (max(y) - min(y)) * 2) * 1.06, 500
+    camera.data.type, camera.data.ortho_scale, camera.data.clip_end = "ORTHO", max(max(x) - min(x), (max(y) - min(y)) * wide / 256) * 1.06, 500
     camera.rotation_mode, camera.rotation_quaternion = "QUATERNION", look
     camera.location = right * (max(x) + min(x)) / 2 + up * (max(y) + min(y)) / 2 + look @ Vector((0, 0, 100))
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
@@ -82,9 +82,9 @@ def picture(slots, name):
     sky = scene.world.node_tree.nodes["Background"].inputs
     sky[0].default_value, sky[1].default_value = (0.62, 0.74, 0.95, 1), 0.75
     scene.camera, scene.render.engine, scene.cycles.samples, scene.cycles.use_denoising = camera, "CYCLES", 48, False
-    scene.render.resolution_x, scene.render.resolution_y, scene.render.film_transparent = 512, 256, True
+    scene.render.resolution_x, scene.render.resolution_y, scene.render.film_transparent = wide, 256, True
     scene.view_settings.view_transform, scene.render.image_settings.color_mode = "Standard", "RGBA"
-    scene.render.filepath = os.path.join(OUT, name + ".png")
+    scene.render.filepath = path or os.path.join(OUT, name + ".png")
     bpy.ops.render.render(write_still=True)
 
 
@@ -92,3 +92,5 @@ if __name__ == "__main__":
     folder, ids = sys.argv[1], sys.argv[2:]
     for one in ids or sorted(f[:-4] for f in os.listdir(folder)):
         picture(folder, one)
+    if not ids:
+        picture(folder, "hut", 256, os.path.join(OUT, "../../Icon.png"))   # the icon of the game
