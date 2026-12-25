@@ -111,7 +111,7 @@ namespace Villages
             axe.localRotation = Quaternion.Euler(-12 + 75 * Mathf.Sin(swing * Mathf.PI), -18, 6);
             axe.localPosition += Vector3.down * (0.8f * low);   // nobody holds an axe up while sitting by the fire
             waving = Mathf.Max(0, waving - dt); float up = Mathf.SmoothStep(0, 1, Mathf.Min(waving, 1.4f - waving) * 5);
-            if (palm == null && waving + stroking > 0) { palm = Art.Person("v_fore", "", n => n, cam.transform, Vector3.zero); palm.localScale = new Vector3(0.8f, 1.27f, 0.8f); Unmirrored(palm); }
+            if (palm == null && waving + stroking > 0) { palm = Art.Person("palm", "", n => n, cam.transform, Vector3.zero); palm.localScale = new Vector3(0.9f, 1.15f, 0.9f); Unmirrored(palm); }
             if (palm != null) palm.gameObject.SetActive(waving + stroking > 0);
             if (up > 0)
             {

@@ -18,10 +18,10 @@ shot = strips.new_image("film", os.path.join(film, pictures[0]), 1, 1, fit_metho
 for name in pictures[1:]:
     shot.elements.append(name)
 sound = strips.new_sound("sound", os.path.join(film, "ton.wav"), 2, 1)
-for second, loud in ((0, 1.4), (29, 1.4), (30, 4)):  # after the hammering of the first half come quiet scenes: rain, river, fire
+for second, loud in ((0, 1.1), (29, 1.1), (30, 3.2)):  # after the hammering of the first half come quiet scenes: rain, river, fire
     sound.volume = loud
     sound.keyframe_insert("volume", frame=1 + second * RATE)
-strips.new_sound("music", os.path.join(film, "musik.wav"), 5, 1).volume = 1.2
+strips.new_sound("music", os.path.join(film, "musik.wav"), 5, 1).volume = 0.95
 title = strips.new_image("title", os.path.abspath(logo), 3, end - int(TITLE * RATE), fit_method="ORIGINAL")
 title.frame_final_end = end + 1
 title.transform.offset_y = 230  # in the sky above the village

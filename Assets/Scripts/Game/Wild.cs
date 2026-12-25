@@ -61,7 +61,7 @@ namespace Villages
         /// <summary>A player has stroked it: it stays close to them for a while.</summary>
         public void Stroked(Someone one)
         {
-            Pop.Play(body.gameObject); Sfx.At(kind.id switch { "duck" => "quack", "crow" => "caw", "boar" => "grunt", "dog" => "bark", _ => "soft" }, transform.position, 0.4f); Fx.Leaves(transform.position + Vector3.up * 0.4f, 0.4f, 3);
+            Sfx.At(kind.id switch { "duck" => "quack", "crow" => "caw", "boar" => "grunt", "dog" => "bark", _ => "soft" }, transform.position, 0.4f); Fx.Leaves(transform.position + Vector3.up * 0.4f, 0.4f, 3);
             if (V.Guest) return;
             trust = 1; friend = one; fond = 45; alarm = 0; wait = 1; if (pose != Pose.Fly) pose = Pose.Stand; Game.I.chatter.Near(transform.position, 25, Talk.Tame, one.hero);
         }
@@ -315,6 +315,7 @@ namespace Villages
             // the eyes stay on whoever is near
             bool eyes = seen != null && far < kind.alert * 1.1f && pose != Pose.Graze && alarm <= 0; var d = eyes ? transform.InverseTransformPoint(seen.at + Vector3.up * 1.4f) - build.head : Vector3.zero;
             float turn = eyes ? Mathf.Clamp(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -78, 78) : 40 * (1 - bow) * (1 - go) * (Mathf.PerlinNoise(own, t * 0.25f) - 0.5f);
+            if (fond > 0 && !Tame) turn *= 0.6f;   // a glance to the side, not a stare with both eyes
             look = Mathf.Lerp(look, turn, dt * 5);
             head.localRotation = Quaternion.Euler(bow * (build.neck + 5 * Mathf.Sin(t * 5 + own)) + go * (1 - run) * 6 * beat + run * 14 + 24 * sit, look, 0);
         }

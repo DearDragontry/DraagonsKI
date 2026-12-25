@@ -802,6 +802,16 @@ def creatures():
     m.done()
 
 
+def hand():
+    """The open hand of the player, seen from close by: like v_fore, but with fingers."""
+    m = Model("palm")
+    m.cone("linen", (0, -0.075, 0), 0.05, 0.053, 0.075, 8).cone("skin", (0, -0.24, 0), 0.027, 0.043, 0.2, 7)
+    m.box("skin", (0, -0.262, 0), (0.03, 0.062, 0.08)).box("skin", (0, -0.268, 0.05), (0.02, 0.066, 0.021), (-32, 0, 0))
+    for k, long in enumerate((0.044, 0.054, 0.058, 0.05)):   # from the little finger to the forefinger
+        m.box("skin", (0, -0.29 - long / 2, -0.03 + 0.02 * k), (0.021, long, 0.0165), ((k - 1.5) * -5, 0, 0))
+    m.done()
+
+
 def tools():
     m = Model("axe")   # grip at the origin, head at the top, blade towards +z
     m.cone("oak", (0, -0.13, -0.012), 0.036, 0.029, 0.33, 7, (3, 0, 0)).cone("oak", (0, 0.195, 0.004), 0.029, 0.035, 0.37, 7, (-1, 0, 0))
@@ -838,7 +848,7 @@ def write(ob):
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for f in (post, plank, wheel, palisade, thatch, wattle, daub, goods, nature, trees, places, homes, creatures, tools):
+    for f in (post, plank, wheel, palisade, thatch, wattle, daub, goods, nature, trees, places, homes, creatures, hand, tools):
         rnd.seed(f.__name__)   # so a change in one group leaves the others as they are
         f()
     os.makedirs(OUT, exist_ok=True)
