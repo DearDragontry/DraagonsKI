@@ -699,7 +699,7 @@ namespace Villages
             var bounce = (Vector4)(Firelight.linear * (0.022f * fireLight.intensity * Night)); bounce.w = 1 / 40f;
             Shader.SetGlobalVector("_FireBounce", bounce);
             Hearths(); Feet();
-            Art.Mat("glass").color = Color.Lerp(Art.Col("glass"), Art.Col("ember") * 1.8f, Night);   // light behind the windows
+            Art.Mat("glass").color = Color.Lerp(Art.Col("glass"), Art.Col("ember") * new Color(1.9f, 1.35f, 1.3f), Night);   // light behind the windows: with equal shares it would clip to lemon yellow
             Art.Mat("lantern").SetFloat("_Glow", Mathf.Lerp(0.45f, 2.4f, Night));   // nobody lights a lantern by day
             for (int i = 0; i < flames.Length; i++)
             {
