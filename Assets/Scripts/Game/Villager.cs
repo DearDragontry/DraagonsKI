@@ -87,6 +87,25 @@ namespace Villages
         // ---------- talking with the players ----------
         /// <summary>A new wish: they will come and say so.</summary>
         public void Wishes() => told = false;
+        Villager mate; float talks;
+        /// <summary>True while they stroll about with nothing on their mind.</summary>
+        public bool Idle => job < 0 && follow < 0 && told && mate == null && sit == 0 && person.wish == Wish.None;
+        /// <summary>Two neighbours walk up to each other for a chat of two lines, the second answers the first.</summary>
+        public void Meet(Villager other, string first, string answer, int hero) { mate = other; other.mate = this; StartCoroutine(Chat(other, first, answer, hero)); }
+        IEnumerator Chat(Villager other, string first, string answer, int hero)
+        {
+            for (float t = 0; t < 12 && Flat(other.transform.position - transform.position).magnitude > 1.9f; t += Time.deltaTime) yield return null;
+            if (Flat(other.transform.position - transform.position).magnitude < 2.2f)
+            {
+                yield return new WaitForSeconds(0.6f); Tells(first, hero);
+                yield return new WaitForSeconds(4.2f); other.Tells(answer, hero);
+                yield return new WaitForSeconds(4);
+            }
+            mate = other.mate = null;
+        }
+        void Tells(string text, int hero) { quiet = 25; V.Do(new Op { what = Deed.Say, who = -1, a = person.n, b = hero, text = text }); }
+        /// <summary>The hand moves with the words.</summary>
+        public void Talks(float seconds) => talks = seconds;
         public void Wave(float seconds = 1.6f) => wave = seconds;
         /// <summary>Somebody has waved: they wave back, each a little later than the other.</summary>
         public void Greeted(Someone one) { if (sit == 0 && blow == 0 && one != null) StartCoroutine(Back()); IEnumerator Back() { yield return new WaitForSeconds(Random.Range(0.3f, 1.4f)); Wave(); } }
@@ -160,6 +179,7 @@ namespace Villages
             while (true)
             {
                 if (follow >= 0) { yield return Follow(); continue; }
+                if (mate != null) { if (Flat(mate.transform.position - transform.position).magnitude > 1.6f) yield return Walk(mate.transform.position, 1.4f, 0.6f, 1.5f); else { Face(mate.transform.position); yield return null; } continue; }
                 if (!told && person.wish != Wish.None) { yield return Tell(); continue; }
                 if (person.wish == Wish.Fire && TakeSeat()) { yield return Rest(); continue; }
                 if (job < 0)
@@ -167,7 +187,7 @@ namespace Villages
                     if (Rain.Now > 0.3f && Shelter() is Site roof) { yield return Dry(roof); continue; }
                     if ((Game.I.world.Night > 0.1f || Random.value < 0.25f) && Random.value < 0.5f && TakeSeat()) { yield return Rest(); continue; }
                     yield return Walk(FreeSpot(), 0.2f, 0.5f);
-                    for (float t = Random.Range(2, 7f); t > 0 && follow < 0 && told; t -= Time.deltaTime) yield return null;
+                    for (float t = Random.Range(2, 7f); t > 0 && follow < 0 && told && mate == null; t -= Time.deltaTime) yield return null;
                     continue;
                 }
                 var raw = Village.JobRaw[job];
@@ -432,6 +452,7 @@ namespace Villages
             Bend(0, a - 4 * swing, 0, Mathf.Max(0, -lift) + 6 * swing); Bend(1, -a - 4 * swing, 0, Mathf.Max(0, lift) + 6 * swing);   // the knee bends while the leg comes forward
             if (blow != 0) { Bend(2, blow, 8, -45); Bend(3, blow, -8, -45); return; }
             if (wave > 0) { float up = Mathf.Clamp01(wave * 4); Bend(2, -165 * up, -14 + 10 * Mathf.Sin(Time.time * 11), -28 * up); }
+            else if ((talks -= Time.deltaTime) > 0) { float up = Mathf.Clamp01(talks * 2) * still; Bend(2, (-34 + 12 * Mathf.Sin(Time.time * 5.3f)) * up, -8 - 8 * Mathf.Sin(Time.time * 3.1f) * up, -16 - (52 + 14 * Mathf.Sin(Time.time * 6.7f)) * up); }
             else Bend(2, -a + rest + 4, -5 - rest, -16 - 10 * swing - Mathf.Max(0, a) * 0.5f);
             if (load) Bend(3, -105, -4, -80); else Bend(3, a - rest + 4, 5 + rest, -16 - 10 * swing - Mathf.Max(0, -a) * 0.5f);
             void Bend(int i, float pitch, float roll, float joint) { limbs[i].localRotation = Quaternion.Euler(pitch, 0, roll); joints[i].localRotation = Quaternion.Euler(joint, 0, 0); }

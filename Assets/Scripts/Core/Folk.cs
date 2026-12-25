@@ -68,7 +68,23 @@ namespace Villages
         public static readonly string[] Sit = { "Room for one more? Always!", "Rest your legs, {1}.", "Sit, sit. The work won't run away." };
         public static readonly string[] Rain = { "Quick, under a roof!", "The fields will be glad of the rain.", "You are getting soaked, {1}!", "A good roof is worth all the work now." };
         public static readonly string[] Bow = { "Look up! A rainbow!", "A rainbow! That brings luck.", "Smell that? The earth after the rain." };
-        public static readonly string[][] All = { Build, Bring, Work, Rest, Fire, Walk, Thanks, Sulk, Hello, Friend, Night, Heavy, Cold, Tree, Two, Built, Animal, Tame, Sit, Rain, Bow };
+        /// <summary>Chats of two villagers, always a line and its answer. The first two are about rain, from the third on they fit any time, the third also at night.</summary>
+        public static readonly string[] Gossip =
+        {
+            "Rain again.", "My roof holds. Yours too?",
+            "The old ones say it never rains twice from one cloud.", "The old ones never lived by a lake.",
+            "I heard the owl last night.", "It hears you too. Every night.",
+            "Have you seen what {1} has built?", "Seen it? I carried half of it!",
+            "I dreamed of a house with two floors.", "And who sweeps the stairs?",
+            "My bread did not rise today.", "Then we call it flat bread.",
+            "The goats got out again.", "I know. They are in my beans.",
+            "{1} never seems to sit down.", "Somebody has to work around here.",
+            "Did a fish jump, or was that you?", "I was only washing my feet.",
+            "Do you believe in the ghost by the waterfall?", "No. But I greet it, to be safe.",
+            "We should have a feast.", "We had one yesterday.",
+            "How many logs does a house need?", "One more than you have."
+        };
+        public static readonly string[][] All = { Build, Bring, Work, Rest, Fire, Walk, Thanks, Sulk, Hello, Friend, Night, Heavy, Cold, Tree, Two, Built, Animal, Tame, Sit, Rain, Bow, Gossip };
 
         /// <summary>How a villager puts their wish. The same words for every player.</summary>
         public static string Of(Person p)

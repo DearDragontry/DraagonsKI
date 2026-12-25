@@ -11,13 +11,13 @@ namespace Villages
     {
         const float Step = 0.5f;
         readonly System.Random luck = new System.Random(); readonly Dictionary<(int, int), float> greeted = new Dictionary<(int, int), float>();
-        float wait, hush;
+        float wait, hush, gossip = 12;
         static Village V => Game.I.V;
 
         void Update()
         {
             if (Game.I.hud.Title || V.Guest || Time.timeScale == 0 || (wait -= Time.deltaTime) > 0) return;
-            wait = Step; hush -= Step;
+            wait = Step; hush -= Step; if ((gossip -= Step) <= 0) { gossip = luck.Next(14, 34); Neighbours(); }
             foreach (var v in Game.I.villagers)
             {
                 var p = v.person; v.quiet -= Step; p.left -= Step;
@@ -25,6 +25,17 @@ namespace Villages
                 else if (p.left <= 0) { V.Do(new Op { what = Deed.Fade, who = -1, a = p.n }); Say(v, Talk.Sulk, -1); }
                 else Promise(v, p);
                 if (hush <= 0 && v.quiet <= 0) Remark(v, p);
+            }
+        }
+
+        /// <summary>Two villagers near a player get talking, about the village, the weather or the player.</summary>
+        void Neighbours()
+        {
+            foreach (var a in Game.I.villagers)
+            {
+                if (!a.Idle || Game.I.Nearest(a.transform.position, out float far) is not Someone who || far > 16) continue;
+                var b = Game.I.villagers.Find(v => v != a && v.Idle && (v.transform.position - a.transform.position).magnitude < 11); if (b == null) continue;
+                int from = Rain.Now > 0.3f ? luck.Next(2) : Game.I.world.Night > 0.6f ? 2 : luck.Next(2, Talk.Gossip.Length / 2); a.Meet(b, Talk.Gossip[from * 2], Talk.Gossip[from * 2 + 1], who.hero); return;
             }
         }
 

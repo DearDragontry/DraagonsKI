@@ -177,6 +177,13 @@ namespace Villages
             rain.Set(false); yield return new WaitForSeconds(1);
             G.SetTime(0.68f); yield return null; yield return null; var away = -(Vector3)Shader.GetGlobalVector("_SunAt");
             rain.Set(false); yield return Shot("84_regenbogen", new Vector3(0, 0.2f, 30), Mathf.Atan2(away.x, away.z) * Mathf.Rad2Deg, -8, 0.68f, 0.5f);
+            rain.Clear(); G.SetTime(0.42f); yield return new WaitForSeconds(3);
+            var one = G.villagers.Find(v => v.Idle); var two = G.villagers.Find(v => v != one && v.Idle);
+            if (one != null && two != null)
+            {
+                var at = new Vector3(3, 0, 26); one.transform.position = at; two.transform.position = at + new Vector3(1.5f, 0, 0); one.Meet(two, Talk.Gossip[6], Talk.Gossip[7], V.me);
+                G.player.Teleport(at + new Vector3(0.7f, 0.1f, -4), 0); yield return new WaitForSeconds(3); yield return Snap("85_plausch");
+            }
         }
 
         IEnumerator Animals()

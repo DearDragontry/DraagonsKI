@@ -90,7 +90,7 @@ namespace Villages
                 if (Body(p) is Villager v) { v.Wave(2.4f); Fx.Joy(v.transform.position + Vector3.up * 1.9f); chatter.Say(v, Talk.Thanks, who); }
             };
             V.Greeted += (p, who, follow) => { if (Body(p) is Villager v) { v.Wave(); if (follow) v.follow = who; } };
-            V.Said += (p, text, who) => { if (Body(p) is Villager v) hud.Say(v, T(text, "", NameOf(who))); };
+            V.Said += (p, text, who) => { if (Body(p) is Villager v) { v.Talks(1.2f + text.Length * 0.04f); hud.Say(v, T(text, "", NameOf(who))); } };
             V.Felled += world.OnFelled; var rain = gameObject.AddComponent<Rain>(); V.Rained += rain.Begin;
             V.Waved += who =>
             {

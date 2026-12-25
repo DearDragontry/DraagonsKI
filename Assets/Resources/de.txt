@@ -435,3 +435,27 @@ A good roof is worth all the work now.	Jetzt zeigt sich, was ein gutes Dach wert
 Look up! A rainbow!	Schau nach oben! Ein Regenbogen!
 A rainbow! That brings luck.	Ein Regenbogen! Das bringt Glück.
 Smell that? The earth after the rain.	Riechst du das? Die Erde nach dem Regen.
+Rain again.	Schon wieder Regen.
+My roof holds. Yours too?	Mein Dach hält. Deins auch?
+The old ones say it never rains twice from one cloud.	Die Alten sagen, aus einer Wolke regnet es nie zweimal.
+The old ones never lived by a lake.	Die Alten haben nie an einem See gewohnt.
+I heard the owl last night.	Ich habe letzte Nacht die Eule gehört.
+It hears you too. Every night.	Sie hört dich auch. Jede Nacht.
+Have you seen what {1} has built?	Hast du gesehen, was {1} gebaut hat?
+Seen it? I carried half of it!	Gesehen? Ich habe die Hälfte getragen!
+I dreamed of a house with two floors.	Ich habe von einem Haus mit zwei Stockwerken geträumt.
+And who sweeps the stairs?	Und wer fegt die Treppe?
+My bread did not rise today.	Mein Brot ist heute nicht aufgegangen.
+Then we call it flat bread.	Dann nennen wir es Fladen.
+The goats got out again.	Die Ziegen sind schon wieder ausgebüxt.
+I know. They are in my beans.	Ich weiß. Sie sind in meinen Bohnen.
+{1} never seems to sit down.	{1} setzt sich nie hin.
+Somebody has to work around here.	Einer muss hier ja arbeiten.
+Did a fish jump, or was that you?	War das ein Fisch, oder warst du das?
+I was only washing my feet.	Ich habe mir nur die Füße gewaschen.
+Do you believe in the ghost by the waterfall?	Glaubst du an den Geist am Wasserfall?
+No. But I greet it, to be safe.	Nein. Aber ich grüße ihn, sicher ist sicher.
+We should have a feast.	Wir sollten ein Fest feiern.
+We had one yesterday.	Gestern hatten wir doch eins.
+How many logs does a house need?	Wie viele Stämme braucht ein Haus?
+One more than you have.	Einen mehr, als du hast.
