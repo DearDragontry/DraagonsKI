@@ -67,13 +67,13 @@ namespace Villages
             int covered = System.Array.FindIndex(site.plan.phases, x => x.StartsWith("Wattle")), coat = System.Array.FindIndex(site.plan.phases, x => x is "Clay daub" or "White plaster");
             if (site.Complete && covered >= 0 && coat > covered) for (int i = 0; i < solid.Length; i++) if (site.plan.slots[i].phase == covered) solid[i].GetComponent<Renderer>().enabled = false;   // nobody sees the rods in the clay again
             if (site.Complete && hearths == null && site.plan.villagers > 0 && site.plan.id != "timber") MoveIn();
-            if (site.Complete && !furnished && (site.plan.id is "oven" or "well" or "granary" or "pen" or "workshop" or "hall" or "timber" or "mill" or "torch" or "tower" or "bench")) Furnish();
+            if (site.Complete && !furnished && (site.plan.id is "oven" or "well" or "granary" or "pen" or "workshop" or "hall" or "timber" or "mill" or "torch" or "tower" or "bench" or "bridge" or "footbridge")) Furnish();
         }
 
         /// <summary>What stands in and around a finished building that is no plain home.</summary>
         void Furnish()
         {
-            furnished = true; if (site.plan.id is not ("torch" or "tower" or "bench")) Art.Make("d_" + site.plan.id, transform, Vector3.zero);
+            furnished = true; if (site.plan.id is not ("torch" or "tower" or "bench" or "bridge" or "footbridge")) Art.Make("d_" + site.plan.id, transform, Vector3.zero);
             void Smoke(float x, float y, float z) { smokes.Add(transform.TransformPoint(x, y, z)); Fx.I.chimneys.Add(smokes[^1]); }
             void Lights(float power, float range, params Vector3[] at) { glow = power; hearths = System.Array.ConvertAll(at, p => World.PointLight(transform, p, range)); }
             switch (site.plan.id)
@@ -88,8 +88,9 @@ namespace Villages
                 case "mill":
                     wheel = new GameObject("Mühlrad"); wheel.transform.SetParent(transform, false); wheel.transform.localPosition = Plans.MillAxle;
                     for (int i = 0; i < solid.Length; i++) if (site.plan.slots[i].phase == 4) solid[i].transform.SetParent(wheel.transform, true);
-                    Fx.I.mills.Add(transform);
+                    Fx.I.mills.Add(transform); Game.I.world.Foam(transform.TransformPoint(Plans.MillAxle), 0.9f);
                     break;
+                case "bridge" or "footbridge": foreach (var pile in site.plan.slots) if (pile.phase == 0) Game.I.world.Foam(site.ToWorld(pile.Center), 0.12f); break;
                 case "pen": Game.I.world.Fold(transform.TransformPoint(-0.8f, 0, 1.2f)); break;
             }
         }

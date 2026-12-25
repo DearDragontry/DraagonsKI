@@ -379,6 +379,9 @@ namespace Villages
             lake.SetFlow(Flow.Map((x, z) => z < ShoreZ - GroundCell ? -1.6f : Seen(x, z), things, cliffs.ConvertAll(Flow.Rim)), Flow.Stream(things));
         }
 
+        /// <summary>Foam around a finished building that stands in the water.</summary>
+        public void Foam(Vector3 at, float radius) => lake.Foam(new Flow.Thing { at = new Vector2(at.x, at.z), radius = radius, foam = 0.95f });
+
         /// <summary>Where many feet leave bare earth: red around the fire and on the ways to the houses, green around the workplaces from the second epoch on, blue floors. Alpha is 0 where no grass grows.</summary>
         void Worn()
         {

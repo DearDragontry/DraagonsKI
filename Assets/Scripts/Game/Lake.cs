@@ -15,7 +15,7 @@ namespace Villages
         /// <summary>Layers the mirror leaves out: the lake itself, tufts of grass, and what hangs on the player's camera.</summary>
         public const int Water = 4, Tufts = 8, InHand = 9;
 
-        Camera mirror; Renderer surface; RenderTexture picture;
+        Camera mirror; Renderer surface; RenderTexture picture; Texture2D currents;
         readonly Plane[] frustum = new Plane[6];
 
         public static Lake Create(MeshRenderer surface)
@@ -32,11 +32,19 @@ namespace Villages
         public void SetFlow(Color[] map, Color[] stream)
         {
             Texture2D Picture(int w, int h, Color[] from) { var t = new Texture2D(w, h, TextureFormat.RGBAHalf, false, true) { name = "Strömung", wrapMode = TextureWrapMode.Clamp }; t.SetPixels(from); t.Apply(false); return t; }
-            var m = surface.sharedMaterial; m.SetTexture("_FlowMap", Picture(Flow.Width, Flow.Depth, map)); var currents = Picture(Flow.StreamWidth, Flow.StreamDepth, stream); m.SetTexture("_StreamMap", currents);
+            var m = surface.sharedMaterial; m.SetTexture("_FlowMap", Picture(Flow.Width, Flow.Depth, map)); currents = Picture(Flow.StreamWidth, Flow.StreamDepth, stream); m.SetTexture("_StreamMap", currents);
             var area = new Vector4(Flow.StreamCorner.x, Flow.StreamCorner.y, 1 / (Flow.StreamWidth * Flow.StreamTexel), 1 / (Flow.StreamDepth * Flow.StreamTexel)); m.SetVector("_StreamArea", area);
             Shader.SetGlobalTexture("_HazeStream", currents); Shader.SetGlobalVector("_HazeStreamArea", area);   // mist lies over the same water
             m.SetColor("_FoamColor", Art.Col("white"));
             m.SetVector("_FlowArea", new Vector4(Flow.Corner.x, Flow.Corner.y, 1 / (Flow.Width * Flow.Texel), 1 / (Flow.Depth * Flow.Texel)));
+        }
+
+        /// <summary>Foam around something new in river or brook, such as the piles of a bridge.</summary>
+        public void Foam(Flow.Thing t)
+        {
+            var area = Flow.Reach(t); if (area.width <= 0 || area.height <= 0) return;
+            var part = currents.GetPixels(area.x, area.y, area.width, area.height); Flow.Stand(part, area, t);
+            currents.SetPixels(area.x, area.y, area.width, area.height, part); currents.Apply(false);
         }
 
         void Awake()

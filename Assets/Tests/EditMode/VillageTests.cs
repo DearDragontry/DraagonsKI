@@ -239,6 +239,24 @@ namespace Villages.Tests
             finally { UnityEngine.Object.DestroyImmediate(world.gameObject); }
         }
 
+        [Test] public void TheRiverRunsAroundItsStones()
+        {
+            var at = new Vector2(Land.RiverX(20), 20); var stone = new Flow.Thing { at = at, radius = 0.6f, hold = 1 };
+            var free = Flow.Stream(new List<Flow.Thing>()); var led = Flow.Stream(new List<Flow.Thing> { stone });
+            Color See(Color[] map, Vector2 p) { var q = (p - Flow.StreamCorner) / Flow.StreamTexel; return map[(int)q.y * Flow.StreamWidth + (int)q.x]; }
+            Vector2 Way(Color c) => new Vector2(c.r, c.g);
+            Assert.Less(Way(See(led, at)).magnitude, 0.01f, "through the stone");
+            var before = at + new Vector2(0, 0.8f); var beside = at + new Vector2(0.8f, 0);
+            Assert.Less(Way(See(led, before)).magnitude, 0.7f * Way(See(free, before)).magnitude, "against the stone"); Assert.Greater(Way(See(led, beside)).magnitude, 1.1f * Way(See(free, beside)).magnitude, "beside the stone");
+            Assert.AreEqual(See(free, at + Vector2.up * 6), See(led, at + Vector2.up * 6)); Assert.Greater(See(led, before).a, 0.5f);
+
+            // drawing only the part around the stone gives the same picture
+            var area = Flow.Reach(stone); var part = new Color[area.width * area.height];
+            for (int k = 0; k < area.height; k++) Array.Copy(free, (area.y + k) * Flow.StreamWidth + area.x, part, k * area.width, area.width);
+            Flow.Stand(part, area, stone);
+            for (int k = 0; k < area.height; k++) for (int i = 0; i < area.width; i++) Assert.AreEqual(led[(area.y + k) * Flow.StreamWidth + area.x + i], part[k * area.width + i]);
+        }
+
         [Test] public void ParticlesKeepTheirLimits()
         {
             var fx = Fx.Create();
