@@ -260,7 +260,7 @@ namespace Villages.Tests
 
         [Test] public void MasksKeepTheirAreaInTheDistance()
         {
-            foreach (string name in new[] { "broad", "needle", "tuft", "wheat", "blade" })
+            foreach (string name in new[] { "broad", "needle", "tuft", "clump", "wheat", "blade" })
             {
                 var mask = Masks.Get(name); float first = 0;
                 for (int level = 0; level < Masks.Levels; level++)

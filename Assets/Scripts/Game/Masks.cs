@@ -100,6 +100,11 @@ namespace Villages
                     Blade(0.5f, 0.11f, 0.5f, 0.5f, 0.54f, 0.97f); Blade(0.4f, 0.1f, 0.33f, 0.42f, 0.24f, 0.84f); Blade(0.6f, 0.1f, 0.68f, 0.4f, 0.8f, 0.78f);
                     Blade(0.3f, 0.09f, 0.18f, 0.3f, 0.05f, 0.55f); Blade(0.7f, 0.09f, 0.83f, 0.27f, 0.96f, 0.48f); Blade(0.46f, 0.08f, 0.42f, 0.3f, 0.4f, 0.62f);
                     break;
+                case "clump":   // lower and wider than a tuft, with one stalk of seeds
+                    Blade(0.42f, 0.1f, 0.36f, 0.34f, 0.3f, 0.7f); Blade(0.56f, 0.1f, 0.6f, 0.3f, 0.66f, 0.6f); Blade(0.3f, 0.1f, 0.18f, 0.24f, 0.04f, 0.42f); Blade(0.7f, 0.1f, 0.83f, 0.2f, 0.97f, 0.34f);
+                    Blade(0.36f, 0.09f, 0.26f, 0.2f, 0.16f, 0.3f); Blade(0.64f, 0.09f, 0.75f, 0.28f, 0.84f, 0.52f);
+                    Blade(0.5f, 0.045f, 0.5f, 0.45f, 0.47f, 0.9f); Leaf(0.485f, 0.66f, -4, 0.32f, 0.075f, 0.35f);
+                    break;
                 case "wheat":
                     foreach (var (x, top) in new[] { (0.2f, 0.88f), (0.5f, 0.97f), (0.8f, 0.84f) })
                     {

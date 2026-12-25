@@ -475,6 +475,7 @@ namespace Villages
                     float a = N() * Mathf.PI * 2, r = 118 * Mathf.Sqrt(N()), x = Land.Middle.x + r * Mathf.Cos(a), z = Land.Middle.z + r * Mathf.Sin(a), yaw = N() * 360, size = 0.6f + 0.6f * N();
                     // in Flecken, nicht gleichmäßig gestreut
                     if (N() < 1.7f * Mathf.PerlinNoise(x * 0.16f + 20, z * 0.16f + 70) - 0.25f) tufts.Add(new Vector4(x, z, yaw, size));
+                    else if (i % 3 == 0) tufts.Add(new Vector4(x, z, yaw, size * 0.5f));   // short grass between the patches
                 }
                 var chunks = new Dictionary<Vector2Int, GrassChunk>();
                 foreach (var t in tufts)
@@ -492,12 +493,13 @@ namespace Villages
                     mesh.SetVertices(c.verts); mesh.SetNormals(c.normals); mesh.SetUVs(0, c.uvs);
                     for (int i = 0; i < kinds.Count; i++) mesh.SetTriangles(c.tris[kinds[i]], i);
                     var tuft = Surface(mesh, kinds.ConvertAll(k => Art.Mat(Plants[k])).ToArray()).gameObject; tuft.layer = Lake.Tufts;
+                    if (layer == 2) tuft.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;   // the shadows of the other two layers are enough
                     tuft.transform.SetParent(grass[layer].transform, false);
                 }
                 tufts.Clear();
             }
         }
-        static readonly string[] Plants = { "leafLight_tuft", "leaf_tuft", "leaf_fern", "white_bloom", "wheat_bloom", "duskTop_bloom" };
+        static readonly string[] Plants = { "leafLight_tuft", "leaf_clump", "leaf_fern", "white_bloom", "wheat_bloom", "duskTop_bloom" };
 
         /// <summary>Ferns at the feet of the trees and patches of flowers at the edge of the forest and by the lake, one colour each. A third at medium quality, none at low.</summary>
         void Wild(Dictionary<Vector2Int, GrassChunk> chunks, int layer)
@@ -524,17 +526,20 @@ namespace Villages
             }
         }
 
-        /// <summary>One cut-out card standing on the visible ground.</summary>
+        /// <summary>One cut-out card growing out of the visible ground. Every plant leans its own way and bends towards its tip, both cards of one alike.</summary>
         void Card(GrassChunk c, int kind, float x, float z, float yaw, float half, float tall)
         {
-            var side = Quaternion.Euler(0, yaw, 0) * Vector3.right * half; int n = c.verts.Count;
-            for (int k = 0; k < 4; k++)
+            float Own(float a, float b) { float h = Mathf.Sin(x * a + z * b) * 437.5f; return h - Mathf.Floor(h); }
+            tall *= 0.75f + 0.6f * Own(12.9f, 78.2f); float way = 6.28f * Own(39.3f, 11.1f), lean = 0.3f * tall * Own(73.1f, 52.2f);
+            var tip = new Vector3(lean * Mathf.Cos(way), tall, lean * Mathf.Sin(way));
+            var side = Quaternion.Euler(0, yaw, 0) * Vector3.right * half; int n = c.verts.Count; bool turned = Own(26.6f, 91.7f) < 0.5f;
+            for (int k = 0; k < 6; k++)
             {
-                float u = x + (k == 0 || k == 3 ? -side.x : side.x), v = z + (k == 0 || k == 3 ? -side.z : side.z);
-                c.verts.Add(new Vector3(u, Seen(u, v) - 0.02f + (k > 1 ? tall : 0), v)); c.normals.Add(Vector3.up);
+                int right = k % 2; float up = k / 2 * 0.5f, u = x + (right * 2 - 1) * side.x, v = z + (right * 2 - 1) * side.z;
+                c.verts.Add(new Vector3(u + tip.x * up * up, Seen(u, v) - 0.02f + tip.y * up, v + tip.z * up * up)); c.normals.Add(Vector3.up);
+                c.uvs.Add(new Vector2(turned ? 1 - right : right, up));
             }
-            c.uvs.AddRange(new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up });
-            c.tris[kind].AddRange(new[] { n, n + 2, n + 1, n, n + 3, n + 2 });
+            for (int k = n; k < n + 4; k += 2) c.tris[kind].AddRange(new[] { k, k + 3, k + 1, k, k + 2, k + 3 });
         }
 
         class GrassChunk { public readonly List<Vector3> verts = new List<Vector3>(), normals = new List<Vector3>(); public readonly List<Vector2> uvs = new List<Vector2>(); public readonly List<int>[] tris = { new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>() }; }

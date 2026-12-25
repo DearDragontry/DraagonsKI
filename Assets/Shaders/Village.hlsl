@@ -91,7 +91,17 @@ void Displace(Attributes v, inout float3 p, inout float3 n)
 float3 Swayed(float3 p, float free)
 {
     float gust = sin(dot(p, float3(0.35, 0.2, 0.28)) + _Time.y * 1.3) + 0.5 * sin(dot(p, float3(1.1, 1.7, -0.9)) + _Time.y * 2.9);
-    p.xz += float2(0.8, 0.6) * gust * _Sway * free;
+    const float2 wind = float2(0.8, 0.6);
+    if (_Displace > 0.1)   // grass, ferns and flowers: the stalk bends towards its tip, and squalls run over the meadow
+    {
+        free *= free;
+        float squall = saturate(sin(dot(p.xz, wind) * 0.09 - _Time.y * 0.75 + 1.6 * sin(dot(p.xz, float2(-0.6, 0.8)) * 0.06)));
+        squall *= squall * squall;
+        p.xz += wind * (gust * (0.8 + squall) + 2.4 * squall) * _Sway * free;
+        p.y -= 0.5 * squall * _Sway * free;
+        return p;
+    }
+    p.xz += wind * gust * _Sway * free;
     return p;
 }
 
