@@ -244,7 +244,8 @@ namespace Villages
         {
             G.player.enabled = true; var at = G.player.transform.position;
             void Watch(Vector3 on) { var d = on - at; G.player.Teleport(at, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, Mathf.Atan2(1.3f, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg); }
-            G.player.Throw(); yield return null; var stick = FindAnyObjectByType<Stick>(); Check(stick != null, "ein Stock fliegt"); if (stick == null) yield break;
+            float open = 0, most = 0; for (int i = 0; i < 360; i += 30) { int far = 0; while (far < 14 && V.paths.Open(at + Quaternion.Euler(0, i, 0) * Vector3.forward * (far + 1))) far++; if (far > most) { most = far; open = i; } }
+            G.player.Teleport(at, open); G.player.Throw(); yield return null; var stick = FindAnyObjectByType<Stick>(); Check(stick != null, "ein Stock fliegt"); if (stick == null) yield break;
             bool had = false; float took = 0; for (; took < 25 && !(had && !stick.Held); took += Time.deltaTime) { if (stick.Held && !had) { had = true; Watch(stick.transform.position); yield return Snap("65_stock", 0); } Watch(stick.transform.position); yield return null; }
             Check(had && !stick.Held && (stick.transform.position - at).magnitude < 5, "der Hund bringt den Stock zurück nach " + took.ToString("0") + " s, geworfen " + (stick.Place - at).magnitude.ToString("0") + " m"); yield return Snap("66_stock_zurueck", 0);
             var kids = G.kids.all; int due = Mathf.Min(V.B.kidsMost, V.Population / V.B.kidsPer); Check(kids.Count == due, kids.Count + " Kinder"); if (kids.Count == 0) yield break;

@@ -23,7 +23,7 @@ namespace Villages
         {
             if (last != null) Destroy(last.gameObject);
             last = Art.Make("stick", Game.I.world.transform, by.at + Vector3.up * 1.5f).AddComponent<Stick>();
-            last.by = by; last.from = last.transform.position; to.y = Game.I.world.Seen(to.x, to.z) + 0.03f; last.Place = to; last.dog = Game.I.world.wild.FirstOrDefault(w => w.Tame);
+            last.by = by; last.from = last.transform.position; to.y = Game.I.world.Seen(to.x, to.z) + 0.07f; last.Place = to; last.dog = Game.I.world.wild.FirstOrDefault(w => w.Tame);
             Sfx.At("throw", by.at, 0.6f); last.dog?.Fetch(last);
         }
 
@@ -45,7 +45,7 @@ namespace Villages
             }
             else if (Held && (Flat(dog.transform.position - by.at) < 3.3f || age > 30))
             {
-                Held = false; transform.SetParent(Game.I.world.transform, true); var p = dog.transform.position + dog.transform.forward * 0.5f; p.y = Game.I.world.Seen(p.x, p.z) + 0.03f; transform.SetPositionAndRotation(p, Quaternion.Euler(0, dog.transform.eulerAngles.y + 90, 0));
+                Held = false; transform.SetParent(Game.I.world.transform, true); var p = dog.transform.position + dog.transform.forward * 0.5f; p.y = Game.I.world.Seen(p.x, p.z) + 0.07f; transform.SetPositionAndRotation(p, Quaternion.Euler(0, dog.transform.eulerAngles.y + 90, 0));
                 Sfx.At("bark", p, 0.6f); dog = null; age = 35;   // it lies there for a while
             }
         }
