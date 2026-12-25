@@ -57,9 +57,10 @@ namespace Villages
             {
                 float x = R(-60, 60), z = R(-32, -27);
                 if (i >= 60) { z = R(-26, 110); x = Land.RiverX(z) + (rnd.Next(2) * 2 - 1) * R(3.2f, 6.2f); } else if (i >= 26) { z = R(-28, 66); x = Land.BrookX(z) + R(-2.2f, 2.2f); }
-                rocks.Add(Art.Make("rock", transform, new Vector3(x, 0, z), R(0, 360), i < 26 || i >= 60 ? R(0.3f, 1.1f) : R(0.22f, 0.55f)).transform);
+                rocks.Add(Art.Make(new[] { "rock", "rockb", "rockc" }[i % 3], transform, new Vector3(x, 0, z), R(0, 360), i < 26 || i >= 60 ? R(0.3f, 1.1f) : R(0.22f, 0.55f)).transform);
             }
-            foreach (var h in new[] { new Vector3(-165, -3, 165), new Vector3(-45, -3, 232), new Vector3(135, -3, 205), new Vector3(-200, -3, 45), new Vector3(215, -3, 45), new Vector3(200, -3, 140), new Vector3(-170, -3, -165), new Vector3(-60, -3, -205), new Vector3(60, -3, -195), new Vector3(165, -3, -150) }) Art.Make("hill", transform, h, R(-30, 30), 1.6f);
+            var hills = new[] { new Vector3(-165, -3, 165), new Vector3(-45, -3, 232), new Vector3(135, -3, 205), new Vector3(-200, -3, 45), new Vector3(215, -3, 45), new Vector3(200, -3, 140), new Vector3(-170, -3, -165), new Vector3(-60, -3, -205), new Vector3(60, -3, -195), new Vector3(165, -3, -150) };
+            for (int i = 0; i < hills.Length; i++) Art.Make(i % 2 == 0 ? "hill" : "hillb", transform, hills[i], R(-30, 30), 1.6f);
 
             // ab den ersten Bauern: Lehmgrube, Werkplätze, Ziegen, dann Getreide und Töpfe
             byEpoch[1].Add(AddGather("claypit", Item.Clay, "Dig clay", Land.ClayPit, 1, 2.3f).gameObject);
