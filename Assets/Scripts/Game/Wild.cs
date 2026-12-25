@@ -119,7 +119,7 @@ namespace Villages
 
         Vector3 Somewhere(Vector3 middle, float radius)
         {
-            for (int i = 0; i < 12; i++) { var c = Random.insideUnitCircle * radius; var p = middle + new Vector3(c.x, 0, c.y); p.y = 0; if (Game.I.V == null || Free(p)) return p; }
+            for (int i = 0; i < 12; i++) { var c = Random.insideUnitCircle * radius; var p = middle + new Vector3(c.x, 0, c.y); p.y = 0; if (Game.I == null || Free(p)) return p; }
             return middle;
         }
 

@@ -147,10 +147,23 @@ namespace Villages
         /// <summary>Changes the village if the rules allow it. The same changes in the same order give the same village everywhere.</summary>
         public bool Apply(Op op)
         {
-            if (op.who >= heroes.Count || !Run(op, op.who >= 0 ? heroes[op.who] : null)) return false;
+            if (op.who >= heroes.Count || !Sane(op) || !Run(op, op.who >= 0 ? heroes[op.who] : null)) return false;
             Applied?.Invoke(op);
             return true;
         }
+
+        /// <summary>A number of the village by which host and guests notice when they no longer see the same.</summary>
+        public int Sum { get { int s = Placed * 31 + Shells * 17 + sites.Count * 7 + folk.Count * 5 + Epoch; foreach (var h in heroes) s = s * 3 + h.Carried + h.xp; return s; } }
+
+        /// <summary>Numbers from another computer may be anything.</summary>
+        bool Sane(Op op) => op.what switch
+        {
+            Deed.Gather => op.a >= 0 && op.a < Goods,
+            Deed.Put or Deed.Take or Deed.Help or Deed.Ready => op.a >= 0 && op.a < stations.Length && op.b >= 0 && !float.IsNaN(op.x),
+            Deed.Buy => op.a >= 0 && op.a < upgrades.Length,
+            Deed.Found => !float.IsNaN(op.x + op.z + op.yaw) && Mathf.Abs(op.x) + Mathf.Abs(op.z) < 1000,
+            _ => true
+        };
 
         bool Run(Op op, Hero hero)
         {
@@ -346,10 +359,23 @@ namespace Villages
         void Ways() => paths.Lay(sites);
 
         // ---------- building ----------
-        /// <summary>Places one part. A player pays with what they carry, a villager with -1. False when the part is not open.</summary>
-        public bool Place(Site s, int slot, int who = -1) => Do(new Op { what = Deed.Part, who = who, a = s.id, b = slot });
+        /// <summary>Places one part, a player with practised hands also the next ones. A player pays with what they carry, a villager with -1. False when the part is not open.</summary>
+        public bool Place(Site s, int slot, int who = -1) => Do(new Op { what = Deed.Part, who = who, a = s.id, b = slot, c = who >= 0 ? PartsPerClick : 1 });
 
         bool RunPart(Op op, Hero hero)
+        {
+            var on = Find(op.a);
+            if (!SetPart(op, hero)) return false;
+            var last = on.plan.slots[op.b]; int item = (int)last.item;
+            for (int n = 1; n < Mathf.Min(op.c, PartsPerClick) && hero != null && hero.carry[item] > 0; n++)
+            {
+                if (FindOpen(last.item, on.ToWorld(on.plan.slots[op.b].Center), out int slot) != on) break;
+                op.b = slot; SetPart(op, hero);
+            }
+            return true;
+        }
+
+        bool SetPart(Op op, Hero hero)
         {
             var s = Find(op.a);
             if (s == null || op.b < 0 || op.b >= s.done.Length || !s.IsOpen(op.b)) return false;

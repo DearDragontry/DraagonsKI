@@ -377,3 +377,31 @@ Water wheel	Wasserrad
 Set it up	Aufstellen
 Choose a building	Gebäude aussuchen
 Turn the building	Gebäude drehen
+Play together	Zusammen spielen
+Leave the village	Dorf verlassen
+The village could not be opened	Das Dorf ließ sich nicht öffnen
+Nobody answers there	Dort meldet sich niemand
+The village was closed	Das Dorf wurde geschlossen
+The village is full	Das Dorf ist voll
+The host plays another version of the game	Dein Freund spielt eine andere Fassung des Spiels
+Knocking at your friend's village …	Klopfe beim Dorf deines Freundes an …
+{0} has come into the village	{0} ist ins Dorf gekommen
+{0} has left the village	{0} hat das Dorf verlassen
+Your village is open. Up to four can build together, and it is saved here with you.	Dein Dorf ist offen. Bis zu vier können zusammen bauen, gespeichert wird es hier bei dir.
+You are a guest. Your friend's computer keeps the village; your strength waits for you there.	Du bist zu Gast. Das Dorf liegt auf dem Rechner deines Freundes, deine Kraft bleibt dort für dich gemerkt.
+You	Du
+Strength {0}	Kraft {0}
+Invite friends on Steam	Freunde über Steam einladen
+Address for your friends at home: {0}	Adresse für deine Freunde zu Hause: {0}
+Close the village for friends	Dorf für Freunde schließen
+Open my village	Mein Dorf öffnen
+Friends come into the village you play now, a new one.	Freunde kommen in das Dorf, das du gerade spielst, ein neues.
+Friends come into the village you play now: {0}, {1} parts.	Freunde kommen in das Dorf, das du gerade spielst: {0}, {1} Teile.
+Through Steam	Über Steam
+By address	Per Adresse
+Visit a friend on Steam	Freund auf Steam besuchen
+Accept the invitation in Steam, or choose "Join game" in your friends list.	Nimm die Einladung in Steam an oder wähle in deiner Freundesliste „Spiel beitreten“.
+Steam is not running. Start it, then start the game again.	Steam läuft nicht. Starte Steam und danach das Spiel neu.
+Visit a friend by address	Freund per Adresse besuchen
+At home in the same network, without Steam.	Zu Hause im selben Netzwerk, ohne Steam.
+Visit	Besuchen

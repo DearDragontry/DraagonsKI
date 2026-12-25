@@ -3,9 +3,6 @@ using UnityEngine;
 
 namespace Villages
 {
-    /// <summary>A player in the world, here or on another computer.</summary>
-    public class Someone { public int hero; public string name = ""; public Vector3 at, speed; public float cold; }
-
     /// <summary>
     /// The talk of the village. It lets villagers have wishes and give them up, notices when a player has kept a promise, and has them greet, warn and
     /// admire each player by name. Runs on the host only, the others hear what is said.

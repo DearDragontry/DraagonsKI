@@ -24,7 +24,7 @@ namespace Villages
         public readonly List<Someone> players = new List<Someone> { new Someone() };
         readonly Dictionary<Site, SiteView> views = new Dictionary<Site, SiteView>();
         float time = 0.36f, saveWait; bool fainting, started;
-        static bool screenSet, skipTitle;   // beim Neuladen der Szene bleibt das Fenster, wie es ist
+        static bool screenSet, skipTitle; static Page first;   // beim Neuladen der Szene bleibt das Fenster, wie es ist
         GameObject marker; Site markSite; int markSlot = -1, markFrame;
 
         /// <summary>Folder of save and options. "-save [folder]" uses another one, so tests leave the player's village alone.</summary>
@@ -60,7 +60,9 @@ namespace Villages
             saveBlocked = ShotRun.Requested;
             var balance = JsonUtility.FromJson<Balance>(Resources.Load<TextAsset>("balance").text);
             V = new Village(balance);
-            var saved = saveBlocked ? null : ReadSave(Options.I.slot, V);
+            // a guest builds the world from the village of the host
+            var saved = Friends.Arrive(out int seat);
+            if (saved != null) { V.Load(saved); V.me = seat; V.Ask = _ => { }; } else if (!saveBlocked) saved = ReadSave(Options.I.slot, V);
             bool loaded = saved != null;
 
             gameObject.AddComponent<Sfx>();
@@ -68,8 +70,8 @@ namespace Villages
             world.Build(V);
             player = new GameObject("Spieler").AddComponent<Player>();
             player.Teleport(Spawn, 180);
-            if (loaded) { time = saved.time; player.cold = V.Me.cold; player.Teleport(V.Me.at + Vector3.up * 0.1f, 180); }
-            Fx.Create(); builder = gameObject.AddComponent<Builder>(); chatter = gameObject.AddComponent<Chatter>();
+            if (loaded) { time = saved.time; player.cold = V.Me.cold; player.Teleport(V.Me.at == Vector3.zero ? Spawn : V.Me.at + Vector3.up * 0.1f, 180); }
+            Fx.Create(); builder = gameObject.AddComponent<Builder>(); chatter = gameObject.AddComponent<Chatter>(); gameObject.AddComponent<Friends>(); Steam.Begin();
             hud = new GameObject("Anzeige").AddComponent<Hud>();
             world.Settle(V.sites);
             foreach (var s in V.sites) views[s] = SiteView.Create(world.transform, s);
@@ -94,9 +96,10 @@ namespace Villages
             V.StrengthUp += (who, l) => { if (who == V.me) hud.Toast(T("You grow stronger: strength {0}, you carry {1} parts", l, V.Capacity)); };
             Options.Apply();
             if (!screenSet) { screenSet = true; Options.ApplyScreen(); }
-            if (loaded) SaveNote = WrittenAt(Options.I.slot);
+            if (loaded && !V.Guest) SaveNote = WrittenAt(Options.I.slot);
             hud.Init(this, loaded);
-            if (skipTitle) { skipTitle = false; hud.Close(); }
+            if (V.Guest) Friends.Now?.Enter(V);
+            if (skipTitle) { skipTitle = false; hud.Close(); } else if (first != Page.Title) { hud.Show(first); first = Page.Title; }
             if (saveBlocked) gameObject.AddComponent<ShotRun>(); else Probe.Begin();
         }
 
@@ -129,7 +132,8 @@ namespace Villages
         /// <summary>The body of a villager, or null while they are moving in.</summary>
         public Villager Body(Person p) => villagers.Find(v => v.person == p);
         /// <summary>What villagers call a player.</summary>
-        public string NameOf(int hero) => players.Find(p => p.hero == hero) is Someone one && one.name != "" ? one.name : T("friend");
+        public string NameOf(int hero) => NameOf(players.Find(p => p.hero == hero));
+        public string NameOf(Someone one) => one != null && one.name != "" ? one.name : T("friend");
         /// <summary>The player closest to a place.</summary>
         public Someone Nearest(Vector3 to, out float far)
         {
@@ -159,8 +163,8 @@ namespace Villages
                 else if (Options.Pressed(Act.Build)) hud.ToggleBuild();
             }
             if (marker != null && Time.frameCount > markFrame + 1) { Destroy(marker); markSlot = -1; }
-            var me = players[0]; me.hero = V.me; me.at = player.transform.position; me.speed = player.Speed; me.cold = player.cold; me.name = Options.I.name;
-            if (!hud.Paused)
+            var me = players[0]; me.hero = V.me; me.at = player.transform.position; me.speed = player.Speed; me.cold = player.cold; me.name = Options.I.name; me.yaw = player.transform.eulerAngles.y; me.works = player.Swinging; me.count = V.Carried; me.item = (Item)Mathf.Max(0, Array.FindIndex(V.carry, c => c > 0));
+            if (!hud.Paused || Friends.Live && !hud.Title)
             {
                 foreach (var s in V.stations) s.Tick(Time.deltaTime);
                 time = (time + Time.deltaTime / V.B.daySeconds) % 1;
@@ -189,10 +193,16 @@ namespace Villages
         }
 
         /// <summary>Saves and goes back to the title screen.</summary>
-        public void ToTitle() { Save(); Reload(); }
+        public void ToTitle() { if (Friends.Live) Friends.Leave(); ToTitle(Page.Title); }
+        public void ToTitle(Page page) { Save(); first = page; Reload(); }
+        /// <summary>Saves and goes to the village of a friend.</summary>
+        public void Travel() { Save(); skipTitle = true; Reload(); }
 
         /// <summary>Sets the time of day, used by the picture run.</summary>
         public void SetTime(float t) => time = t;
+        public float Clock => time;
+        /// <summary>The whole village as it is now.</summary>
+        public SaveData Snapshot() { var d = V.Save(); d.time = time; return d; }
 
         public void Faint() { if (!fainting) StartCoroutine(FaintRoutine()); }
 
@@ -254,12 +264,10 @@ namespace Villages
 
         public void Save()
         {
-            if (saveBlocked || !started) return;
+            if (saveBlocked || !started || V.Guest) return;
             try
             {
-                var d = V.Save();
-                d.time = time;
-                File.WriteAllText(SavePath + ".neu", JsonUtility.ToJson(d));
+                File.WriteAllText(SavePath + ".neu", JsonUtility.ToJson(Snapshot()));
                 if (File.Exists(SavePath)) File.Replace(SavePath + ".neu", SavePath, SavePath + ".bak"); else File.Move(SavePath + ".neu", SavePath);
                 SaveNote = T("Saved at {0}", DateTime.Now.ToString("HH:mm"));
             }

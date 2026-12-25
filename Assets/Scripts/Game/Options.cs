@@ -19,6 +19,8 @@ namespace Villages
     {
         /// <summary>What villagers and friends call the player.</summary>
         public string name = "";
+        /// <summary>By this a host knows a returning friend again, and the address visited last.</summary>
+        public string id = "", address = "";
         public static Options I { get; private set; } = new Options();
 
         public float sensitivity = 1, fov = 72;
@@ -48,12 +50,13 @@ namespace Villages
             try { if (File.Exists(FilePath)) JsonUtility.FromJsonOverwrite(File.ReadAllText(FilePath), I); }
             catch (Exception e) { Debug.LogWarning("Options not readable: " + e.Message); I = new Options(); }
             I.Check();
+            if (I.id == "") { I.id = Guid.NewGuid().ToString("N"); Save(); }
         }
 
         /// <summary>Brings values from an edited or older file back into range.</summary>
         public void Check()
         {
-            sensitivity = Mathf.Clamp(sensitivity, 0.2f, 3); fov = Mathf.Clamp(fov, 60, 100);
+            name ??= ""; id ??= ""; address ??= ""; sensitivity = Mathf.Clamp(sensitivity, 0.2f, 3); fov = Mathf.Clamp(fov, 60, 100);
             master = Mathf.Clamp01(master); music = Mathf.Clamp01(music); effects = Mathf.Clamp01(effects); ambience = Mathf.Clamp01(ambience);
             language = Mathf.Clamp(language, 0, Lang.Names.Length - 1); quality = Mathf.Clamp(quality, 0, Qualities.Length - 1); fps = Mathf.Clamp(fps, 0, FpsNames.Length - 1); uiScale = Mathf.Clamp(uiScale, 0, ScaleNames.Length - 1); slot = Mathf.Clamp(slot, 0, Game.Slots - 1);
             if (keys != null && keys.Length < ActNames.Length)   // from a version with fewer actions: the new ones get their own keys, if those are free
@@ -69,7 +72,7 @@ namespace Villages
             catch (Exception e) { Debug.LogWarning(e); }
         }
 
-        public static void Reset() { I = new Options { slot = I.slot, language = I.language }; ApplyScreen(); Apply(); }
+        public static void Reset() { I = new Options { slot = I.slot, language = I.language, name = I.name, id = I.id, address = I.address }; ApplyScreen(); Apply(); }
 
         /// <summary>Puts an action on a key. If another action already has it, the two swap.</summary>
         public void Bind(Act act, int code)

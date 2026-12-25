@@ -81,12 +81,13 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 
 **Wildtiere** (`Wild.cs`, Werte unter `beasts` in `balance.json`). 116 Tiere in 28 Gruppen: Hirsche, Hasen, Füchse, Wildschweine, Enten, Krähen, Finken. Fluchtabstand = `flee` × (0,45 bei stillem bis 1,25 bei rennendem Spieler) × (1 − 0,65 × Vertrauen). Vertrauen wächst, solange jemand ruhig zwischen `flee` und `alert` bleibt, voll nach `shy` Sekunden. Flieht eines, flieht die Gruppe. Nachts ziehen sie näher zum Dorf, Enten und Füchse kommen neugierig zu dem, der lange stillsteht.
 
-**Mehrere Spieler.** Jede Änderung am Dorf ist ein `Op`. Der Gastgeber prüft und wendet sie an und schickt sie weiter, dieselben Ops ergeben überall dasselbe Dorf. Kraft und Last gehören jedem Spieler selbst, Muscheln und Verbesserungen allen.
+**Mehrere Spieler.** Jede Änderung am Dorf ist ein `Op`. Der Gastgeber prüft und wendet sie an und schickt sie weiter, dieselben Ops ergeben überall dasselbe Dorf. Kraft und Last gehören jedem Spieler selbst, Muscheln und Verbesserungen allen. Bis zu vier spielen zusammen (`Core/Party.cs`), über Steam (Freunde-Lobby und Valves Relay, `Game/Steam.cs`) oder per Adresse im Heimnetz (`Core/Link.cs`, Port 27418). Das Dorf liegt beim Gastgeber, ein Gast bekommt den Spielstand und danach jede Änderung. Orte von Spielern, Bewohnern und Tieren gehen zehnmal je Sekunde herum. Weicht die Prüfzahl `Village.Sum` ab, holt sich der Gast das Dorf neu. Solange Freunde da sind, hält kein Menü die Zeit an.
 
 ## Features
 - [x] Freies Bauen mit 24 Bauten in fünf Gruppen, Fluss, Bach, See, Teich und Wald
 - [x] Bewohner mit Namen, Stimmung und Wünschen, die jeden Spieler einzeln kennen
 - [x] Wald mit bemoosten Stämmen, Pilzen und Wildtieren, die jeden Spieler einzeln bemerken
+- [x] Zusammen spielen: 1 bis 4 Spieler, über Steam oder per Adresse
 - [x] Ernten, Verarbeiten, Tragen, Setzen mit sichtbarem Bauplan
 - [x] Sieben Epochen; Stein und Dachziegel als neue Waren. Ältere Spielstände laden weiter
 - [x] Muscheln, Meilensteine, sieben Verbesserungen, Kraft steigt durch Arbeit

@@ -6,7 +6,7 @@ using static Villages.Lang;
 
 namespace Villages
 {
-    public enum Page { Title, Pause, Settings, Help, Saves }
+    public enum Page { Title, Pause, Settings, Help, Saves, Friends }
 
     /// <summary>Display, title and pause menu, settings, and the village window with upgrades and tasks.</summary>
     public class Hud : MonoBehaviour
@@ -177,7 +177,7 @@ namespace Villages
             enter = true; BuildMenu(); enter = false;
             village.style.display = build.style.display = DisplayStyle.None; menu.style.display = DisplayStyle.Flex; game.builder.Stop();
             play.style.display = DisplayStyle.None;
-            Time.timeScale = Title ? 1 : 0;
+            Time.timeScale = Title || Friends.Live ? 1 : 0;
             SetCursor();
         }
 
@@ -187,7 +187,7 @@ namespace Villages
             menu.style.alignItems = title ? Align.FlexStart : Align.Center;
             menu.style.paddingLeft = title ? 90 : 0;
             menu.style.backgroundColor = Dark(title ? 0 : 0.6f);
-            if (title) TitlePage(); else if (page == Page.Pause) PausePage(); else if (page == Page.Help) HelpPage(); else if (page == Page.Saves) SavesPage(); else SettingsPage();
+            if (title) TitlePage(); else if (page == Page.Pause) PausePage(); else if (page == Page.Help) HelpPage(); else if (page == Page.Saves) SavesPage(); else if (page == Page.Friends) FriendsPage(); else SettingsPage();
         }
 
         void TitlePage()
@@ -199,6 +199,7 @@ namespace Villages
             foreach (var l in new[] { small, big }) l.style.textShadow = new TextShadow { color = Look.Fade(Look.Ink, 0.85f), offset = new Vector2(0, 4), blurRadius = 3 };
             Entry(c, hasSave ? T("Continue") : T("Start game"), Close, true);
             if (hasSave) Entry(c, T("New village"), () => { int free = Game.FreeSlot(); if (free < 0) Show(Page.Saves); else game.Play(free); });
+            Entry(c, T("Play together"), () => Show(Page.Friends));
             Entry(c, T("Saved villages"), () => Show(Page.Saves));
             Entry(c, T("Settings"), () => Show(Page.Settings));
             Entry(c, T("How to play"), () => Show(Page.Help));
@@ -211,12 +212,13 @@ namespace Villages
             var (c, _) = House(menu, 1280, T("Paused"));
             var sides = Row(c, 0); var list = new VisualElement(); list.style.flexGrow = 1; list.style.flexBasis = 0; sides.Add(list);
             Entry(list, T("Continue"), Close, true);
-            Entry(list, T("Save"), () => { game.Save(); BuildMenu(); });
+            Entry(list, T("Play together"), () => Show(Page.Friends));
+            if (!game.V.Guest) Entry(list, T("Save"), () => { game.Save(); BuildMenu(); });
             Entry(list, T("Settings"), () => Show(Page.Settings));
             Entry(list, T("How to play"), () => Show(Page.Help));
             Entry(list, T("Stuck? Back to the fire"), () => { game.player.Teleport(Game.Spawn, 180); Close(); });
-            Entry(list, T("Save and return to title"), game.ToTitle);
-            Entry(list, T("Save and quit"), Application.Quit);
+            Entry(list, game.V.Guest ? T("Leave the village") : T("Save and return to title"), game.ToTitle);
+            Entry(list, game.V.Guest ? T("Quit") : T("Save and quit"), Application.Quit);
             var state = new VisualElement { pickingMode = PickingMode.Ignore }; state.style.width = 540; state.style.flexShrink = 0; state.style.marginLeft = 36; sides.Add(state);
             ModelOf(state, game.V, 540, 370);
             var name = Text(state, 34, true); name.text = EpochOf(game.V); var year = Small(state, T(Plans.EpochYears[Mathf.Min(game.V.Epoch, Plans.EpochYears.Length - 1)])); year.style.marginBottom = 8;
@@ -254,6 +256,45 @@ namespace Villages
             Small(c, T("A cleared village is not deleted. Its file stays in the save folder and only gets a new name.")).style.marginTop = 12;
             Foot(front);
         }
+
+        /// <summary>Open the own village, visit another one, and who is here.</summary>
+        void FriendsPage()
+        {
+            var (c, front) = House(menu, 1120, T("Play together"));
+            VisualElement Buttons(string icon, string name, string text) => Slab(c, icon, name, text, out _);
+            if (Friends.Live && !Friends.Knocking)
+            {
+                Small(c, Friends.Now.Host ? T("Your village is open. Up to four can build together, and it is saved here with you.") : T("You are a guest. Your friend's computer keeps the village; your strength waits for you there.")).style.marginBottom = 4;
+                foreach (var one in game.players) Slab(c, "people", one == game.players[0] && one.name == "" ? T("You") : game.NameOf(one), T("Strength {0}", one.hero < game.V.heroes.Count ? game.V.heroes[one.hero].strength : 1), out _);
+                if (Friends.Now.Host)
+                {
+                    if (Steam.Ready && Friends.Now.link is not DirectLink) Btn(c, T("Invite friends on Steam"), Steam.Invite).Strong = true;
+                    else Small(c, T("Address for your friends at home: {0}", Address())).style.marginTop = 12;
+                }
+                Btn(c, Friends.Now.Host ? T("Close the village for friends") : T("Leave the village"), () => { bool host = Friends.Now.Host; Friends.Leave(); if (host) BuildMenu(); });
+            }
+            else
+            {
+                if (Friends.Note != "") { var note = Text(c, 24, true); note.text = Friends.Note; note.style.color = Art.Col("ember"); note.style.marginBottom = 6; }
+                var own = Buttons("house", T("Open my village"), game.V.Placed == 0 ? T("Friends come into the village you play now, a new one.") : T("Friends come into the village you play now: {0}, {1} parts.", EpochOf(game.V), game.V.Placed));
+                void Open(bool steam) { Friends.Open(steam); if (Friends.Live && Title) Close(); else BuildMenu(); if (steam && Friends.Live) Steam.Invite(); }
+                Key(own, T("Through Steam"), 210, () => Open(true), Steam.Ready).Strong = Steam.Ready; Key(own, T("By address"), 190, () => Open(false)).style.marginLeft = 10;
+                Slab(c, "people", T("Visit a friend on Steam"), Steam.Ready ? T("Accept the invitation in Steam, or choose \"Join game\" in your friends list.") : T("Steam is not running. Start it, then start the game again."), out _);
+                var visit = Buttons("tree", T("Visit a friend by address"), T("At home in the same network, without Steam."));
+                var field = new TextField { value = Options.I.address, maxLength = 60 }; field.style.width = 260; field.style.height = 48; field.style.fontSize = 24; field.AddToClassList("name"); visit.Add(field); field.RegisterValueChangedCallback(e => Options.I.address = e.newValue.Trim());
+                Key(visit, Friends.Knocking ? T("Cancel") : T("Visit"), 150, () => { if (Friends.Knocking) Friends.Leave(); else if (Options.I.address != "") Friends.Visit(Options.I.address); BuildMenu(); }).style.marginLeft = 10;
+            }
+            Foot(front);
+        }
+
+        static string Address()
+        {
+            foreach (var a in System.Net.Dns.GetHostAddresses(System.Net.Dns.GetHostName())) if (a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !System.Net.IPAddress.IsLoopback(a)) return a.ToString();
+            return "127.0.0.1";
+        }
+
+        /// <summary>Somebody has come or gone: the page about friends is written anew.</summary>
+        public void Refresh() { if (Paused && page == Page.Friends) BuildMenu(); }
 
         /// <summary>The row under a window that does not scroll away. Its first plank leads back.</summary>
         VisualElement Foot(VisualElement front)
@@ -619,11 +660,26 @@ namespace Villages
         /// <summary>Lets a villager say something for all to see, as long as it takes to read.</summary>
         public void Say(Villager v, string text) => said[v] = (text, Time.time + 2.5f + text.Length * 0.06f);
 
+        readonly Dictionary<Someone, Label> tags = new Dictionary<Someone, Label>();
+        /// <summary>The names of the other players over their heads.</summary>
+        void Tags(Camera cam)
+        {
+            foreach (var one in game.players)
+            {
+                if (one == game.players[0]) continue;
+                if (!tags.TryGetValue(one, out var l)) { tags[one] = l = Text(bubbles, 24, true); l.style.position = Position.Absolute; l.style.textShadow = new TextShadow { color = Look.Ink, offset = new Vector2(0, 2), blurRadius = 2 }; }
+                var head = one.at + Vector3.up * 2.1f; bool seen = Vector3.Dot(head - cam.transform.position, cam.transform.forward) > 0.5f; l.style.display = seen ? DisplayStyle.Flex : DisplayStyle.None; if (!seen) continue;
+                float far = (head - cam.transform.position).magnitude; l.text = game.NameOf(one) + (far > 30 ? " · " + Mathf.RoundToInt(far) + " m" : "");
+                var at = RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, head, cam); float w = l.resolvedStyle.width; l.style.left = at.x - (float.IsNaN(w) ? 0 : w / 2); l.style.top = at.y - 30;
+            }
+            foreach (var gone in new List<Someone>(tags.Keys)) if (!game.players.Contains(gone)) { tags[gone].RemoveFromHierarchy(); tags.Remove(gone); }
+        }
+
         /// <summary>Speech bubbles over the heads. A wish shows as a small picture from afar and in words close by.</summary>
         void LateUpdate()
         {
             if (game == null || play.resolvedStyle.display == DisplayStyle.None || root.panel == null) return;
-            var cam = game.player.cam; var eye = cam.transform.position;
+            var cam = game.player.cam; var eye = cam.transform.position; Tags(cam);
             foreach (var v in game.villagers)
             {
                 if (v == null || v.person == null) continue;

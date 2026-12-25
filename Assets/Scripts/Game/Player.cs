@@ -18,6 +18,7 @@ namespace Villages
         public Vector3 Speed { get; set; }
         CharacterController body;
         float yaw, pitch, fall, bob, placeWait, swing, lift;
+        public bool Swinging => swing > 0.05f;
         Transform axe, hand; Transform pile; int shown = -1;
 
         static Village V => Game.I.V;
@@ -112,16 +113,7 @@ namespace Villages
             Game.I.Highlight(site, slot);
             if (!have || !use || placeWait > 0) return;
             placeWait = 0.22f;
-            for (int n = 0; n < V.PartsPerClick && V.carry[(int)item] > 0; n++)
-            {
-                if (n > 0)
-                {
-                    var next = V.FindOpen(item, site.ToWorld(site.plan.slots[slot].Center), out int s2);
-                    if (next != site) break;
-                    slot = s2;
-                }
-                if (!V.Place(site, slot, V.me)) break;
-            }
+            V.Place(site, slot, V.me);
             Sfx.Play(Names.Sound(item));
             Swing(0.6f);
         }

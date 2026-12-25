@@ -10,7 +10,7 @@ namespace Villages
 {
     /// <summary>
     /// Unattended check: start the game with -shots [folder]. It builds the sample village by the real rules, lets the villagers work and wish, takes
-    /// pictures, measures the frame rate, writes bericht.txt and quits. "-menues" takes only the menus and clicks through them, "-tiere" only the animals, "-schnell" leaves out the
+    /// pictures, measures the frame rate, writes bericht.txt and quits. "-menues" takes only the menus and clicks through them, "-tiere" only the animals, "-gastgeber" and "-gast" two games that play together, "-schnell" leaves out the
     /// menus and the working villagers, -nur "name,x,y,z,yaw,pitch,time;..." takes only these pictures of the finished village. It never touches a save.
     /// </summary>
     public class ShotRun : MonoBehaviour
@@ -44,6 +44,7 @@ namespace Villages
         {
             yield return new WaitForSeconds(2);
             yield return Snap("00_titel");
+            if (Has("-gast") || Has("-gastgeber")) { yield return Together(Has("-gast")); if (V.Guest || Has("-gastgeber")) Done(); yield break; }
             if (Has("-menues")) { yield return Menus(); Done(); yield break; }
             G.hud.Close();
             int only = Array.IndexOf(args, "-nur") + 1;
@@ -109,6 +110,37 @@ namespace Villages
             G.hud.ToggleBuild(); yield return Snap("04_baufenster"); G.hud.Close();
             G.player.Teleport(new Vector3(0, 0.1f, 9), 30, 12); G.SetTime(0.4f); G.builder.Begin(Plans.Find("hut")); yield return new WaitForSeconds(0.6f); yield return Snap("05_vorschau");
             G.player.Teleport(new Vector3(0, 0.1f, 9), 180, 12); yield return new WaitForSeconds(0.4f); yield return Snap("05_vorschau_kein_platz"); G.builder.Stop();
+        }
+
+        /// <summary>
+        /// Two started games play together: "-gastgeber" opens a sample village, "-gast" comes in over 127.0.0.1. Both build, watch each other and write
+        /// down the number by which one sees whether the villages are the same.
+        /// </summary>
+        IEnumerator Together(bool guest)
+        {
+            if (guest && !V.Guest) { for (int i = 0; i < 40; i++) { if (!Friends.Live) Friends.Visit("127.0.0.1"); yield return new WaitForSeconds(2); } Check(false, "eingelassen: " + Friends.Note); Done(); yield break; }
+            G.hud.Close(); G.SetTime(0.4f);
+            if (!guest)
+            {
+                for (int e = 0; e < 4; e++) foreach (var s in Sample.Build(V, e, 0)) Sample.Raise(V, s);
+                Friends.Open(false); Check(Friends.Live, "Dorf geöffnet"); G.hud.Show(Page.Friends); yield return Snap("70_zusammen_wartet"); G.hud.Close();
+                for (float t = 0; t < 120 && G.players.Count < 2; t += Time.unscaledDeltaTime) yield return null;
+            }
+            var start = new Vector3(guest ? 1.6f : -1.6f, 0.1f, 8); G.player.Teleport(start, guest ? 270 : 90); yield return new WaitForSeconds(3);
+            Check(G.players.Count == 2, "zu zweit im Dorf: " + V.Placed + " Teile, " + G.villagers.Count + " Bewohner"); if (G.players.Count < 2) yield break;
+            yield return Snap("71_begegnung"); G.hud.Show(Page.Friends); yield return Snap("72_zusammen"); G.hud.Close();
+            var other = G.players[1]; float least = 99, most = 0;
+            for (float t = 0; t < 6; t += Time.deltaTime) { G.player.Teleport(start + Vector3.forward * (2 + 2 * Mathf.Sin(t)), guest ? 270 : 90); least = Mathf.Min(least, other.at.z); most = Mathf.Max(most, other.at.z); yield return null; }
+            Check(most - least > 2.5f, "der andere lief " + (most - least).ToString("0.0") + " m hin und her"); yield return Snap("73_gehend");
+            // each founds a hut and sets one part of it, which the other has to see
+            int sites = V.sites.Count, placed = V.Placed; var at = Vector3.zero; for (int i = 0; i < 4000 && at == Vector3.zero; i++) { var p = new Vector3(UnityEngine.Random.Range(guest ? 5 : -40, guest ? 45 : 0), 0, UnityEngine.Random.Range(5, 90)); if (V.Refuses(Plans.Find("hut").At(p, 0)) == null) at = p; }
+            V.Found("hut", at, 0, V.me); yield return new WaitForSeconds(2); var mine = V.sites.Find(s => (s.plan.pos - at).magnitude < 0.1f); Check(mine != null, "eigene Hütte steht im Plan");
+            if (mine != null) { V.Gather(mine.plan.slots[0].item, 2); yield return new WaitForSeconds(0.6f); V.Place(mine, 0, V.me); }
+            G.player.Teleport(start, guest ? 270 : 90); yield return new WaitForSeconds(4); Check(V.sites.Count >= sites + 1 && V.Placed >= placed + 1, "Bauten " + sites + " auf " + V.sites.Count + ", Teile " + placed + " auf " + V.Placed);
+            if (guest) { var v = G.villagers[0]; var from = v.transform.position; float gone = 0; for (float t = 0; t < 15; t += Time.deltaTime) { gone = Mathf.Max(gone, (v.transform.position - from).magnitude); yield return null; } report.AppendLine("Bewohner 0 bewegte sich beim Gast " + gone.ToString("0.0") + " m, Tiere fern vom Ursprung: " + G.world.wild.Count(w => w.transform.position.magnitude > 5) + " von " + G.world.wild.Count); }
+            // jobs are all away, so the number stays the same on both sides
+            report.AppendLine("Vergleichszahl " + V.Sum + ", Teile " + V.Placed + ", Muscheln " + V.Shells + ", Bauten " + V.sites.Count + ", Spieler " + V.heroes.Count);
+            yield return new WaitForSeconds(guest ? 1 : 25); if (!guest) Check(G.players.Count == 1, "Gast ist wieder gegangen");
         }
 
         /// <summary>Every kind of animal: calm while somebody stands still nearby, and away when somebody comes running.</summary>

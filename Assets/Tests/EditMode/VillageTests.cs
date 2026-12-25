@@ -369,5 +369,36 @@ namespace Villages.Tests
                 Assert.Less(b.flee * 0.45f, 7, b.id + ": somebody creeping gets close enough to see it well"); Assert.Less(b.words, Talk.Animal.Length, b.id);
             }
         }
+
+        [Test] public void FriendsBuildTheSameVillageOverTheNetwork()
+        {
+            const int port = 27419; var home = New(); home.heroes[0].id = "host";
+            Party Host() { var p = new Party(new DirectLink(port), "host", "Adrian") { Pack = () => JsonUtility.ToJson(home.Save()) }; p.Enter(home); return p; }
+            using var host = Host(); var guests = new List<(Party party, Village v)>();
+            void Pump(Func<bool> until) { for (int i = 0; i < 600 && !until(); i++) { host.Pump(); foreach (var g in guests) g.party.Pump(); System.Threading.Thread.Sleep(5); } Assert.IsTrue(until()); }
+            void Join(string id)
+            {
+                var v = New(); var p = new Party(new DirectLink("127.0.0.1", port), id, id); guests.Add((p, v));
+                p.Welcomed = (seat, save) => { v.Load(JsonUtility.FromJson<SaveData>(save)); v.me = seat; p.Enter(v); };
+                Pump(() => p.Inside);
+            }
+            home.Found("hut", new Vector3(20, 0, 20), 0); Join("mia"); Join("mia"); Join("tom");
+            Assert.AreEqual(4, home.heroes.Count); Assert.AreEqual(3, host.others.Count);
+            string why = null; var fifth = new Party(new DirectLink("127.0.0.1", port), "zoe", "zoe") { Lost = w => why = w }; Pump(() => { fifth.Pump(); return why != null; }); Assert.AreEqual("The village is full", why);
+
+            var (_, mia) = guests[0]; mia.Found("hut", new Vector3(-20, 0, 20), 30, mia.me); Pump(() => home.sites.Count == 2);
+            var item = home.sites[1].plan.slots[0].item; mia.Gather(item, 3); Pump(() => mia.Carried == 3);
+            mia.Place(mia.sites[1], 0, mia.me); mia.Assign(0, 1); mia.Do(new Op { what = Deed.Buy, who = 0, a = 99 }); mia.Do(new Op { what = Deed.Ready, who = -1 });
+            Pump(() => home.Placed == 1); home.Do(new Op { what = Deed.Drop, who = 0 }); Pump(() => guests.TrueForAll(g => g.v.Placed == 1));
+            foreach (var (_, v) in guests) Assert.AreEqual(JsonUtility.ToJson(home.Save()), JsonUtility.ToJson(v.Save()));
+
+            var me = new Someone { hero = 0, at = new Vector3(1, 2, 3), speed = new Vector3(2, 0, 0), count = 4 }; float heard = 0; host.Tell = w => w.Write(0.7f); foreach (var g in guests) g.party.Hear = r => heard = r.ReadSingle();
+            guests[2].party.Share(new Someone { at = new Vector3(9, 0, 9) }); Pump(() => host.others.Exists(o => o.at.x == 9)); host.Share(me); Pump(() => heard == 0.7f && guests[0].party.others.Count == 3);
+            Assert.AreEqual(new Vector3(1, 2, 3), guests[0].party.others[0].at); Assert.AreEqual(9, guests[0].party.others.Find(o => o.name == "tom").at.x);
+
+            guests[2].party.Dispose(); guests.RemoveAt(2); Pump(() => host.others.Count == 2);
+            string end = null; guests[0].party.Lost = w => end = w; host.Dispose(); for (int i = 0; i < 400 && end == null; i++) { guests[0].party.Pump(); System.Threading.Thread.Sleep(5); } Assert.AreEqual("The village was closed", end);
+            foreach (var g in guests) g.party.Dispose();
+        }
     }
 }

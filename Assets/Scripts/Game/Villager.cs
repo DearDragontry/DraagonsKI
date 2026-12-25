@@ -269,6 +269,8 @@ namespace Villages
             Hold(what, 0);
         }
 
+        /// <summary>Shows a load that comes from somewhere else, for the other players.</summary>
+        public void Load(Item what, int n) { if (n != count || n > 0 && what != item) Hold(what, n); }
         public void Hold(Item what, int n)
         {
             item = what; count = n;
@@ -352,6 +354,7 @@ namespace Villages
         // ---------- for the other players ----------
         Vector3 toPlace; float toYaw, toBlow; bool toWalk, toSit; bool placed;
         /// <summary>What the host tells the others about this villager many times a second.</summary>
+        public const int Bytes = 10;
         public void Write(System.IO.BinaryWriter w)
         {
             var p = transform.position; w.Write((short)(p.x * 100)); w.Write((short)(p.y * 100)); w.Write((short)(p.z * 100)); w.Write((byte)(transform.eulerAngles.y / 360 * 255));
