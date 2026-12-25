@@ -14,6 +14,18 @@ namespace Villages
         public float step;
     }
 
+    /// <summary>A kind of wild animal, read from balance.json: how many, how fast (m/s) and how shy (m). See Game/Wild.cs.</summary>
+    [Serializable]
+    public class Beast
+    {
+        public string id;
+        public int packs, count;
+        /// <summary>Line of Talk.Animal that villagers say about it, -1 for none.</summary>
+        public int words;
+        /// <summary>alert and flee are the distances at which it looks up and runs, shy the seconds beside a calm player until it trusts them fully.</summary>
+        public float walk, run, alert, flee, range, space, shy;
+    }
+
     /// <summary>All tuning values. Source: Assets/Resources/balance.json.</summary>
     [Serializable]
     public class Balance
@@ -32,6 +44,7 @@ namespace Villages
         public float epochRewardShare, priceGrowth;
         public int[] milestones, values;
         public UpgradeDef[] upgrades;
+        public Beast[] beasts;
 
         // Both grow in even steps, so that the next goal can be reckoned in the head: every level takes a few blows more, every milestone pays a few shells more.
         /// <summary>Experience needed to leave a strength level.</summary>

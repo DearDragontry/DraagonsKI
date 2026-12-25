@@ -15,7 +15,7 @@ namespace Villages
 
         public readonly List<Tree> trees = new List<Tree>();
         public readonly List<Gather> gathers = new List<Gather>();
-        readonly List<GameObject>[] byEpoch = System.Array.ConvertAll(Plans.EpochNames, _ => new List<GameObject>()); public readonly List<Roamer> herd = new List<Roamer>(); bool folded;
+        readonly List<GameObject>[] byEpoch = System.Array.ConvertAll(Plans.EpochNames, _ => new List<GameObject>()); public readonly List<Roamer> herd = new List<Roamer>(); public List<Wild> wild = new List<Wild>();
         ScreenSpaceAmbientOcclusionVolumeOverride ao;
         Bloom bloom; ColorAdjustments grading; DepthOfField distance; FilmGrain grain; ShadowsMidtonesHighlights mood;
         Light sun, fireLight; readonly Transform[] flames = new Transform[5]; Material[] grounds; Lake lake; Vector3[,] seen; Texture2D map, worn;
@@ -71,6 +71,7 @@ namespace Villages
             HeightMap();
             Grass(tufts);
             Current(rocks);
+            Undergrowth(village.B.beasts);
             Settle(village.sites);
 
             sun = new GameObject("Sonne").AddComponent<Light>();
@@ -105,6 +106,29 @@ namespace Villages
             for (int i = 0; i < 7; i++) byEpoch[5].Add(Roamer.Hen(transform, new Vector3(24.5f, 0, -24.3f), 2.6f).gameObject);
         }
 
+        /// <summary>What lies and grows under the trees, and who lives there.</summary>
+        void Undergrowth(Beast[] beasts)
+        {
+            string[] logs = { "mosslog", "mosslogb", "mosslogc" }, small = { "shrooms", "shroomsb", "shroomsc", "shrooms" };
+            var fallen = new List<Vector3>();
+            for (int i = 0; i < 6000 && fallen.Count < 95; i++)
+            {
+                float a = R(0, 6.28f), r = 128 * Mathf.Sqrt(R(0, 1)), x = Land.Middle.x + r * Mathf.Cos(a), z = Land.Middle.z + r * Mathf.Sin(a), turn = R(0, 360), size = R(0.8f, 1.2f), luck = R(0, 1); int n = fallen.Count;
+                bool log = n < 34; float reach = log ? 3.4f * size : 0.9f, clear = log ? 1.15f : 0.7f; var p = new Vector3(x, 0, z); var along = Quaternion.Euler(0, turn, 0) * Vector3.forward;
+                if (luck > Land.Forest(x, z) || Land.FromWater(x, z) < reach + 0.6f || z < -20 || Free(p) < reach || fallen.Exists(f => (f - p).sqrMagnitude < (log ? 90 : 9))) continue;
+                bool Hits(Vector3 q) { var d = q - p; d.y = 0; float k = Mathf.Clamp(Vector3.Dot(d, along), -reach, reach); return (d - along * k).magnitude < clear; }
+                if (trees.Exists(t => Hits(t.transform.position))) continue;
+                fallen.Add(p);
+                // a log lies along the slope of the ground
+                float fore = Height(x + along.x * 2, z + along.z * 2), back = Height(x - along.x * 2, z - along.z * 2);
+                var rot = log ? Quaternion.LookRotation(new Vector3(along.x * 4, fore - back, along.z * 4)) : Quaternion.Euler(0, turn, 0); p.y = log ? (fore + back) / 2 : Height(x, z);
+                var go = Art.Make(log ? logs[n % 3] : n < 48 ? "mossstump" : small[n % 4], transform, p, rot, Vector3.one * size); loose.Add(go.transform);
+                if (log) { var c = go.AddComponent<CapsuleCollider>(); c.direction = 2; c.radius = 0.36f; c.height = 5; c.center = new Vector3(0, 0.24f, 0); }
+                else if (n < 48) { var c = go.AddComponent<CapsuleCollider>(); c.radius = 0.32f; c.height = 1; c.center = new Vector3(0, 0.25f, 0); }
+            }
+            wild = Villages.Wild.All(this, beasts, rnd);
+        }
+
         /// <summary>Rock faces at the end of the lake and behind the forest. The big one carries the waterfall.</summary>
         void Cliffs()
         {
@@ -135,7 +159,7 @@ namespace Villages
         }
 
         /// <summary>The pen is ready: the goats of the first farmers move in.</summary>
-        public void Fold(Vector3 middle) { folded = true; foreach (var g in herd) g.Move(middle, 1.9f, true); }
+        public void Fold(Vector3 middle) { foreach (var g in herd) g.Move(middle, 1.9f, true); }
 
         Gather AddGather(string model, Item item, string verb, Vector3 pos, float scale, float radius)
         {

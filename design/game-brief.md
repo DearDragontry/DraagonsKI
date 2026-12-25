@@ -79,11 +79,14 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 
 **Wünsche** (`Folk.Think`): bauen, etwas bringen, eine Aufgabe, eine Pause, Gesellschaft am Feuer, ein Ausflug. Ein Wunsch folgt immer aus der Lage: was dem Dorf fehlt, was die Person den ganzen Tag tut, die Tageszeit. Höchstens 5 zugleich, nach 7 Minuten verfällt er. Erfüllt: Stimmung +0,25, 15 Muscheln, Freundschaft mit genau diesem Spieler. Verfallen: Stimmung −0,12. Tempo = 0,85 + 0,3 × Stimmung.
 
+**Wildtiere** (`Wild.cs`, Werte unter `beasts` in `balance.json`). 116 Tiere in 28 Gruppen: Hirsche, Hasen, Füchse, Wildschweine, Enten, Krähen, Finken. Fluchtabstand = `flee` × (0,45 bei stillem bis 1,25 bei rennendem Spieler) × (1 − 0,65 × Vertrauen). Vertrauen wächst, solange jemand ruhig zwischen `flee` und `alert` bleibt, voll nach `shy` Sekunden. Flieht eines, flieht die Gruppe. Nachts ziehen sie näher zum Dorf, Enten und Füchse kommen neugierig zu dem, der lange stillsteht.
+
 **Mehrere Spieler.** Jede Änderung am Dorf ist ein `Op`. Der Gastgeber prüft und wendet sie an und schickt sie weiter, dieselben Ops ergeben überall dasselbe Dorf. Kraft und Last gehören jedem Spieler selbst, Muscheln und Verbesserungen allen.
 
 ## Features
 - [x] Freies Bauen mit 24 Bauten in fünf Gruppen, Fluss, Bach, See, Teich und Wald
 - [x] Bewohner mit Namen, Stimmung und Wünschen, die jeden Spieler einzeln kennen
+- [x] Wald mit bemoosten Stämmen, Pilzen und Wildtieren, die jeden Spieler einzeln bemerken
 - [x] Ernten, Verarbeiten, Tragen, Setzen mit sichtbarem Bauplan
 - [x] Sieben Epochen; Stein und Dachziegel als neue Waren. Ältere Spielstände laden weiter
 - [x] Muscheln, Meilensteine, sieben Verbesserungen, Kraft steigt durch Arbeit

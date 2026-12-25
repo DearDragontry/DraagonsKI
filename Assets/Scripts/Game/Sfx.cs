@@ -60,6 +60,7 @@ namespace Villages
             a.Play();
         }
 
+        bool dark;
         void Update()
         {
             var ear = Game.I.player.cam.transform.position; float night = Game.I.world.Night, dt = Time.unscaledDeltaTime;
@@ -71,8 +72,12 @@ namespace Villages
             {
                 animal = Random.Range(5f, 14f) * (1 + night);
                 var dir = Quaternion.Euler(0, Random.Range(0, 360f), 0) * Vector3.forward;
-                PlayAt(night > 0.6f ? "owl" : "bird", ear + dir * 14 + Vector3.up * 6, O.ambience * 0.6f);
+                var bank = Shore(ear); bool frogs = night > 0.35f && (bank - ear).magnitude < 26 && Random.value < 0.6f;
+                PlayAt(frogs ? "frog" : night > 0.6f ? "owl" : "bird", frogs ? bank : ear + dir * 14 + Vector3.up * 6, O.ambience * 0.6f);
             }
+            // the cock greets the sun
+            if (night < 0.45f && dark && Game.I.V.Epoch >= 5) PlayAt("rooster", new Vector3(24.5f, 1, -24.3f), O.ambience);
+            dark = night > 0.45f;
             Music(dt, night > 0.6f);
         }
 

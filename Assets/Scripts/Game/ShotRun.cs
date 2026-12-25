@@ -10,7 +10,7 @@ namespace Villages
 {
     /// <summary>
     /// Unattended check: start the game with -shots [folder]. It builds the sample village by the real rules, lets the villagers work and wish, takes
-    /// pictures, measures the frame rate, writes bericht.txt and quits. "-menues" takes only the menus and clicks through them, "-schnell" leaves out the
+    /// pictures, measures the frame rate, writes bericht.txt and quits. "-menues" takes only the menus and clicks through them, "-tiere" only the animals, "-schnell" leaves out the
     /// menus and the working villagers, -nur "name,x,y,z,yaw,pitch,time;..." takes only these pictures of the finished village. It never touches a save.
     /// </summary>
     public class ShotRun : MonoBehaviour
@@ -59,6 +59,7 @@ namespace Villages
                 Done(); yield break;
             }
 
+            if (Has("-tiere")) { yield return Animals(); Done(); yield break; }
             // the camp: the way into the game as the player sees it
             yield return Shot("01_start", new Vector3(0, 0.1f, 3.2f), 180, 5, 0.4f);
             yield return Placing();
@@ -84,6 +85,7 @@ namespace Villages
                 yield return Shot(name + "_strasse", new Vector3(0, 0.1f, 10), 0, -2, time); yield return Shot(name + "_fluss", new Vector3(55, 0.1f, 12), 20, 4, time); yield return Shot(name + "_wald", new Vector3(-40, 0.1f, 50), 290, 0, time); yield return Shot(name + "_oben", new Vector3(-34, 34, -34), 32, 24, time);
             }
             yield return Extras();
+            yield return Animals();
             yield return Evening();
             G.hud.Show(Page.Title); yield return new WaitForSeconds(1); yield return Snap("50_titel_dorf"); G.hud.Close();
 
@@ -107,6 +109,29 @@ namespace Villages
             G.hud.ToggleBuild(); yield return Snap("04_baufenster"); G.hud.Close();
             G.player.Teleport(new Vector3(0, 0.1f, 9), 30, 12); G.SetTime(0.4f); G.builder.Begin(Plans.Find("hut")); yield return new WaitForSeconds(0.6f); yield return Snap("05_vorschau");
             G.player.Teleport(new Vector3(0, 0.1f, 9), 180, 12); yield return new WaitForSeconds(0.4f); yield return Snap("05_vorschau_kein_platz"); G.builder.Stop();
+        }
+
+        /// <summary>Every kind of animal: calm while somebody stands still nearby, and away when somebody comes running.</summary>
+        IEnumerator Animals()
+        {
+            G.SetTime(0.4f); G.player.enabled = false; Bare(true); float wide = G.player.cam.fieldOfView;
+            foreach (var kind in V.B.beasts)
+            {
+                var w = G.world.wild.Find(a => a.Kind == kind); var at = w.transform.position; var side = Vector3.forward;
+                for (int i = 0; i < 24; i++) { side = Quaternion.Euler(0, i * 15, 0) * Vector3.forward; var q = at + side * kind.flee * 0.62f; if (Land.FromWater(q.x, q.z) > 0.3f && V.paths.Open(q) && !G.world.trees.Exists(t => (t.transform.position - q).magnitude < 2.5f || (t.transform.position - (at + side * kind.flee * 0.3f)).magnitude < 1.2f)) break; }
+                void Face(Vector3 p) { p.y = G.world.Floor(p) + 0.1f; var d = w.transform.position + Vector3.up * 0.3f - p - Vector3.up * 1.6f; G.player.Teleport(p, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg); G.player.cam.transform.localRotation = Quaternion.Euler(-Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg, 0, 0); G.player.cam.fieldOfView = 40; }
+                G.player.Speed = Vector3.zero; var stand = at + side * kind.flee * 0.62f; Face(stand); for (float t = 0; t < 3; t += Time.deltaTime) { Face(stand); yield return null; }
+                Check(!w.Fleeing, kind.id + " bleibt bei ruhigem Spieler"); yield return Snap("60_" + kind.id + "_ruhig");
+                G.player.Speed = side * -5; float run = 0; for (; run < 5 && !w.Fleeing; run += Time.deltaTime) { stand = Vector3.MoveTowards(stand, w.transform.position, 5 * Time.deltaTime); Face(stand); yield return null; }
+                Check(w.Fleeing, kind.id + " flieht vor rennendem Spieler nach " + run.ToString("0.0") + " s"); var before = (w.transform.position - stand).magnitude;
+                for (float t = 0; t < 0.9f; t += Time.deltaTime) { Face(stand); yield return null; }
+                yield return Snap("61_" + kind.id + "_flucht"); yield return new WaitForSeconds(1.5f);
+                Check((w.transform.position - stand).magnitude > before + 1, kind.id + " kommt weg: " + before.ToString("0.0") + " m, dann " + (w.transform.position - stand).magnitude.ToString("0.0") + " m");
+            }
+            G.player.Speed = Vector3.zero; G.player.cam.fieldOfView = wide; Bare(false);
+            var log = G.world.transform.Find("mosslogc").position;
+            yield return Shot("62_moosstamm", log + new Vector3(3, 0.1f, 4), 217, 14, 0.4f);
+            int wet = G.world.wild.Count(w => w.Kind.id != "duck" && Land.FromWater(w.transform.position.x, w.transform.position.z) < 0); Check(wet == 0, wet + " Landtiere stehen im Wasser");
         }
 
         /// <summary>Villagers have to get on alone, and somebody too close to the player makes room.</summary>

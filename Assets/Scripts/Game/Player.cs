@@ -15,7 +15,7 @@ namespace Villages
         public string prompt;
         public float cold;
         /// <summary>How fast the player is really moving, for animals and the other players.</summary>
-        public Vector3 Speed { get; private set; }
+        public Vector3 Speed { get; set; }
         CharacterController body;
         float yaw, pitch, fall, bob, placeWait, swing, lift;
         Transform axe, hand; Transform pile; int shown = -1;
@@ -77,7 +77,7 @@ namespace Villages
             float before = bob; bob += move.magnitude * dt * 9;
             if (body.isGrounded && Mathf.Floor(bob / Mathf.PI) > Mathf.Floor(before / Mathf.PI)) 
             {
-                if (deep > 0.05f) { Sfx.Play("soft", 0.4f); Fx.Splash(new Vector3(p.x, Land.Water, p.z)); }
+                if (deep > 0.05f) { Sfx.Play("splash", 0.6f); Fx.Splash(new Vector3(p.x, Land.Water, p.z)); }
                 else { Sfx.Play("step", 0.5f); Fx.Step(new Vector3(p.x, p.y + lift, p.z)); }
             }
             // der Körper geht auf dem groben Netz, die Augen folgen weich dem sichtbaren Boden
