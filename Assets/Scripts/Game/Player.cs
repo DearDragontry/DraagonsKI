@@ -67,6 +67,14 @@ namespace Villages
         /// <summary>Lifts the free hand and waves.</summary>
         public void Wave() => waving = 1.4f;
         /// <summary>Swings the tool; 1 is one full blow.</summary>
+        float thrown;
+        /// <summary>Throws a stick for the dog to where the player looks, but only onto open ground.</summary>
+        public void Throw()
+        {
+            thrown = Time.time + 2; Swing(1); var ahead = transform.rotation * Vector3.forward; var to = transform.position;
+            for (float far = Mathf.Lerp(V.B.throwFar, 5, Mathf.Clamp01(pitch / 50)); far > 2; far--) if (V.paths.Open(to + ahead * far)) { to += ahead * far; break; }
+            V.Do(new Op { what = Deed.Throw, who = V.me, x = to.x, z = to.z });
+        }
         public void Swing(float t) => swing = Mathf.Clamp01(t);
 
         void Update()
@@ -84,6 +92,7 @@ namespace Villages
                 move = new Vector3((Options.Held(Act.Right) ? 1 : 0) - (Options.Held(Act.Left) ? 1 : 0), 0, (Options.Held(Act.Forward) ? 1 : 0) - (Options.Held(Act.Back) ? 1 : 0)).normalized;
                 if (Options.Pressed(Act.Drop) && V.Carried > 0) { V.DropAll(); Game.I.hud.Toast(T("Load dropped")); Sfx.Play("soft"); }
                 if (waving <= 0 && Options.Pressed(Act.Wave)) V.Do(new Op { what = Deed.Wave, who = V.me });
+                if (Options.Pressed(Act.Throw) && Time.time > thrown) Throw();
             }
             if (Sitting && (!Villager.SeatAt(seat, out var place, out var ahead) || move != Vector3.zero || free && Options.Pressed(Act.Jump))) Teleport(transform.position + ahead * 0.95f + Vector3.up * 0.1f, yaw, pitch);
             if (Sitting) move = Vector3.zero;

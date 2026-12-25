@@ -34,14 +34,14 @@ namespace Villages
         float Pace => V.VillagerPace * (person == null ? 1 : 1 - V.B.moodPace / 2 + V.B.moodPace * person.mood);
 
         /// <summary>The villager with number n of the village. The number decides how they look, so everybody is the same again after loading. Players <paramref name="wear"/> a colour of their own.</summary>
-        public static Villager Create(Transform parent, Vector3 pos, int n, string wear = null)
+        public static Villager Create(Transform parent, Vector3 pos, int n, string wear = null, bool young = false)
         {
             var luck = new System.Random(n * 7919 + 17); string Pick(params string[] from) => from[luck.Next(from.Length)];
-            bool woman = n % 2 == 0, old = n % 5 == 3;
-            float size = (woman ? 0.94f : 1) * (old ? 0.96f : 1) * (0.95f + 0.1f * (float)luck.NextDouble());
+            bool woman = n % 2 == 0, old = n % 5 == 3 && !young;
+            float size = (woman ? 0.94f : 1) * (old ? 0.96f : 1) * (0.95f + 0.1f * (float)luck.NextDouble()) * (young ? 0.62f : 1);
             string dress = woman ? Pick("v_dress", "v_dress", "v_body") : Pick("v_body", "v_vest"), face = "v_head";
             face += "+" + (woman ? Pick("h_long", "h_bun", "h_braids") : old ? "h_bald" : Pick("h_short", "h_short", "h_long"));
-            if (!woman && (old || luck.Next(3) > 0)) face += "+" + (old ? "b_long" : Pick("b_short", "b_short", "b_long"));
+            if (!woman && !young && (old || luck.Next(3) > 0)) face += "+" + (old ? "b_long" : Pick("b_short", "b_short", "b_long"));
             if (!old && luck.Next(3) == 0) face += "+v_band";
             if (luck.Next(4) == 0 || wear != null) dress += "+v_cloak";
             string cloth = Pick("hide", "hide", "daub_linen", "clay_linen", "thatchDark_linen", "reed_linen", "stone_linen", "oak_linen"); cloth = wear ?? cloth; string under = Pick("linen", "linen", "white_linen", "cut_linen", "stoneDark_linen");
@@ -52,7 +52,7 @@ namespace Villages
             v.Size = size; v.own = n * 13.7f; v.body = v.GetComponent<Renderer>();
             if (dress.StartsWith("v_dress")) (v.lap = Part(dress.Replace("v_dress", "v_lap"), v.transform, Vector3.zero).GetComponent<Renderer>()).enabled = false;
             Game.I.world.OnGround(v.transform); v.at = v.transform.position;
-            v.head = Part(face, v.transform, new Vector3(0, Neck, 0)); v.face = v.head.GetComponent<Renderer>();
+            v.head = Part(face, v.transform, new Vector3(0, Neck, 0)); if (young) v.head.localScale = Vector3.one * 1.28f; v.face = v.head.GetComponent<Renderer>();
             v.limbs = new Transform[4]; v.joints = new Transform[4]; v.near = new Renderer[8]; v.far = new Renderer[4];
             for (int i = 0; i < 4; i++)
             {

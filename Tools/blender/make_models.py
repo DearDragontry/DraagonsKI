@@ -810,6 +810,9 @@ def hand():
     for k, long in enumerate((0.044, 0.054, 0.058, 0.05)):   # from the little finger to the forefinger
         m.box("skin", (0, -0.29 - long / 2, -0.03 + 0.02 * k), (0.021, long, 0.0165), ((k - 1.5) * -5, 0, 0))
     m.done()
+    m = Model("stick")   # what the dog brings back, along z
+    m.cone("oak", (0, 0, -0.24), 0.02, 0.016, 0.28, 6, (90, 0, 0)).cone("oak", (0, 0, 0.03), 0.017, 0.011, 0.24, 6, (84, 0, 0)).cone("oak", (0.01, 0.005, 0.06), 0.009, 0.004, 0.09, 5, (62, 40, 0))
+    m.done()
 
 
 def tools():

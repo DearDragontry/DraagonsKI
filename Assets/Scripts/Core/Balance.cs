@@ -40,6 +40,10 @@ namespace Villages
         public float villagerSpeed, villagerGatherSeconds;
         /// <summary>A shower lasts about rainSeconds, about rainPause seconds lie between two.</summary>
         public float rainPause, rainSeconds;
+        /// <summary>How far a stick flies, how fast the children run and how close they have to be to catch somebody, in metres.</summary>
+        public float throwFar, kidRun, tagReach;
+        /// <summary>One child for every kidsPer villagers, but never more than kidsMost.</summary>
+        public int kidsMost, kidsPer;
         public int villagerCarry, xpPerGather, xpBase, xpStep, milestoneBase, milestoneStep;
         public int maxSites, maxFolk, wishShells, wishMost;
         public float wishSeconds, wishPause, moodGain, moodLoss, moodGreet, moodPace;

@@ -400,10 +400,13 @@ namespace Villages.Tests
 
             int waved = -1, stroked = -1; guests[1].v.Waved += who => waved = who; home.Stroked += (n, who) => stroked = n;   // everybody sees it, also the other guests
             mia.Do(new Op { what = Deed.Wave, who = mia.me }); mia.Do(new Op { what = Deed.Stroke, who = mia.me, a = 5 }); Pump(() => waved == mia.me && stroked == 5);
+            float flew = 0; int caught = -1; guests[1].v.Thrown += (who, to) => flew = to.x; guests[1].v.Tagged += (who, hero, what) => { if (who < 0) caught = hero; };
+            home.Tagged += (who, hero, what) => { if (who >= 0) home.Do(new Op { what = Deed.Tag, who = -1, a = who }); };   // the host answers whoever joins the game
+            mia.Do(new Op { what = Deed.Throw, who = mia.me, x = 7 }); mia.Do(new Op { what = Deed.Tag, who = -1, a = mia.me }); Pump(() => flew == 7 && caught == mia.me);
 
-            var me = new Someone { hero = 0, at = new Vector3(1, 2, 3), speed = new Vector3(2, 0, 0), count = 4 }; float heard = 0; host.Tell = w => w.Write(0.7f); foreach (var g in guests) g.party.Hear = r => heard = r.ReadSingle();
+            var me = new Someone { hero = 0, at = new Vector3(1, 2, 3), speed = new Vector3(2, 0, 0), count = 4, look = 3 }; float heard = 0; host.Tell = w => w.Write(0.7f); foreach (var g in guests) g.party.Hear = r => heard = r.ReadSingle();
             guests[2].party.Share(new Someone { at = new Vector3(9, 0, 9) }); Pump(() => host.others.Exists(o => o.at.x == 9)); host.Share(me); Pump(() => heard == 0.7f && guests[0].party.others.Count == 3);
-            Assert.AreEqual(new Vector3(1, 2, 3), guests[0].party.others[0].at); Assert.AreEqual(9, guests[0].party.others.Find(o => o.name == "tom").at.x);
+            Assert.AreEqual(new Vector3(1, 2, 3), guests[0].party.others[0].at); Assert.AreEqual(3, guests[0].party.others[0].look); Assert.AreEqual(9, guests[0].party.others.Find(o => o.name == "tom").at.x);
 
             guests[2].party.Dispose(); guests.RemoveAt(2); Pump(() => host.others.Count == 2);
             string end = null; guests[0].party.Lost = w => end = w; host.Dispose(); for (int i = 0; i < 400 && end == null; i++) { guests[0].party.Pump(); System.Threading.Thread.Sleep(5); } Assert.AreEqual("The village was closed", end);

@@ -19,7 +19,7 @@ namespace Villages
 
         const float Beat = 0.1f;
         float wait; static bool odd;
-        class Body { public Villager who; public float swing, phase, blow, wave, sit; }
+        class Body { public Villager who; public int look; public float swing, phase, blow, wave, sit; }
         readonly Dictionary<Someone, Body> bodies = new Dictionary<Someone, Body>();
         static Game G => Game.I;
 
@@ -73,7 +73,7 @@ namespace Villages
         static void Tell(BinaryWriter w)
         {
             w.Write(G.Clock); w.Write(odd);
-            if (odd) { w.Write((byte)G.world.wild.Count); foreach (var a in G.world.wild) a.Write(w); return; }
+            if (odd) { w.Write((byte)G.world.wild.Count); foreach (var a in G.world.wild) a.Write(w); G.kids.Write(w); return; }
             w.Write((byte)G.villagers.Count); foreach (var v in G.villagers) { w.Write((short)v.person.n); v.Write(w); }
         }
 
@@ -81,7 +81,7 @@ namespace Villages
         {
             float time = r.ReadSingle(); if (Mathf.Abs(time - G.Clock) > 0.002f) G.SetTime(time);
             bool animals = r.ReadBoolean(); int n = r.ReadByte();
-            if (animals) { for (int i = 0; i < n && i < G.world.wild.Count; i++) G.world.wild[i].Read(r); return; }
+            if (animals) { for (int i = 0; i < n && i < G.world.wild.Count; i++) G.world.wild[i].Read(r); G.kids.Read(r); return; }
             for (int i = 0; i < n; i++) { int who = r.ReadInt16(); var v = G.villagers.Find(x => x.person.n == who); if (v != null) v.Read(r); else r.ReadBytes(Villager.Bytes); }
         }
 
@@ -107,7 +107,8 @@ namespace Villages
         void Move(Someone one)
         {
             float dt = Time.deltaTime;
-            if (!bodies.TryGetValue(one, out var b)) { bodies[one] = b = new Body { who = Villager.Create(G.world.transform, one.at, 201 + one.hero * 3, Colours[one.hero % 4] + "_linen") }; b.who.enabled = false; }
+            if (bodies.TryGetValue(one, out var b) && b.look != one.look) { Destroy(b.who.gameObject); bodies.Remove(one); b = null; }
+            if (b == null) { bodies[one] = b = new Body { look = one.look, who = Villager.Create(G.world.transform, one.at, one.look > 0 ? 200 + Mathf.Min(one.look, Options.Looks.Length - 1) : 201 + one.hero * 3, Colours[one.hero % 4] + "_linen") }; b.who.enabled = false; }
             var t = b.who.transform; var to = one.at + one.speed * Beat;
             t.position = (t.position - to).sqrMagnitude > 60 ? to : Vector3.Lerp(t.position, to, 1 - Mathf.Exp(-11 * dt));
             t.rotation = Quaternion.Slerp(t.rotation, Quaternion.Euler(0, one.yaw, 0), 1 - Mathf.Exp(-12 * dt));

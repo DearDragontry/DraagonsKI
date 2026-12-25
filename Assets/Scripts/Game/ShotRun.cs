@@ -166,7 +166,7 @@ namespace Villages
         /// <summary>Four started games at once, "-vier" with "-gastgeber" or "-gast": everybody founds a hut and sets a part, and all have to end up with the same village.</summary>
         IEnumerator Four(bool guest)
         {
-            string[] names = { "Bero", "Freya", "Ida", "Tjark" }; int number = Mathf.Max(0, Array.IndexOf(names, args[Array.IndexOf(args, "-vier") + 1])); Options.I.name = names[number];
+            string[] names = { "Bero", "Freya", "Ida", "Tjark" }; int number = Mathf.Max(0, Array.IndexOf(names, args[Array.IndexOf(args, "-vier") + 1])); Options.I.name = names[number]; Options.I.look = new[] { 1, 2, 4, 5 }[number];
             if (!guest) { G.hud.Close(); for (int e = 0; e < 4; e++) foreach (var s in Sample.Build(V, e, 0)) Sample.Raise(V, s); Friends.Open(false); }
             else { for (int i = 0; i < 40 && !V.Guest; i++) { if (!Friends.Live) Friends.Visit("127.0.0.1"); yield return new WaitForSeconds(2); } G.hud.Close(); Check(V.Guest, "eingelassen: " + Friends.Note); if (!V.Guest) yield break; }
             G.SetTime(0.4f); G.player.Teleport(new Vector3(number % 2 * 3 - 1.5f, 0.1f, 8 + number / 2 * 3), number % 2 == 0 ? 90 : 270);
@@ -233,9 +233,27 @@ namespace Villages
             var dog = G.world.wild.Find(a => a.Tame); var call = Film.Aside(dog.transform.position, 14); G.player.Teleport(call, 180, 14); yield return null; yield return null; V.Do(new Op { what = Deed.Wave, who = V.me });
             for (float t = 0; t < 7; t += Time.deltaTime) { var d = dog.transform.position - G.player.transform.position; G.player.Teleport(G.player.transform.position, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, Mathf.Atan2(1.4f, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg); yield return null; }
             Check((dog.transform.position - G.player.transform.position).magnitude < 4, "der Hund kommt auf Winken"); var fur = dog.GetComponentInChildren<MeshRenderer>(); Check(fur != null && fur.isVisible && fur.bounds.size.magnitude > 0.1f, "der Hund ist im Bild"); Bare(true); yield return Snap("64_hund", 0); Bare(false);
+            yield return Play(dog);
             var log = G.world.transform.Find("mosslogc").position;
             yield return Shot("62_moosstamm", log + new Vector3(3, 0.1f, 4), 217, 14, 0.4f);
             int wet = G.world.wild.Count(w => w.Kind.id != "duck" && Land.FromWater(w.transform.position.x, w.transform.position.z) < 0); Check(wet == 0, wet + " Landtiere stehen im Wasser");
+        }
+
+        /// <summary>The dog brings a stick back, and the children play tag with whoever joins in.</summary>
+        IEnumerator Play(Wild dog)
+        {
+            G.player.enabled = true; var at = G.player.transform.position;
+            void Watch(Vector3 on) { var d = on - at; G.player.Teleport(at, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, Mathf.Atan2(1.3f, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg); }
+            G.player.Throw(); yield return null; var stick = FindAnyObjectByType<Stick>(); Check(stick != null, "ein Stock fliegt"); if (stick == null) yield break;
+            bool had = false; float took = 0; for (; took < 25 && !(had && !stick.Held); took += Time.deltaTime) { if (stick.Held && !had) { had = true; Watch(stick.transform.position); yield return Snap("65_stock", 0); } Watch(stick.transform.position); yield return null; }
+            Check(had && !stick.Held && (stick.transform.position - at).magnitude < 5, "der Hund bringt den Stock zurück nach " + took.ToString("0") + " s, geworfen " + (stick.Place - at).magnitude.ToString("0") + " m"); yield return Snap("66_stock_zurueck", 0);
+            var kids = G.kids.all; int due = Mathf.Min(V.B.kidsMost, V.Population / V.B.kidsPer); Check(kids.Count == due, kids.Count + " Kinder"); if (kids.Count == 0) yield break;
+            var kid = kids[0]; at = Film.Aside(kid.transform.position, 5); G.player.Teleport(at, 0); kid.Use(0); yield return null; Check(G.kids.Hero == V.me, "ich muss die Kinder fangen");
+            float ran = 0; var old = kid.transform.position; for (float t = 0; t < 6; t += Time.deltaTime) { Watch(kid.transform.position); yield return null; ran += (kid.transform.position - old).magnitude; old = kid.transform.position; if (t > 2.5f && t - Time.deltaTime <= 2.5f) yield return Snap("67_kinder", 0); }
+            Check(ran > 0.5f, "das Kind läuft weg, " + ran.ToString("0.0") + " m");
+            for (float t = 0; t < 4 && G.kids.Hero >= 0; t += Time.deltaTime) { at = kid.transform.position + Vector3.back * 0.9f; Watch(kid.transform.position); yield return null; }
+            Check(G.kids.Hero < 0 && G.kids.It >= 0, "gefangen, jetzt ist ein Kind dran"); at = kids[Mathf.Max(0, G.kids.It)].transform.position + Vector3.back * 5; Watch(kids[Mathf.Max(0, G.kids.It)].transform.position); yield return Snap("68_kinder_jagen", 1.5f);
+            G.SetTime(0.95f); for (float t = 0; t < 25 && kids.Exists(k => !k.home); t += Time.deltaTime) yield return null; Check(!kids.Exists(k => !k.home), "nachts sind die Kinder zu Hause"); G.SetTime(0.4f); G.player.enabled = false;
         }
 
         /// <summary>Villagers have to get on alone, and somebody too close to the player makes room.</summary>

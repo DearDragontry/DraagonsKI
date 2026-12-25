@@ -16,7 +16,7 @@ namespace Villages
         public static readonly Vector3 Spawn = new Vector3(0, 0.1f, 3.2f);
 
         public Village V { get; private set; }
-        public World world; public Player player; public Hud hud; public Builder builder; public Chatter chatter; Friends friends;
+        public World world; public Player player; public Hud hud; public Builder builder; public Chatter chatter; public Kids kids; Friends friends;
         /// <summary>Test runs never write a save.</summary>
         public bool saveBlocked;
         public readonly List<Villager> villagers = new List<Villager>();
@@ -72,7 +72,7 @@ namespace Villages
             player = new GameObject("Spieler").AddComponent<Player>();
             player.Teleport(Spawn, 180);
             if (loaded) { time = saved.time; player.cold = V.Me.cold; player.Teleport(V.Me.at == Vector3.zero ? Spawn : V.Me.at + Vector3.up * 0.1f, 180); }
-            Fx.Create(); builder = gameObject.AddComponent<Builder>(); chatter = gameObject.AddComponent<Chatter>(); friends = gameObject.AddComponent<Friends>(); Steam.Begin();
+            Fx.Create(); builder = gameObject.AddComponent<Builder>(); chatter = gameObject.AddComponent<Chatter>(); kids = new GameObject("Children").AddComponent<Kids>(); friends = gameObject.AddComponent<Friends>(); Steam.Begin();
             hud = new GameObject("Anzeige").AddComponent<Hud>();
             world.Settle(V.sites);
             foreach (var s in V.sites) views[s] = SiteView.Create(world.transform, s);
@@ -100,6 +100,7 @@ namespace Villages
                 foreach (var a in world.wild) a.Called(one);
                 chatter.Waved(one);
             };
+            V.Thrown += (who, to) => { if (players.Find(p => p.hero == who) is Someone one) Stick.Throw(one, to); }; V.Tagged += kids.Tagged;
             V.Stroked += (n, who) => { if (n >= 0 && n < world.wild.Count && players.Find(p => p.hero == who) is Someone one) { world.wild[n].Stroked(one); if (who == V.me) player.Stroke(world.wild[n].transform, world.wild[n].Back); } };
             V.EpochDone += OnEpochDone;
             V.Milestone += (n, reward) => { hud.Banner(T("{0} parts set", n), T("+{0} shells", reward)); Sfx.Play("done", 0.6f); };
@@ -173,7 +174,7 @@ namespace Villages
                 else if (Options.Pressed(Act.Build)) hud.ToggleBuild();
             }
             if (marker != null && Time.frameCount > markFrame + 1) { Destroy(marker); markSlot = -1; }
-            var me = players[0]; me.hero = V.me; me.at = player.transform.position; me.speed = player.Speed; me.cold = player.cold; me.name = Options.I.name; me.yaw = player.transform.eulerAngles.y; me.works = player.Swinging; me.sits = player.Sitting; me.count = V.Carried; me.item = (Item)Mathf.Max(0, Array.FindIndex(V.carry, c => c > 0));
+            var me = players[0]; me.hero = V.me; me.at = player.transform.position; me.speed = player.Speed; me.cold = player.cold; me.name = Options.I.name; me.look = Options.I.look; me.yaw = player.transform.eulerAngles.y; me.works = player.Swinging; me.sits = player.Sitting; me.count = V.Carried; me.item = (Item)Mathf.Max(0, Array.FindIndex(V.carry, c => c > 0));
             if (!hud.Paused || Friends.Live && !hud.Title)
             {
                 foreach (var s in V.stations) s.Tick(Time.deltaTime);

@@ -461,3 +461,18 @@ We should have a feast.	Wir sollten ein Fest feiern.
 We had one yesterday.	Gestern hatten wir doch eins.
 How many logs does a house need?	Wie viele Stämme braucht ein Haus?
 One more than you have.	Einen mehr, als du hast.
+Throw a stick	Stöckchen werfen
+Play tag with the children	Mit den Kindern Fangen spielen
+Tag! Now catch one of the children.	Du bist! Fang jetzt eins der Kinder.
+Caught! Now run!	Erwischt! Jetzt lauf!
+The children play on without you.	Die Kinder spielen ohne dich weiter.
+Your figure for friends	Deine Figur für Freunde
+Any	Egal
+Man 1	Mann 1
+Man 2	Mann 2
+Man 3	Mann 3
+Woman 1	Frau 1
+Woman 2	Frau 2
+Woman 3	Frau 3
+Old man	Alter Mann
+Old woman	Alte Frau

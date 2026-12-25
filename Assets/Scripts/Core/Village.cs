@@ -120,6 +120,10 @@ namespace Villages
         public event Action<Op> Felled;
         /// <summary>A player waves, or strokes the animal with this number.</summary>
         public event Action<int> Waved; public event Action<int, int> Stroked;
+        /// <summary>A player throws a stick to a place for the dog.</summary>
+        public event Action<int, Vector3> Thrown;
+        /// <summary>The game of tag: player or -1 for the host, the player it is about, and what happens to them, see Kids.</summary>
+        public event Action<int, int, int> Tagged;
         /// <summary>A shower of so many seconds begins.</summary>
         public event Action<float> Rained;
         public event Action<int> Joined;
@@ -239,6 +243,10 @@ namespace Villages
                 case Deed.Fell: Felled?.Invoke(op); return true;
                 case Deed.Wave: Waved?.Invoke(op.who); return hero != null;
                 case Deed.Stroke: Stroked?.Invoke(op.a, op.who); return hero != null;
+                case Deed.Throw:
+                    if (hero == null || !(Mathf.Abs(op.x) < 500 && Mathf.Abs(op.z) < 500)) return false;
+                    Thrown?.Invoke(op.who, new Vector3(op.x, 0, op.z)); return true;
+                case Deed.Tag: if (op.a < 0 || op.a >= heroes.Count) return false; Tagged?.Invoke(op.who, op.a, op.b); return true;
                 case Deed.Rain: Rained?.Invoke(op.x); return true;
                 case Deed.Join:
                     int seat = heroes.FindIndex(x => x.id == op.text);

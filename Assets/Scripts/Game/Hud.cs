@@ -366,6 +366,7 @@ namespace Villages
                 Choice(c, T("Language"), Lang.Names, o.language, i => { o.language = i; Options.Apply(); Relabel(); BuildMenu(); });
                 var called = new TextField { value = o.name, maxLength = 18 }; called.textEdition.placeholder = T("Your name"); called.style.width = ChoiceWidth; called.style.height = 48; called.style.fontSize = 24; called.AddToClassList("name"); Setting(c, T("Your name in the village")).Add(called);
                 called.RegisterValueChangedCallback(e => o.name = e.newValue.Trim());
+                Choice(c, T("Your figure for friends"), System.Array.ConvertAll(Options.Looks, T), o.look, i => o.look = i, true);
                 Choice(c, T("Display"), new[] { T("Fullscreen"), T("Window") }, o.window ? 1 : 0, i => { o.window = i == 1; Options.ApplyScreen(); });
                 Choice(c, T("Resolution"), sizes.ConvertAll(s => s.x == 0 ? T("Automatic") : s.x + " × " + s.y).ToArray(), sizes.IndexOf(own), i => { o.width = sizes[i].x; o.height = sizes[i].y; Options.ApplyScreen(); }, true);
                 Choice(c, T("Quality"), System.Array.ConvertAll(Options.Qualities, T), o.quality, i => { o.quality = i; Options.Apply(); });

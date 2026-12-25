@@ -54,7 +54,7 @@ namespace Villages
         public bool Tame => kind.flee == 0;
 
         /// <summary>Who trusts fully holds still for a hand.</summary>
-        public string Prompt => trust < 0.85f || Fleeing ? null : T("Stroke: {0}", T(kind.name));
+        public string Prompt => trust < 0.85f || Fleeing ? null : T("Stroke: {0}", T(kind.name)) + (Tame ? "\n[" + Options.KeyName(Act.Throw) + "] " + T("Throw a stick") : "");
         public void Use(float dt) { if (Time.time > petted) { petted = Time.time + 2.5f; V.Do(new Op { what = Deed.Stroke, who = V.me, a = Game.I.world.wild.IndexOf(this) }); } }
         public void Help(float dt) { }
 
@@ -72,6 +72,12 @@ namespace Villages
             if (!Tame || Flat(one.at - transform.position).magnitude > 45) return;
             Sfx.At("bark", transform.position, 0.6f); if (!V.Guest) { friend = one; fond = 40; }
         }
+
+        /// <summary>Where a stick is carried.</summary>
+        public Transform Mouth => head;
+        Stick fetch;
+        /// <summary>Somebody has thrown a stick: the dog brings it back.</summary>
+        public void Fetch(Stick stick) { if (!V.Guest && Flat(stick.By.at - transform.position).magnitude < 45) { fetch = stick; friend = stick.By; fond = 40; } }
 
         /// <summary>Settles all packs of balance.json in the valley.</summary>
         public static List<Wild> All(World world, Beast[] beasts, System.Random luck)
@@ -172,6 +178,8 @@ namespace Villages
             if (build.way == Way.Wing && !scared) foreach (var v in Game.I.villagers) if ((v.transform.position - transform.position).sqrMagnitude < 4) { scared = true; break; }
             if (scared && alarm <= 0) foreach (var w in pack) w.Flee(w == this ? 0 : Random.Range(0, 0.5f));
             if (alarm > 0) return;
+            if (fetch != null && !fetch.Held && fetch.isActiveAndEnabled && fond > 0) { fond -= dt; pose = Pose.Move; wait = 0; target = fetch.Place; return; }
+            fetch = fetch != null && fetch.Held ? fetch : null;
             if ((fond -= dt) > 0 && build.way != Way.Wing && Game.I.players.Contains(friend))
             {
                 float gap = Flat(friend.at - transform.position).magnitude;
@@ -231,7 +239,7 @@ namespace Villages
             if (pose == Pose.Fly) { Soar(dt); return; }
             // the dog knows the ways around the houses
             if (Tame && pose == Pose.Move && Time.time > asked) { asked = Time.time + 0.4f; var road = V.paths.Find(transform.position, target); corner = road.Count > 1 && Flat(road[0] - transform.position).magnitude < 0.6f ? road[1] : road[0]; left = Flat(target - transform.position).magnitude; }
-            var to = Flat((Tame ? corner : target) - transform.position); bool run = alarm > 0 || Tame && fond > 0 && left > 5, moves = pose == Pose.Move && to.magnitude > 0.2f;
+            var to = Flat((Tame ? corner : target) - transform.position); bool run = alarm > 0 || Tame && fond > 0 && (left > 5 || fetch != null), moves = pose == Pose.Move && to.magnitude > 0.2f;
             if (run && build.way == Way.Hop) to = Quaternion.Euler(0, 55 * Mathf.Sin(Time.time * 3.2f + own), 0) * to;   // a hare doubles back and forth
             float want = !moves ? 0 : run ? kind.run : kind.walk * (pack[0] != this && to.magnitude > 9 ? 1.8f : 1);
             if (moves)
