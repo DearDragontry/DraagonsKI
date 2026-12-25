@@ -43,12 +43,21 @@ namespace Villages
         public void Teleport(Vector3 pos, float newYaw, float newPitch = 0)
         {
             body.enabled = false; transform.position = pos; body.enabled = true;
-            yaw = newYaw; pitch = newPitch; fall = 0;
+            yaw = newYaw; pitch = newPitch; fall = 0; seat = -1;
             transform.rotation = Quaternion.Euler(0, yaw, 0);
         }
 
         /// <summary>Hides tool and load on the title screen.</summary>
         public void ShowHands(bool on) { axe.gameObject.SetActive(on); pile.gameObject.SetActive(on); }
+
+        int seat = -1; float low;
+        public bool Sitting => seat >= 0;
+        /// <summary>Sits down on a seat of Villager.SeatAt. Any step or a jump gets up again.</summary>
+        public void Sit(int n)
+        {
+            if (!Villager.SeatAt(n, out var place, out var ahead)) return;
+            Teleport(place, Quaternion.LookRotation(ahead).eulerAngles.y); seat = n; Speed = Vector3.zero; Sfx.Play("soft"); Game.I.chatter.Near(place, 9, Talk.Sit, V.me);
+        }
 
         float waving;
         /// <summary>Lifts the free hand and waves.</summary>
@@ -72,13 +81,15 @@ namespace Villages
                 if (Options.Pressed(Act.Drop) && V.Carried > 0) { V.DropAll(); Game.I.hud.Toast(T("Load dropped")); Sfx.Play("soft"); }
                 if (waving <= 0 && Options.Pressed(Act.Wave)) V.Do(new Op { what = Deed.Wave, who = V.me });
             }
+            if (Sitting && (!Villager.SeatAt(seat, out var place, out var ahead) || move != Vector3.zero || free && Options.Pressed(Act.Jump))) Teleport(transform.position + ahead * 0.95f + Vector3.up * 0.1f, yaw, pitch);
+            if (Sitting) move = Vector3.zero;
             transform.rotation = Quaternion.Euler(0, yaw, 0); cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
             if (body.isGrounded) fall = free && Options.Pressed(Act.Jump) ? Mathf.Sqrt(2 * 18 * V.B.jumpHeight) : -2; else fall -= 18 * dt;
             var was = transform.position; float deep = Mathf.Clamp01((Land.Water - was.y) / 0.9f);   // wading is slow
-            body.Move((transform.rotation * move * V.WalkSpeed * (1 - 0.55f * deep) + Vector3.up * fall) * dt);
+            if (!Sitting) body.Move((transform.rotation * move * V.WalkSpeed * (1 - 0.55f * deep) + Vector3.up * fall) * dt);
             var p = transform.position; if (dt > 0) Speed = (p - was) / dt;
             var flat = Vector3.ClampMagnitude(new Vector3(p.x, 0, Mathf.Max(p.z, World.ShoreZ - 2)) - Land.Middle, Land.Border) + Land.Middle;
-            if (p.y < -5) Teleport(Game.Spawn, yaw); else if (flat.x != p.x || flat.z != p.z) body.Move(new Vector3(flat.x - p.x, 0, flat.z - p.z));
+            if (p.y < -5) Teleport(Game.Spawn, yaw); else if (!Sitting && (flat.x != p.x || flat.z != p.z)) body.Move(new Vector3(flat.x - p.x, 0, flat.z - p.z));
             float before = bob; bob += move.magnitude * dt * 9;
             if (body.isGrounded && Mathf.Floor(bob / Mathf.PI) > Mathf.Floor(before / Mathf.PI)) 
             {
@@ -87,7 +98,7 @@ namespace Villages
             }
             // der Körper geht auf dem groben Netz, die Augen folgen weich dem sichtbaren Boden
             if (body.isGrounded) lift = Mathf.Lerp(lift, Mathf.Max(0, Game.I.world.Seen(p.x, p.z) - p.y), 1 - Mathf.Exp(-9 * dt));
-            cam.transform.localPosition = new Vector3(0, 1.65f + lift + (o.headBob ? Mathf.Sin(bob) * 0.03f : 0), 0);
+            cam.transform.localPosition = new Vector3(0, 1.65f - 0.5f * (low = Mathf.MoveTowards(low, Sitting ? 1 : 0, dt * 3)) + lift + (o.headBob ? Mathf.Sin(bob) * 0.03f : 0), 0);
 
             swing = Mathf.MoveTowards(swing, 0, dt * 3);
             if (free && Game.I.builder.Busy) prompt = Game.I.builder.Tick(cam.transform);

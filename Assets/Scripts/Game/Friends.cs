@@ -19,7 +19,7 @@ namespace Villages
 
         const float Beat = 0.1f;
         float wait; static bool odd;
-        class Body { public Villager who; public float swing, phase, blow, wave; }
+        class Body { public Villager who; public float swing, phase, blow, wave, sit; }
         readonly Dictionary<Someone, Body> bodies = new Dictionary<Someone, Body>();
         static Game G => Game.I;
 
@@ -112,10 +112,13 @@ namespace Villages
             t.position = (t.position - to).sqrMagnitude > 60 ? to : Vector3.Lerp(t.position, to, 1 - Mathf.Exp(-11 * dt));
             t.rotation = Quaternion.Slerp(t.rotation, Quaternion.Euler(0, one.yaw, 0), 1 - Mathf.Exp(-12 * dt));
             float pace = new Vector2(one.speed.x, one.speed.z).magnitude; b.swing = Mathf.MoveTowards(b.swing, Mathf.Clamp01(pace / 2.5f), dt * 5); b.phase += dt * (5 + 1.6f * pace) * b.swing;
+            b.sit = Mathf.MoveTowards(b.sit, one.sits ? 1 : 0, dt * 2); b.who.Seated(b.sit); if (b.sit > 0) Lower(t, b.sit);
             b.wave -= dt; b.who.Wave(Mathf.Max(0, b.wave));
             b.blow = Mathf.MoveTowards(b.blow, one.works ? 1 : 0, dt * 6); b.who.Load(one.item, Mathf.Min(one.count, 3));
             b.who.Pose(b.phase, b.swing, one.count > 0, b.blow > 0.1f ? (-70 + 45 * Mathf.Sin(Time.time * 9)) * b.blow : 0);
         }
+
+        static void Lower(Transform t, float sit) { var p = t.position; p.y = G.world.Floor(p) - Villager.Low * sit; t.position = p; }
 
         /// <summary>Another player waves.</summary>
         public void Wave(Someone one) { if (bodies.TryGetValue(one, out var b)) b.wave = 1.8f; }

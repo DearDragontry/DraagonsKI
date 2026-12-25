@@ -147,6 +147,17 @@ def birds():
             m.done()
 
 
+def fish():
+    m = Model("fish")
+    along(m, "stone", ((0, -0.17, 0.008, 0.02), (0, -0.1, 0.022, 0.04), (0, 0.02, 0.036, 0.062), (0, 0.12, 0.03, 0.05), (0, 0.19, 0.008, 0.014)), 7)
+    m.ball("white", (0, -0.018, 0.03), (0.062, 0.09, 0.26), 1)
+    for y in (-1, 1):
+        m.box("stoneDark", (0, y * 0.035, -0.205), (0.008, 0.055, 0.09), (y * 32, 0, 0))
+    m.box("stoneDark", (0, 0.07, 0.0), (0.008, 0.045, 0.1), (-14, 0, 0))
+    eyes(m, 0.026, 0.012, 0.13, 0.014)
+    m.done()
+
+
 def moss(m, own, path, radius, share):
     """Cushions of moss on the upper side of a trunk."""
     for i in range(int(46 * share)):
@@ -235,7 +246,7 @@ def logs():
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for f in (deer, hare, fox, boar, birds, logs):
+    for f in (deer, hare, fox, boar, birds, fish, logs):
         f()
     for ob in list(bpy.context.scene.objects):
         mm.write(ob)

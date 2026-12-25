@@ -11,18 +11,18 @@ namespace Villages
     public class Someone
     {
         public int hero; public string name = ""; public Vector3 at, speed; public float cold, yaw;
-        /// <summary>What they carry on top and how much, and whether they swing the tool.</summary>
-        public Item item; public int count; public bool works;
+        /// <summary>What they carry on top and how much, and whether they swing the tool or sit.</summary>
+        public Item item; public int count; public bool works, sits;
 
         public void Write(BinaryWriter w)
         {
             w.Write((sbyte)hero); w.Write(at.x); w.Write(at.y); w.Write(at.z); w.Write((sbyte)Mathf.Clamp(speed.x * 10, -127, 127)); w.Write((sbyte)Mathf.Clamp(speed.z * 10, -127, 127));
-            w.Write((byte)(Mathf.Repeat(yaw, 360) / 360 * 255)); w.Write((byte)(Mathf.Clamp01(cold) * 255)); w.Write((byte)item); w.Write((byte)Mathf.Min(count, 127)); w.Write(works);
+            w.Write((byte)(Mathf.Repeat(yaw, 360) / 360 * 255)); w.Write((byte)(Mathf.Clamp01(cold) * 255)); w.Write((byte)item); w.Write((byte)Mathf.Min(count, 127)); w.Write((byte)((works ? 1 : 0) | (sits ? 2 : 0)));
         }
         public void Read(BinaryReader r)
         {
             hero = r.ReadSByte(); at = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); speed = new Vector3(r.ReadSByte(), 0, r.ReadSByte()) / 10f;
-            yaw = r.ReadByte() / 255f * 360; cold = r.ReadByte() / 255f; item = (Item)Mathf.Min(r.ReadByte(), Village.Goods - 1); count = r.ReadByte(); works = r.ReadBoolean();
+            yaw = r.ReadByte() / 255f * 360; cold = r.ReadByte() / 255f; item = (Item)Mathf.Min(r.ReadByte(), Village.Goods - 1); count = r.ReadByte(); int does = r.ReadByte(); works = (does & 1) > 0; sits = (does & 2) > 0;
         }
     }
 
@@ -123,7 +123,7 @@ namespace Villages
         {
             var known = others.Find(o => o.hero == s.hero);
             if (known == null) { others.Add(s); Came?.Invoke(s); return; }
-            known.name = s.name; known.at = s.at; known.speed = s.speed; known.yaw = s.yaw; known.cold = s.cold; known.item = s.item; known.count = s.count; known.works = s.works;
+            known.name = s.name; known.at = s.at; known.speed = s.speed; known.yaw = s.yaw; known.cold = s.cold; known.item = s.item; known.count = s.count; known.works = s.works; known.sits = s.sits;
         }
 
         /// <summary>Guests may do what their hands can do. What villagers think and say comes from the host.</summary>

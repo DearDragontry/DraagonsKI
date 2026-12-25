@@ -45,7 +45,7 @@ namespace Villages
     /// <summary>What villagers say. English lines; {0} is the thing, {1} the player's name. Every line has its German in de.txt.</summary>
     public static class Talk
     {
-        static readonly string[] Build = { "Wouldn't it be grand to have this here: {0}?", "I keep thinking about it: {0}. That is what we need!", "My neighbour says I dream too much. But look, there is room for it: {0}.", "If you find the time: {0}. It would make me so happy." };
+        static readonly string[] Build = { "Wouldn't it be grand to have this here: {0}?", "There is something I keep dreaming of. {0}: that is what we need!", "My neighbour says I dream too much. But look, there is room for it: {0}.", "If you find the time: {0}. It would make me so happy." };
         static readonly string[] Bring = { "Could you bring me {0}? My back is not what it was.", "I am making something. All I still need is {0}.", "You always carry so much. Would you spare me {0}?" };
         static readonly string[] Work = { "I am tired of standing around. Let me do this: {0}!", "My hands want something to do. {0}, that would suit me.", "Give me a task! I am good at this: {0}." };
         static readonly string[] Rest = { "Day in, day out the same work. May I rest for a while?", "My arms are sore. A quiet afternoon would do me good.", "I would like to sit in the sun and do nothing. Just once." };
@@ -65,7 +65,8 @@ namespace Villages
 
         public static readonly string[] Tame = { "It lets you stroke it! I have never seen that.", "You have a way with animals, {1}.", "Look, it is not afraid at all!" };
 
-        public static readonly string[][] All = { Build, Bring, Work, Rest, Fire, Walk, Thanks, Sulk, Hello, Friend, Night, Heavy, Cold, Tree, Two, Built, Animal, Tame };
+        public static readonly string[] Sit = { "Room for one more? Always!", "Rest your legs, {1}.", "Sit, sit. The work won't run away." };
+        public static readonly string[][] All = { Build, Bring, Work, Rest, Fire, Walk, Thanks, Sulk, Hello, Friend, Night, Heavy, Cold, Tree, Two, Built, Animal, Tame, Sit };
 
         /// <summary>How a villager puts their wish. The same words for every player.</summary>
         public static string Of(Person p)

@@ -194,12 +194,26 @@ namespace Villages
             }
         }
 
+        /// <summary>How far a body sinks when it sits down, for a grown villager.</summary>
+        public const float Low = 0.24f;
+        /// <summary>A seat and where it faces. 0 to 5 are the logs by the fire, from 10 on two for every bench, by the number of its site. False when the bench is gone.</summary>
+        public static bool SeatAt(int n, out Vector3 place, out Vector3 ahead)
+        {
+            var log = n < 6 ? Plans.FirePlace[1 + n / 2] : V.Find((n - 10) / 2)?.plan; place = ahead = default; if (log == null) return false;
+            ahead = n < 6 ? -log.pos.normalized : Quaternion.Euler(0, log.yaw, 0) * Vector3.back; place = log.pos + Quaternion.Euler(0, log.yaw, 0) * new Vector3(n % 2 * 0.76f - 0.38f, 0, 0); return true;
+        }
+        /// <summary>True when neither a villager nor a player has this seat.</summary>
+        public static bool Vacant(int n) => (!seats.TryGetValue(n, out var who) || who == null) && SeatAt(n, out var place, out _) && !Game.I.players.Exists(p => p.sits && Flat(p.at - place).magnitude < 0.5f);
+        /// <summary>Sits down a figure that somebody else moves, 0 to 1.</summary>
+        public void Seated(float share) { sit = share; Dressed(); }
+        void Dressed() { if (lap != null && lap.enabled != sit > 0.5f) body.enabled = !(lap.enabled = sit > 0.5f); }
+
         bool TakeSeat()
         {
-            var free = new List<int>(); bool Free(int n) => !seats.TryGetValue(n, out var who) || who == null;
-            for (int n = 0; n < 6; n++) if (Free(n)) free.Add(n);
+            var free = new List<int>(); 
+            for (int n = 0; n < 6; n++) if (Vacant(n)) free.Add(n);
             // by day a bench will do, in the evening everybody wants to the fire
-            if (person.wish != Wish.Fire && Game.I.world.Night < 0.3f) { free.Clear(); foreach (var s in V.sites) if (s.plan.id == "bench" && s.Complete) for (int k = 0; k < 2; k++) if (Free(10 + s.id * 2 + k)) free.Add(10 + s.id * 2 + k); }
+            if (person.wish != Wish.Fire && Game.I.world.Night < 0.3f) { free.Clear(); foreach (var s in V.sites) if (s.plan.id == "bench" && s.Complete) for (int k = 0; k < 2; k++) if (Vacant(10 + s.id * 2 + k)) free.Add(10 + s.id * 2 + k); }
             if (free.Count == 0) return false;
             seat = free[Random.Range(0, free.Count)]; seats[seat] = this;
             return true;
@@ -209,9 +223,8 @@ namespace Villages
         /// <summary>An evening by the fire: walks in front of a log and sits down on it until there is work, morning or enough of it.</summary>
         IEnumerator Rest()
         {
-            bool fire = seat < 6; var log = fire ? Plans.FirePlace[1 + seat / 2] : V.Find((seat - 10) / 2)?.plan;
-            if (log == null) { StandUp(); yield break; }
-            var ahead = fire ? -log.pos.normalized : Quaternion.Euler(0, log.yaw, 0) * Vector3.back; var place = log.pos + Quaternion.Euler(0, log.yaw, 0) * new Vector3(seat % 2 * 0.76f - 0.38f, 0, 0); var front = place + ahead * 0.55f;
+            bool fire = seat < 6; if (!SeatAt(seat, out var place, out var ahead)) { StandUp(); yield break; }
+            var front = place + ahead * 0.55f;
             bool Stay() => told && follow < 0 && (person.wish == Wish.Fire || job < 0 && (!fire || Game.I.world.Night > 0.1f));
             yield return Walk(front, 0.1f, 0.5f);
             var facing = Quaternion.LookRotation(ahead);
@@ -221,7 +234,7 @@ namespace Villages
                 sit = Mathf.MoveTowards(sit, up ? 0 : 1, Time.deltaTime * 1.5f);
                 transform.rotation = Quaternion.Slerp(transform.rotation, facing, Time.deltaTime * 6);
                 transform.position = Vector3.Lerp(front, place, sit); Game.I.world.OnGround(transform);
-                transform.position += Vector3.down * (0.24f * Size * sit);
+                transform.position += Vector3.down * (Low * Size * sit);
                 yield return null;
             }
             StandUp();
@@ -348,7 +361,7 @@ namespace Villages
             // nobody sees a knee from afar: there the limbs are of one piece and move 25 times a second
             float away = (at - Game.I.player.cam.transform.position).sqrMagnitude, edge = whole ? 26 : 28;
             Whole(away > edge * edge && sit == 0 && blow == 0);
-            if (lap != null && lap.enabled != sit > 0.5f) body.enabled = !(lap.enabled = sit > 0.5f);
+            Dressed();
             if (!face.isVisible || whole && Time.time - posed < 0.04f) return;
             posed = Time.time; Pose(phase, swing, count > 0, blow);
         }

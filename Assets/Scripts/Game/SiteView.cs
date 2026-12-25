@@ -67,13 +67,13 @@ namespace Villages
             int covered = System.Array.FindIndex(site.plan.phases, x => x.StartsWith("Wattle")), coat = System.Array.FindIndex(site.plan.phases, x => x is "Clay daub" or "White plaster");
             if (site.Complete && covered >= 0 && coat > covered) for (int i = 0; i < solid.Length; i++) if (site.plan.slots[i].phase == covered) solid[i].GetComponent<Renderer>().enabled = false;   // nobody sees the rods in the clay again
             if (site.Complete && hearths == null && site.plan.villagers > 0 && site.plan.id != "timber") MoveIn();
-            if (site.Complete && !furnished && (site.plan.id is "oven" or "well" or "granary" or "pen" or "workshop" or "hall" or "timber" or "mill" or "torch" or "tower")) Furnish();
+            if (site.Complete && !furnished && (site.plan.id is "oven" or "well" or "granary" or "pen" or "workshop" or "hall" or "timber" or "mill" or "torch" or "tower" or "bench")) Furnish();
         }
 
         /// <summary>What stands in and around a finished building that is no plain home.</summary>
         void Furnish()
         {
-            furnished = true; if (site.plan.id is not ("mill" or "torch" or "tower")) Art.Make("d_" + site.plan.id, transform, Vector3.zero);
+            furnished = true; if (site.plan.id is not ("torch" or "tower" or "bench")) Art.Make("d_" + site.plan.id, transform, Vector3.zero);
             void Smoke(float x, float y, float z) { smokes.Add(transform.TransformPoint(x, y, z)); Fx.I.chimneys.Add(smokes[^1]); }
             void Lights(float power, float range, params Vector3[] at) { glow = power; hearths = System.Array.ConvertAll(at, p => World.PointLight(transform, p, range)); }
             switch (site.plan.id)
@@ -82,6 +82,7 @@ namespace Villages
                 case "workshop": Smoke(1.25f, 2.1f, 2.2f); Lights(1.5f, 4, new Vector3(1.25f, 0.6f, 3.7f)); break;
                 case "hall": Smoke(0, 5.4f, 0); Lights(9, 8, new Vector3(0, 1.5f, 0.05f)); hearths[0].shadows = LightShadows.Soft; break;   // the walls hold it back
                 case "timber": Smoke(3.48f, 6.9f, 1.46f); Lights(4, 6, new Vector3(-4.17f, 2.3f, 3.75f), new Vector3(-0.02f, 2.3f, 3.75f), new Vector3(5.4f, 2.6f, -0.9f)); break;
+                case "bench": gameObject.AddComponent<Seat>().first = 10 + site.id * 2; break;
                 case "torch": Lights(5, 7, new Vector3(0, 2.1f, 0)); break;
                 case "tower": var ladder = gameObject.AddComponent<BoxCollider>(); ladder.isTrigger = true; ladder.size = new Vector3(3.4f, 3, 3.4f); ladder.center = new Vector3(0, 1.5f, 0); gameObject.AddComponent<Climb>(); break;
                 case "mill":

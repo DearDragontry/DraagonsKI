@@ -261,7 +261,12 @@ The clay pit is here	Hier ist die Lehmgrube
 The palisade is in the way	Die Palisade ist im Weg
 Something stands here already	Hier steht schon etwas
 Wouldn't it be grand to have this here: {0}?	Wäre das nicht herrlich hier: {0}?
-I keep thinking about it: {0}. That is what we need!	Ich denke ständig daran: {0}. Das brauchen wir!
+There is something I keep dreaming of. {0}: that is what we need!	Von einer Sache träume ich ständig. {0}: Das brauchen wir!
+Room for one more? Always!	Noch Platz für einen? Immer!
+Rest your legs, {1}.	Ruh deine Beine aus, {1}.
+Sit, sit. The work won't run away.	Setz dich ruhig. Die Arbeit läuft nicht weg.
+Sit down	Hinsetzen
+Your name	Dein Name
 My neighbour says I dream too much. But look, there is room for it: {0}.	Mein Nachbar sagt, ich träume zu viel. Aber schau, Platz wäre da: {0}.
 If you find the time: {0}. It would make me so happy.	Wenn du Zeit findest: {0}. Das würde mich so freuen.
 Could you bring me {0}? My back is not what it was.	Bringst du mir {0}? Mein Rücken ist nicht mehr der alte.

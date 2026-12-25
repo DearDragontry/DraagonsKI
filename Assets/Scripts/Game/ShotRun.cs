@@ -154,6 +154,7 @@ namespace Villages
             G.SetTime(0.4f); G.player.enabled = false; Bare(true); float wide = G.player.cam.fieldOfView;
             foreach (var kind in V.B.beasts)
             {
+                G.player.Speed = Vector3.zero; for (float t = 0; t < 12 && G.world.wild.Exists(a => a.Kind == kind && a.Fleeing); t += Time.deltaTime) yield return null;   // the hunt before may have scared them
                 var w = G.world.wild.Find(a => a.Kind == kind); var at = w.transform.position; var side = Vector3.forward;
                 for (int i = 0; i < 24; i++) { side = Quaternion.Euler(0, i * 15, 0) * Vector3.forward; var q = at + side * kind.flee * 0.62f; if (Land.FromWater(q.x, q.z) > 0.3f && V.paths.Open(q) && !G.world.trees.Exists(t => (t.transform.position - q).magnitude < 2.5f || (t.transform.position - (at + side * kind.flee * 0.3f)).magnitude < 1.2f)) break; }
                 void Face(Vector3 p) { p.y = G.world.Floor(p) + 0.1f; var d = w.transform.position + Vector3.up * 0.3f - p - Vector3.up * 1.6f; G.player.Teleport(p, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg); G.player.cam.transform.localRotation = Quaternion.Euler(-Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg, 0, 0); G.player.cam.fieldOfView = 40; }
@@ -198,8 +199,8 @@ namespace Villages
             yield return new WaitForSeconds(3.5f); yield return Snap("07_wuensche");
             var clay = G.villagers[0]; V.carry[(int)Item.Clay] = 2; int shells = V.Shells; clay.Use(0); yield return new WaitForSeconds(0.6f); yield return Snap("08_wunsch_erfuellt");
             Check(clay.person.wish == Wish.None && V.Shells > shells && clay.person.Bond(V.me) == 1, "Wunsch erfüllt: " + clay.person.Name + " ist zufrieden");
-            var guide = G.villagers[3]; guide.Use(0); var river = Folk.Places[1].at; G.player.enabled = false; float walked = 0;
-            for (Time.timeScale = 4; walked < 60 && guide.person.wish == Wish.Walk; walked += Time.deltaTime) { var to = river - G.player.transform.position; to.y = 0; if (to.magnitude > 3) G.player.Teleport(G.player.transform.position + to.normalized * 2.4f * Time.deltaTime, Quaternion.LookRotation(to).eulerAngles.y); yield return null; }
+            var guide = G.villagers[3]; guide.Use(0); var river = Folk.Places[1].at; G.player.enabled = false; float walked = 0; var path = V.paths.Find(G.player.transform.position, river);
+            for (Time.timeScale = 4; walked < 90 && guide.person.wish == Wish.Walk; walked += Time.deltaTime) { var to = path[0] - G.player.transform.position; to.y = 0; if (to.magnitude < 0.4f && path.Count > 1) path.RemoveAt(0); else if ((guide.transform.position - G.player.transform.position).magnitude < 12 && to.magnitude > (path.Count > 1 ? 0.3f : 3)) G.player.Teleport(G.player.transform.position + to.normalized * 2.4f * Time.deltaTime, Quaternion.LookRotation(to).eulerAngles.y); yield return null; }
             Time.timeScale = 1; G.player.enabled = true; Check(guide.person.wish == Wish.None, "Mit zum Fluss gegangen in " + walked.ToString("0") + " s"); yield return Snap("09_am_fluss_mit_begleitung");
             G.hud.ToggleVillage(); yield return Snap("09_dorffenster"); G.hud.Close();
         }
@@ -265,9 +266,13 @@ namespace Villages
 
         IEnumerator Speed(string where)
         {
-            float sum = 0;
-            for (int i = 0; i < 600; i++) { yield return null; sum += Time.unscaledDeltaTime; }
-            report.AppendLine("Bilder pro Sekunde " + where + ": " + Mathf.RoundToInt(600 / sum));
+            float sum = 0; double main = 0, render = 0, gpu = 0; int n = 0; var last = new FrameTiming[1];
+            for (int i = 0; i < 600; i++)
+            {
+                yield return null; sum += Time.unscaledDeltaTime; FrameTimingManager.CaptureFrameTimings();
+                if (FrameTimingManager.GetLatestTimings(1, last) > 0) { n++; main += last[0].cpuMainThreadFrameTime; render += last[0].cpuRenderThreadFrameTime; gpu += last[0].gpuFrameTime; }
+            }
+            report.AppendLine("Bilder pro Sekunde " + where + ": " + Mathf.RoundToInt(600 / sum) + (n > 0 ? $", je Bild Spiel {main / n:0.0} ms, Zeichnen {render / n:0.0} ms, Grafikkarte {gpu / n:0.0} ms" : ""));
         }
 
         /// <summary>Behind a tree, so that the sun stands in its crown.</summary>
@@ -334,6 +339,8 @@ namespace Villages
             Time.timeScale = 1;
             report.AppendLine("Abend: " + g.villagers.Count(a => a.Sitting) + " sitzen am Feuer, " + (100f * close / looks).ToString("0.0") + " % stehen zu eng, " + wrong + " mal in Feuer oder Stamm");
             yield return Shot("77_abend_sitzen", new Vector3(0.4f, 0.1f, 4.2f), 183, 14, 0.9f);
+            for (int i = 0; i < 6 && !g.player.Sitting; i++) if (Villager.Vacant(i)) { g.player.Sit(i); yield return new WaitForSeconds(1.5f); yield return Snap("77_selbst_sitzen"); }
+            Check(g.player.Sitting, "Spieler sitzt am Feuer"); g.player.Teleport(Game.Spawn, 0);
             yield return Shot("77_abend_sitzen_nah", new Vector3(-2.8f, 0.1f, -2.2f), 72, 14, 0.76f);
         }
 

@@ -40,7 +40,7 @@ namespace Villages
             for (int i = 0; i < flames.Length; i++) flames[i] = Art.Make("flame", fire.transform, i == 0 ? new Vector3(0, 0.08f, 0) : Quaternion.Euler(0, i * 90 + 20, 0) * new Vector3(0, 0.08f, 0.2f), i * 77).transform;
             fireLight = PointLight(fire.transform, new Vector3(0, 2.4f, 0), 14);
             foreach (var t in flames) foreach (var r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
-            foreach (var p in Plans.FirePlace) if (p.id == "seat") Art.Make("seat", transform, p.pos, p.yaw);
+            for (int i = 1; i < Plans.FirePlace.Count; i++) { var log = Art.Make("seat", transform, Plans.FirePlace[i].pos, Plans.FirePlace[i].yaw); log.AddComponent<BoxCollider>(); log.AddComponent<Seat>().first = 2 * (i - 1); }
             Woods();
             for (int i = 0; i < 26; i++) { bool east = i < 16; float x = east ? R(34, 42) : R(-45, -36), z = east ? R(-13, 16) : R(22, 74); if (Land.FromWater(x, z) > 1.5f) AddGather(Art.Variant("hazel", i), Item.Rods, "Cut rods", new Vector3(x, 0, z), R(0.9f, 1.3f), 0.8f); }
             for (int i = 0; i < 44; i++) { float x = -28 + i * 1.3f; AddGather("reeds", Item.Reed, "Cut reed", new Vector3(x, -0.3f, Land.Shore(x) + R(-1.6f, 1)), R(0.8f, 1.15f), 0.9f); }
@@ -59,7 +59,7 @@ namespace Villages
                 if (i >= 60) { z = R(-26, 110); x = Land.RiverX(z) + (rnd.Next(2) * 2 - 1) * R(3.2f, 6.2f); } else if (i >= 26) { z = R(-28, 66); x = Land.BrookX(z) + R(-2.2f, 2.2f); }
                 rocks.Add(Art.Make("rock", transform, new Vector3(x, 0, z), R(0, 360), i < 26 || i >= 60 ? R(0.3f, 1.1f) : R(0.22f, 0.55f)).transform);
             }
-            foreach (var h in new[] { new Vector3(-165, -3, 165), new Vector3(-45, -3, 232), new Vector3(135, -3, 205), new Vector3(-200, -3, 45), new Vector3(215, -3, 45), new Vector3(200, -3, 140) }) Art.Make("hill", transform, h, R(-30, 30), 1.6f);
+            foreach (var h in new[] { new Vector3(-165, -3, 165), new Vector3(-45, -3, 232), new Vector3(135, -3, 205), new Vector3(-200, -3, 45), new Vector3(215, -3, 45), new Vector3(200, -3, 140), new Vector3(-170, -3, -165), new Vector3(-60, -3, -205), new Vector3(60, -3, -195), new Vector3(165, -3, -150) }) Art.Make("hill", transform, h, R(-30, 30), 1.6f);
 
             // ab den ersten Bauern: Lehmgrube, Werkplätze, Ziegen, dann Getreide und Töpfe
             byEpoch[1].Add(AddGather("claypit", Item.Clay, "Dig clay", Land.ClayPit, 1, 2.3f).gameObject);
@@ -126,7 +126,7 @@ namespace Villages
                 if (log) { var c = go.AddComponent<CapsuleCollider>(); c.direction = 2; c.radius = 0.36f; c.height = 5; c.center = new Vector3(0, 0.24f, 0); }
                 else if (n < 48) { var c = go.AddComponent<CapsuleCollider>(); c.radius = 0.32f; c.height = 1; c.center = new Vector3(0, 0.25f, 0); }
             }
-            wild = Villages.Wild.All(this, beasts, rnd);
+            wild = Villages.Wild.All(this, beasts, rnd); new GameObject("Fisch").AddComponent<Fish>().transform.SetParent(transform);
         }
 
         /// <summary>Rock faces at the end of the lake and behind the forest. The big one carries the waterfall.</summary>
@@ -353,7 +353,7 @@ namespace Villages
             map = new Texture2D(n, n, TextureFormat.RFloat, false, true) { name = "Höhenkarte", wrapMode = TextureWrapMode.Clamp };
             map.SetPixelData(h, 0); map.Apply(false);
             foreach (var m in grounds) { m.SetFloat("_Displace", 1); m.SetTexture("_HeightMap", map); m.SetVector("_HeightArea", new Vector4(corner.x, corner.y, 1 / size)); }
-            Worn();
+            Worn(); Shade();
             for (int i = 0; i < seen.GetLength(0); i++) for (int k = 0; k < seen.GetLength(1); k++) seen[i, k].y += map.GetPixelBilinear((seen[i, k].x - corner.x) / size, (seen[i, k].z - corner.y) / size).r;
         }
 
@@ -382,6 +382,16 @@ namespace Villages
             worn.SetPixels32(floors); worn.Apply(false);
             foreach (var m in grounds) m.SetTexture("_WornMap", worn);
             Shader.SetGlobalTexture("_Cleared", worn); Shader.SetGlobalVector("_ClearedArea", new Vector4(MapCorner.x, MapCorner.y, 1 / MapArea));
+        }
+        /// <summary>How deep every place lies under the crowns, for the forest floor: darker grass, needles and old leaves.</summary>
+        // shortcut: a felled tree leaves its floor behind, redraw it when whole clearings are cut
+        void Shade()
+        {
+            var open = new float[MapSize * MapSize]; System.Array.Fill(open, 1);
+            foreach (var t in trees) { var at = t.transform.position; Pixels(at, 6, (i, x, z) => open[i] *= 1 - 0.75f * Mathf.SmoothStep(1, 0, (new Vector2(x - at.x, z - at.z).magnitude - 1) / 5)); }
+            var shade = new Texture2D(MapSize, MapSize, TextureFormat.R8, false, true) { name = "Schatten unter Kronen", wrapMode = TextureWrapMode.Clamp };
+            shade.SetPixelData(System.Array.ConvertAll(open, o => (byte)((1 - o) * 255)), 0); shade.Apply(false, true);
+            Shader.SetGlobalTexture("_Shade", shade); Shader.SetGlobalColor("_Litter", Color.Lerp(Art.Col("oakDark"), Art.Col("moss"), 0.35f).linear);
         }
         static byte Max(byte old, float with) => (byte)Mathf.Max(old, Mathf.Clamp01(with) * 255);
 
@@ -491,7 +501,7 @@ namespace Villages
                 if (!chunks.TryGetValue(key, out var c)) chunks[key] = c = new GrassChunk();
                 float yaw = N(0, 360); for (int card = 0; card < 2; card++) Card(c, kind, x, z, yaw + card * 80, half, tall);
             }
-            for (int i = 0; i < 420 * layer; i++)
+            for (int i = 0; i < 700 * layer; i++)
             {
                 var foot = trees[own.Next(trees.Count)].transform.position; float a = N(0, 6.28f), r = N(0.8f, 2.6f), size = N(0.7f, 1.25f);
                 Grow(2, foot.x + r * Mathf.Cos(a), foot.z + r * Mathf.Sin(a), 0.42f * size, 0.52f * size);

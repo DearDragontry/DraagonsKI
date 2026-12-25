@@ -495,7 +495,7 @@ def granary():
         h = math.sqrt(max(0.1, 1.82 ** 2 - x * x))
         beam(b.part("Post", 1), (x, 0.75, -h), (x, 0.75, h), 0.42, 0.09, "oak", 0.01, (1, 0, 0))
     n = 9
-    for k, (y0, y1) in enumerate(((0.79, 1.65), (1.65, 2.5))):
+    for k, (y0, y1) in enumerate(((0.79, 1.65), (1.65, 2.74))):
         for i in range(n):
             a0, a1 = 90 - 20 + i * 360 / n, 90 - 20 + (i + 1) * 360 / n
             if k == 1 and i == 0:
@@ -911,7 +911,6 @@ def loose():
         beam(m, (x + .09, 0, 5.02), (x + .09, 1.05, 4.2), .1, .08, "oakDark_wood", 0)
     m.tube("oak", [V((-2.72, .78, 4.6)), V((-2.52, .76, 4.6))], (.03, .025), 5).tube("water", [V((-2.52, .75, 4.6)), V((-2.47, .55, 4.6)), V((-2.46, .28, 4.6))], (.018, .016, .02), 5)
     turned(m, "oak", [(0, .17), (.36, .23)], 9, (-2.46, 0, 4.6)).cone("water", (-2.46, .355, 4.6), .2, .2, .012, 9)
-    m.solid("water", [[V((-2.9, 0, 4.65)) + V((r * math.cos(t) * 1.6, y, r * .8 * math.sin(t))) for t, r in ((k * math.tau / 11, .62 + .12 * math.sin(k * 2.3)) for k in range(11))] for y in (.0, .012)])
     # firewood with a block and an axe
     for row in range(3):
         for i in range(4 - row):
@@ -951,6 +950,22 @@ def loose():
     ivy(m, (-3.95, .1, 3.14), UP, (1, 0, 0), (0, 0, 1), 2.5, .8, 18)
     ivy(m, (4.75, .1, -2.3), UP, (0, 0, 1), (1, 0, 0), 3.4, 1.5, 44)
     ivy(m, (2.52, .1, 1.5), UP, (0, 0, 1), (-1, 0, 0), 2.4, .9, 18)
+    m.done()
+
+    m = Model("d_mill")   # the door stands open, boards above it, inside stones and flour
+    into = V((-.3, 0, -.95)).normalized()
+    for i in range(4):
+        a, x = V((1.08, .06, -3.08)) + into * (.27 * i), 1.02 - .285 * i
+        m.solid("oak", [[a + V((0, y, 0)), a + into * .26 + V((0, y, 0)), a + into * .26 + V((.05, y, 0)), a + V((.05, y, 0))] for y in (0, 1.84 + own.uniform(-.03, .03))], UP)
+        m.solid("oak" if i % 2 else "oakDark_wood", [[V((x + u, y - .02 * abs(u), z)) for u, z in ((-.138, -3.03), (.138, -3.03), (.138, -2.98), (-.138, -2.98))] for y in (1.98, 4.72 - 1.32 * x)], UP)
+    for y in (.4, 1.5):
+        beam(m, V((1.02, y, -3.08)), V((1.02, y, -3.08)) + into * 1.06, .11, .05, "oakDark_wood", 0)
+        m.solid("iron", [[V((1.14, y + h, -3.08)) + into * d for d in (0, .5)] + [V((1.15, y + h, -3.08)) + into * d for d in (.5, 0)] for h in (.02, .08)], UP)
+    for y, r, c in ((0, .82, "stoneDark"), (.34, .78, "stone"), (.62, .16, "oak")):
+        m.cone(c, (-.55, y, .2), r, r * .97, .27, 12)
+    m.cone("oak", (-.55, 1.0, .2), .14, .5, .42, 4, (0, 45, 0)).cone("linen_plain", (-.55, 1.39, .2), .44, .3, .06, 4, (0, 45, 0))
+    for x, z, h in ((1.45, -1.9, .62), (1.5, -1.3, .55), (.95, -1.55, .6), (1.4, -1.6, 1.1)):
+        m.ball("linen", (x, h - .3, z), (.5, .62, .46), 1, .03).cone("linen", (x, h - .03, z), .07, .12, .1, 6)
     m.done()
 
 

@@ -363,7 +363,7 @@ namespace Villages
                 foreach (var r in UnityEngine.Screen.resolutions) { var s = new Vector2Int(r.width, r.height); if (!sizes.Contains(s)) sizes.Add(s); }
                 var own = new Vector2Int(o.width, o.height); if (!sizes.Contains(own)) sizes.Add(own);
                 Choice(c, T("Language"), Lang.Names, o.language, i => { o.language = i; Options.Apply(); Relabel(); BuildMenu(); });
-                var called = new TextField { value = o.name, maxLength = 18 }; called.style.width = ChoiceWidth; called.style.height = 48; called.style.fontSize = 24; called.AddToClassList("name"); Setting(c, T("Your name in the village")).Add(called);
+                var called = new TextField { value = o.name, maxLength = 18 }; called.textEdition.placeholder = T("Your name"); called.style.width = ChoiceWidth; called.style.height = 48; called.style.fontSize = 24; called.AddToClassList("name"); Setting(c, T("Your name in the village")).Add(called);
                 called.RegisterValueChangedCallback(e => o.name = e.newValue.Trim());
                 Choice(c, T("Display"), new[] { T("Fullscreen"), T("Window") }, o.window ? 1 : 0, i => { o.window = i == 1; Options.ApplyScreen(); });
                 Choice(c, T("Resolution"), sizes.ConvertAll(s => s.x == 0 ? T("Automatic") : s.x + " × " + s.y).ToArray(), sizes.IndexOf(own), i => { o.width = sizes[i].x; o.height = sizes[i].y; Options.ApplyScreen(); }, true);
@@ -666,7 +666,7 @@ namespace Villages
         /// <summary>The wish of a villager in their own words.</summary>
         static string Wording(Person p) => T(Talk.Of(p), p.wish switch
         {
-            Wish.Build => T(Plans.Catalog[p.thing].name), Wish.Bring => Names.Of((Item)p.thing) + " × " + (p.need - p.have), Wish.Work => T(Jobs[p.thing].name), Wish.Walk => T(Folk.Places[p.thing].name), _ => ""
+            Wish.Build => T(Plans.Catalog[p.thing].name), Wish.Bring => p.need - p.have + " × " + Names.Of((Item)p.thing), Wish.Work => T(Jobs[p.thing].name), Wish.Walk => T(Folk.Places[p.thing].name), _ => ""
         });
         static string IconOf(Person p) => p.wish switch { Wish.Build => "house", Wish.Bring => Look.Goods[p.thing], Wish.Work => "hands", Wish.Rest => "slots", Wish.Fire => "fire", _ => "shoes" };
 

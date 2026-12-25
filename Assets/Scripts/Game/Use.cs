@@ -12,6 +12,22 @@ namespace Villages
         void Help(float dt);
     }
 
+    /// <summary>A log with two seats, by the fire or as a bench. Numbers as in Villager.SeatAt.</summary>
+    public class Seat : MonoBehaviour, IUse
+    {
+        public int first;
+        /// <summary>The free half that is closer to the player, or -1.</summary>
+        int Spot()
+        {
+            int best = -1; float least = float.MaxValue;
+            for (int n = first; n < first + 2; n++) if (Villager.Vacant(n) && Villager.SeatAt(n, out var at, out _)) { float d = (at - Game.I.player.transform.position).sqrMagnitude; if (d < least) { least = d; best = n; } }
+            return best;
+        }
+        public string Prompt => Game.I.player.Sitting || Spot() < 0 ? null : T("Sit down");
+        public void Use(float dt) { int n = Spot(); if (n >= 0) Game.I.player.Sit(n); }
+        public void Help(float dt) { }
+    }
+
     /// <summary>A tree: several blows fell it, later it grows back.</summary>
     public class Tree : MonoBehaviour, IUse
     {
