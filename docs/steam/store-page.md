@@ -55,3 +55,8 @@ Alles hier beschreibt nur, was im Spiel ist (`design/game-brief.md`). Steam verl
 | Spieler | Single-player, Online Co-op |
 | Sprachen | English, German (Oberfläche und Texte, keine Sprachausgabe) |
 | System | Windows 10 oder neuer, 64 Bit |
+
+## Hochladen
+
+`Thatchfolk_BackUpThisFolder_ButDontShipItWithYourGame` im Build-Ordner gehört nicht zu Steam: im Depot-Skript ausschließen.
+Trailer und Screenshots macht das Spiel selbst: `-shots <Ordner> -film`, dann `Tools/film/make_trailer.py`.

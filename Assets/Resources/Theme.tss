@@ -19,4 +19,4 @@
 
 /* text fields are a dark slab, like the rows they stand in */
 .name > .unity-text-field__input { background-color: #3A2718; border-color: #5E3F28; border-width: 2px; border-radius: 3px; color: #D9CBA8; padding-left: 10px; -unity-text-align: middle-left; }
-.name:focus-within > .unity-text-field__input { border-color: #F2B134; }
+.name:focus > .unity-text-field__input, .name > .unity-text-field__input:focus { border-color: #F2B134; }
