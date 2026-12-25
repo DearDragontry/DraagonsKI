@@ -249,11 +249,11 @@ namespace Villages
             bool had = false; float took = 0; for (; took < 25 && !(had && !stick.Held); took += Time.deltaTime) { if (stick.Held && !had) { had = true; Watch(stick.transform.position); yield return Snap("65_stock", 0); } Watch(stick.transform.position); yield return null; }
             Check(had && !stick.Held && (stick.transform.position - at).magnitude < 5, "der Hund bringt den Stock zurück nach " + took.ToString("0") + " s, geworfen " + (stick.Place - at).magnitude.ToString("0") + " m"); yield return Snap("66_stock_zurueck", 0);
             var kids = G.kids.all; int due = Mathf.Min(V.B.kidsMost, V.Population / V.B.kidsPer); Check(kids.Count == due, kids.Count + " Kinder"); if (kids.Count == 0) yield break;
-            var kid = kids[0]; at = Film.Aside(kid.transform.position, 5); G.player.Teleport(at, 0); kid.Use(0); yield return null; Check(G.kids.Hero == V.me, "ich muss die Kinder fangen");
+            var kid = kids[0]; at = Film.Aside(kid.transform.position, 5); G.player.Teleport(at, 0); yield return null; yield return null; kid.Use(0); yield return null; Check(G.kids.Hero == V.me, "ich muss die Kinder fangen");
             float ran = 0; var old = kid.transform.position; for (float t = 0; t < 6; t += Time.deltaTime) { Watch(kid.transform.position); yield return null; ran += (kid.transform.position - old).magnitude; old = kid.transform.position; if (t > 2.5f && t - Time.deltaTime <= 2.5f) yield return Snap("67_kinder", 0); }
-            Check(ran > 0.5f, "das Kind läuft weg, " + ran.ToString("0.0") + " m");
+            Check(G.kids.Hero == V.me, "ich spiele noch mit"); Check(ran > 0.5f, "das Kind läuft weg, " + ran.ToString("0.0") + " m");
             for (float t = 0; t < 4 && G.kids.Hero >= 0; t += Time.deltaTime) { at = kid.transform.position + Vector3.back * 0.9f; Watch(kid.transform.position); yield return null; }
-            Check(G.kids.Hero < 0 && G.kids.It >= 0, "gefangen, jetzt ist ein Kind dran"); at = kids[Mathf.Max(0, G.kids.It)].transform.position + Vector3.back * 5; Watch(kids[Mathf.Max(0, G.kids.It)].transform.position); yield return Snap("68_kinder_jagen", 1.5f);
+            Check(G.kids.Hero < 0 && G.kids.It >= 0, "gefangen, jetzt ist ein Kind dran"); at = Film.Aside(kids[Mathf.Max(0, G.kids.It)].transform.position, 5); Watch(kids[Mathf.Max(0, G.kids.It)].transform.position); yield return Snap("68_kinder_jagen", 1.5f);
             G.SetTime(0.95f); for (float t = 0; t < 25 && kids.Exists(k => !k.home); t += Time.deltaTime) yield return null; Check(!kids.Exists(k => !k.home), "nachts sind die Kinder zu Hause");
             // the evening: somebody plays, others dance, and more of them when a player waves
             at = new Vector3(0, 0, -6.2f); for (int job = 0; job < 4; job++) while (V.Assign(job, -1)) { } G.SetTime(0.75f); for (float t = 0; t < 60 && !G.villagers.Exists(v => v.Plays); t += Time.deltaTime) { G.SetTime(0.76f); Watch(Vector3.zero); yield return null; }
@@ -293,7 +293,7 @@ namespace Villages
             Check(clay.person.wish == Wish.None && V.Shells > shells && clay.person.Bond(V.me) == 1, "Wunsch erfüllt: " + clay.person.Name + " ist zufrieden");
             var guide = G.villagers[3]; guide.Use(0); var river = Folk.Places[1].at; G.player.enabled = false; float walked = 0; var path = V.paths.Find(G.player.transform.position, river);
             for (Time.timeScale = 4; walked < 90 && guide.person.wish == Wish.Walk; walked += Time.deltaTime) { var to = path[0] - G.player.transform.position; to.y = 0; if (to.magnitude < 0.4f && path.Count > 1) path.RemoveAt(0); else if ((guide.transform.position - G.player.transform.position).magnitude < 12 && to.magnitude > (path.Count > 1 ? 0.3f : 3)) G.player.Teleport(G.player.transform.position + to.normalized * 2.4f * Time.deltaTime, Quaternion.LookRotation(to).eulerAngles.y); yield return null; }
-            Time.timeScale = 1; G.player.enabled = true; Check(guide.person.wish == Wish.None, "Mit zum Fluss gegangen in " + walked.ToString("0") + " s"); yield return Snap("09_am_fluss_mit_begleitung");
+            Time.timeScale = 1; G.player.enabled = true; Check(guide.person.wish == Wish.None, "Mit zum Fluss gegangen in " + walked.ToString("0") + " s, Begleiter " + (guide.transform.position - G.player.transform.position).magnitude.ToString("0") + " m weg, folgt " + (guide.follow >= 0) + ", Fluss " + (river - G.player.transform.position).magnitude.ToString("0") + " m"); yield return Snap("09_am_fluss_mit_begleitung");
             G.hud.ToggleVillage(); yield return Snap("09_dorffenster"); G.hud.Close();
         }
 

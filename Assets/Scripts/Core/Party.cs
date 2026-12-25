@@ -125,7 +125,7 @@ namespace Villages
         {
             var known = others.Find(o => o.hero == s.hero);
             if (known == null) { others.Add(s); Came?.Invoke(s); return; }
-            known.name = s.name; known.at = s.at; known.speed = s.speed; known.yaw = s.yaw; known.cold = s.cold; known.item = s.item; known.count = s.count; known.works = s.works; known.sits = s.sits;
+            known.name = s.name; known.at = s.at; known.speed = s.speed; known.yaw = s.yaw; known.cold = s.cold; known.item = s.item; known.count = s.count; known.works = s.works; known.sits = s.sits; known.look = s.look;
         }
 
         /// <summary>Guests may do what their hands can do. What villagers think and say comes from the host.</summary>

@@ -406,7 +406,8 @@ namespace Villages.Tests
 
             var me = new Someone { hero = 0, at = new Vector3(1, 2, 3), speed = new Vector3(2, 0, 0), count = 4, look = 3 }; float heard = 0; host.Tell = w => w.Write(0.7f); foreach (var g in guests) g.party.Hear = r => heard = r.ReadSingle();
             guests[2].party.Share(new Someone { at = new Vector3(9, 0, 9) }); Pump(() => host.others.Exists(o => o.at.x == 9)); host.Share(me); Pump(() => heard == 0.7f && guests[0].party.others.Count == 3);
-            Assert.AreEqual(new Vector3(1, 2, 3), guests[0].party.others[0].at); Assert.AreEqual(3, guests[0].party.others[0].look); Assert.AreEqual(9, guests[0].party.others.Find(o => o.name == "tom").at.x);
+            Assert.AreEqual(new Vector3(1, 2, 3), guests[0].party.others[0].at); Assert.AreEqual(3, guests[0].party.others[0].look);
+            me.look = 6; Pump(() => { host.Share(me); return guests[0].party.others[0].look == 6; });   // also when they change it later Assert.AreEqual(9, guests[0].party.others.Find(o => o.name == "tom").at.x);
 
             guests[2].party.Dispose(); guests.RemoveAt(2); Pump(() => host.others.Count == 2);
             string end = null; guests[0].party.Lost = w => end = w; host.Dispose(); for (int i = 0; i < 400 && end == null; i++) { guests[0].party.Pump(); System.Threading.Thread.Sleep(5); } Assert.AreEqual("The village was closed", end);

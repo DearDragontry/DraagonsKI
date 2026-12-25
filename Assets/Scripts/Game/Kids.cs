@@ -65,7 +65,7 @@ namespace Villages
         {
             if (all.Count == 0) return;
             still -= dt; bool indoors = G.world.Night > 0.35f || Rain.Now > 0.3f;
-            foreach (int hero in new List<int>(playing)) if (indoors || !(Player(hero) is Someone one) || Flat(one.at - Middle).magnitude > 38) Say(hero, 2);
+            if (still <= 0) foreach (int hero in new List<int>(playing)) if (indoors || !(Player(hero) is Someone one) || !all.Exists(k => Flat(k.transform.position - one.at).magnitude < 30)) Say(hero, 2);
             if (playing.Count > 0) { round = 30; rest = false; } else if ((round -= dt) < 0) { rest = !rest; round = rest ? Random.Range(10, 20f) : Random.Range(30, 60f); It = -1; }
             if (indoors || rest || all.Count < 2 && playing.Count == 0) It = -1; else if (It < 0 && Hero < 0) It = Random.Range(0, all.Count);
             if (still <= 0 && !indoors) Catch();

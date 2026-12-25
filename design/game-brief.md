@@ -85,7 +85,7 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 
 **Stock werfen** (`Stick.cs`, `throwFar`). Taste T wirft einen Stock in Blickrichtung, bis 14 m, nur auf offenen Boden. Der Dorfhund holt ihn aus bis zu 45 m Entfernung und legt ihn vor die Füße dessen, der geworfen hat.
 
-**Kinder** (`Kids.cs`, `kidsPer`, `kidsMost`, `kidRun`, `tagReach`). Auf vier Bewohner kommt ein Kind, höchstens sechs. Sie spielen tagsüber Fangen und ruhen dazwischen aus, nachts und bei Regen sind sie im Haus. Jeder Spieler kann mitspielen: ein Kind ansprechen, dann muss man selbst fangen und wird danach auch gefangen. Wer sich über 38 m vom Dorfplatz entfernt, ist wieder draußen. Es gibt dafür keine Muscheln, es ist nur Spiel.
+**Kinder** (`Kids.cs`, `kidsPer`, `kidsMost`, `kidRun`, `tagReach`). Auf vier Bewohner kommt ein Kind, höchstens sechs. Sie spielen tagsüber Fangen und ruhen dazwischen aus, nachts und bei Regen sind sie im Haus. Jeder Spieler kann mitspielen: ein Kind ansprechen, dann muss man selbst fangen und wird danach auch gefangen. Wer sich über 30 m von allen Kindern entfernt, ist wieder draußen. Es gibt dafür keine Muscheln, es ist nur Spiel.
 
 **Abend am Feuer** (`Villager.Dance`, `Game.Feast`). Von der Dämmerung bis tief in den Abend spielt einer der Sitzenden Flöte, bis zu acht ohne Aufgabe tanzen im Kreis um die Bänke. Die Musik kommt vom Feuer und wird mit der Entfernung leiser. Winkt ein Spieler am Feuer, stehen auch die anderen auf und tanzen mit.
 
