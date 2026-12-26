@@ -10,7 +10,7 @@ namespace Villages
 {
     /// <summary>
     /// Unattended check: start the game with -shots [folder]. It builds the sample village by the real rules, lets the villagers work and wish, takes
-    /// pictures, measures the frame rate, writes bericht.txt and quits. "-menues" takes only the menus and clicks through them, "-tiere" only the animals, "-regen" only the rain, "-epochen" only what came with the epochs from the lake village to the castle and the free city, "-hand" only map, tools, fence, footbridge and goats, "-film" the trailer, "-gastgeber" and "-gast" two games that play together, "-tempo" only the frame rate, "-einzeln" every part drawn on its own to compare, "-schnell" leaves out the
+    /// pictures, measures the frame rate, writes bericht.txt and quits. "-menues" takes only the menus and clicks through them, "-tiere" only the animals, "-regen" only the rain, "-hand" only map, tools, fence, footbridge and goats, "-film" the trailer, "-gastgeber" and "-gast" two games that play together, "-tempo" only the frame rate, "-einzeln" every part drawn on its own to compare, "-schnell" leaves out the
     /// menus and the working villagers, -nur "name,x,y,z,yaw,pitch,time;..." takes only these pictures of the finished village. It never touches a save.
     /// </summary>
     public class ShotRun : MonoBehaviour
@@ -470,7 +470,7 @@ namespace Villages
             G.hud.ToggleVillage(); yield return Snap("09_dorffenster"); G.hud.Close();
         }
 
-        /// <summary>Every building since the lake village by day and at night, the way up and down, ore and metal, and the landing stage.</summary>
+        /// <summary>"-epochen": every building since the lake village by day and at night, the way up and down, ore and metal, and the landing stage.</summary>
         IEnumerator Epochs()
         {
             for (int e = 0; e < Plans.EpochNames.Length; e++)
