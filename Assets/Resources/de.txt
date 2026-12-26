@@ -4,12 +4,12 @@ The Village	Das Dorf
 The Guarded Village	Das geschützte Dorf
 The Craft Village	Das Handwerkerdorf
 The Timber House	Das Fachwerkhaus
-around 7800 BC	um 7800 v. Chr.
-around 5500 BC	um 5500 v. Chr.
-around 5200 BC	um 5200 v. Chr.
-around 5000 BC	um 5000 v. Chr.
-around 4900 BC	um 4900 v. Chr.
-around AD 1300	um 1300 n. Chr.
+around 7800 BC	um 7800 v. Chr.
+around 5500 BC	um 5500 v. Chr.
+around 5200 BC	um 5200 v. Chr.
+around 5000 BC	um 5000 v. Chr.
+around 4900 BC	um 4900 v. Chr.
+around AD 1300	um 1300 n. Chr.
 Hunters and gatherers built huts of poles, covered with reed or turf.	Jäger und Sammler bauten Hütten aus Stangen, gedeckt mit Schilf oder Grassoden.
 The first farmers raised longhouses on five rows of posts. They dug the clay right beside the house.	Die ersten Bauern stellten Langhäuser auf fünf Pfostenreihen. Den Lehm gruben sie direkt neben dem Haus.
 Wells lined with split oak planks are among the oldest wooden structures still standing.	Brunnen aus gespaltenen Eichenbohlen gehören zu den ältesten erhaltenen Holzbauten der Welt.
@@ -328,7 +328,7 @@ the river	der Fluss
 the old forest	der alte Wald
 the brook	der Bach
 The Market Town	Die Marktstadt
-around AD 1400	um 1400 n. Chr.
+around AD 1400	um 1400 n. Chr.
 Towns grew around their markets, and nearly every stream turned a mill: the Domesday Book of 1086 already counts about six thousand of them in England.	Städte wuchsen um ihre Märkte, und fast jeder Bach trieb eine Mühle: Das Domesday Book von 1086 zählt in England schon rund sechstausend.
 Homes	Häuser
 Work and food	Arbeit und Essen
@@ -523,12 +523,12 @@ The Celtic Village	Das Keltendorf
 The Roman Age	Die Römerzeit
 The Castle Village	Das Dorf unter der Burg
 The Free City	Die Freie Stadt
-around 3900 BC	um 3900 v. Chr.
-around 1500 BC	um 1500 v. Chr.
-around 600 BC	um 600 v. Chr.
-around AD 150	um 150 n. Chr.
-around AD 1050	um 1050 n. Chr.
-around AD 1500	um 1500 n. Chr.
+around 3900 BC	um 3900 v. Chr.
+around 1500 BC	um 1500 v. Chr.
+around 600 BC	um 600 v. Chr.
+around AD 150	um 150 n. Chr.
+around AD 1050	um 1050 n. Chr.
+around AD 1500	um 1500 n. Chr.
 On Lake Constance people built whole villages on piles, the oldest from 3919 BC on. The floor stayed dry when the lake rose, and the dugout lay at the door.	Am Bodensee bauten Menschen ganze Dörfer auf Pfählen, das älteste ab 3919 v. Chr. Der Boden blieb trocken, wenn der See stieg, und der Einbaum lag vor der Tür.
 Copper and tin melted together make bronze, harder than either. Cattle moved in under the same roof, and important people were laid to rest under great mounds.	Kupfer und Zinn, zusammen geschmolzen, ergeben Bronze, härter als beide. Das Vieh zog mit unter das Dach, und wichtige Leute wurden unter großen Hügeln bestattet.
 Around 600 BC the Heuneburg on the Danube had a white wall of mud bricks, the only one north of the Alps. Smiths made iron from the ore of bogs and lake shores.	Um 600 v. Chr. hatte die Heuneburg an der Donau eine weiße Mauer aus Lehmziegeln, die einzige nördlich der Alpen. Schmiede machten Eisen aus dem Erz von Mooren und Seeufern.

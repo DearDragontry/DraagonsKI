@@ -39,11 +39,11 @@ namespace Villages
             ["striphouse"] = (3, 6, new[] { V(0, 1.9f, 5.6f) }, new[] { V(0, 5.1f, 0) }),
             ["villa"] = (4, 6, new[] { V(-1, 2.6f, 2.4f), V(1, 2.6f, 2.4f) }, new Vector3[0]),
             ["bath"] = (1.5f, 4, new[] { V(2.2f, 0.6f, -3.8f) }, new[] { V(2.2f, 5.05f, -2.45f) }),
-            ["watchtower"] = (5, 9, new[] { V(3.3f, 7.6f, 3.3f) }, new Vector3[0]),
+            ["watchtower"] = (5, 9, new[] { V(3.55f, 7.1f, 3.55f) }, new Vector3[0]),
             ["motte"] = (4, 6, new[] { V(-1.4f, 1.9f, 7.2f), V(1.4f, 1.9f, 7.2f) }, new Vector3[0]),
             ["church"] = (3, 5, new[] { V(-0.95f, 2.3f, 4.3f) }, new Vector3[0]),
             ["pithouse"] = (3, 5, new[] { V(0, 1.4f, 2.4f) }, new[] { V(0, 2.9f, 0) }),
-            ["townhall"] = (4, 7, new[] { V(-1.15f, 2.2f, 2.6f), V(1.15f, 2.2f, 2.6f) }, new Vector3[0]),
+            ["townhall"] = (8, 8, new[] { V(-1.15f, 2.2f, 2.6f), V(1.15f, 2.2f, 2.6f) }, new Vector3[0]),
             ["printing"] = (3, 5, new[] { V(-0.62f, 2.3f, 3.5f) }, new[] { V(1.35f, 9.35f, -1.6f) }),
             ["stonechurch"] = (3, 5, new[] { V(-1.75f, 2.3f, 7.9f), V(1.75f, 2.3f, 7.9f) }, new Vector3[0]),
             ["barrow"] = (3, 5, new[] { V(-2, 1.9f, 4.9f), V(2, 1.9f, 4.9f) }, new Vector3[0])

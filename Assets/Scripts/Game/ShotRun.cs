@@ -483,8 +483,21 @@ namespace Villages
             var kinds = Plans.Catalog.Where(p => p.on == null && Array.IndexOf(new[] { 5, 6, 7, 8, 9, 12 }, p.epoch) >= 0).ToList();
             foreach (var kind in kinds)
             {
-                var s = V.sites.First(x => x.plan.id == kind.id); var front = Quaternion.Euler(0, s.plan.yaw, 0) * new Vector3(0.5f, 0, 1).normalized; bool high = kind.id is "stonechurch" or "townhall" or "motte" or "watchtower" or "postmill" or "printing"; float far = s.plan.half.y + (high ? 13 : 8);
-                var from = kind.id == "jetty" ? s.plan.pos + new Vector3(7, 0, 9) : s.plan.pos + front * far; var to = s.plan.pos + Vector3.up * (high ? 4.5f : 1.8f);
+                bool high = kind.id is "stonechurch" or "townhall" or "motte" or "watchtower" or "postmill" or "printing"; Vector3 from = default, to = default; float best = float.MaxValue;
+                // the side nearest to the front of any of its kind from which nothing hides it
+                foreach (var s in V.sites.Where(x => x.plan.id == kind.id)) for (int n = 0; n < 24; n++) for (float back = 0; back < 9; back += 4)
+                {
+                    float way = (n + 1) / 2 * 15 * (n % 2 == 0 ? 1 : -1), far = Mathf.Max(s.plan.half.x, s.plan.half.y) + (high ? 13 : 8) - back, cost = Mathf.Abs(way) + back * 10; if (cost >= best) continue;
+                    var foot = s.plan.pos + Quaternion.Euler(0, s.plan.yaw + 28 + way, 0) * Vector3.forward * far; var eye = foot + Vector3.up * 1.75f; if (kind.id != "jetty" && Land.FromWater(foot.x, foot.z) < 0.5f || V.sites.Exists(x => x.plan.Covers(foot)) || G.world.trees.Exists(t => t.Standing && (t.transform.position - foot).magnitude < 3)) continue;
+                    var across = Vector3.Cross(Vector3.up, (foot - s.plan.pos).normalized); bool free = true;
+                    foreach (float side in new[] { -0.9f, -0.4f, 0, 0.4f, 0.9f }) foreach (float up in new[] { 0.9f, high ? 6 : 2.6f })
+                    {
+                        var goal = s.plan.pos + across * (side * s.plan.half.x) + Vector3.up * up + (foot - s.plan.pos).normalized * (s.plan.half.y * 0.6f); var ray = goal - eye;
+                        free &= !Physics.RaycastAll(eye, ray, ray.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore).Any(h => h.collider.GetComponentInParent<SiteView>()?.site != s && h.collider.GetComponentInParent<Villager>() == null && h.point.y > 0.3f);
+                    }
+                    if (free) { best = cost; from = foot; to = s.plan.pos + Vector3.up * (high ? 4.5f : 1.8f); }
+                }
+                Check(best < float.MaxValue, kind.id + " ist frei zu sehen"); if (best == float.MaxValue) continue;
                 yield return Look("n1_" + kind.id, from, to, 0.42f); yield return Look("n2_" + kind.id + "_nacht", from, to, 0.93f);
             }
             G.SetTime(0.42f); G.player.enabled = true;

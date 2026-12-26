@@ -57,6 +57,9 @@ def spired(b, item, phase, cx, cz, r, y0, y1, n, courses, colors, wide=0.34, nv=
                     foot = [surf(a, v0 + low) + out * up, surf(e, v0 + low) + out * up, surf(e, v0 + low) + out * (up + h), surf(a, v0 + low) + out * (up + h)]
                     top = [surf(a, v1), surf(e, v1), surf(e, v1) + out * h, surf(a, v1) + out * h]
                     m.solid(colors[0] if own.random() < .7 else own.choice(colors[1:]), [foot, top], surf(.5, 1) - surf(.5, 0))
+            if not sides or k - 1 in sides:   # the courses of two sides leave a gap between them
+                v0, v1, out = lo / nv - (.05 / courses if lo == 0 else 0), (lo + 1) / nv, (surf(0, 0) - V((cx, y0, cz))).normalized() * .03 + UP * .05
+                m.tube(colors[1], [surf(0, v0) + out, surf(0, v1) + out], (.35 * wide * (1 - .6 * v0), .35 * wide * (1 - .6 * v1)), 6)
 
 
 def boards(m, at, shape_top, x0, x1, y0, w=0.26, thick=0.07, colors=("oak", "oak", "oakDark_wood")):
@@ -838,7 +841,7 @@ def mudwall():
     m = b.part("Clay", 2)
     plate(m, "white_plaster", [(-1.56, .68), (1.56, .68), (1.56, H + .02), (-1.56, H + .02)], front(1.71), .06, .02)
     for s in (-1, 1):
-        plate(m, "white_plaster", [(.35, .68), (1.76, .68), (1.76, H + .02), (.35, H + .02)], side(s * 1.5, s), .06, .02)
+        plate(m, "white_plaster", [(.35, .68), (1.7, .68), (1.7, H + .02), (.35, H + .02)], side(s * 1.5, s), .06, .02)
     # 3: walk, parapet and roof
     for i in range(4):
         x0, x1 = -L + 2.36 * i, -L + 2.36 * (i + 1)
@@ -1158,8 +1161,8 @@ def d_watchtower():
     m = Model("d_watchtower")
     H = 5.4
     m.box("black", (0, H + .95, 2.02), (.96, 1.8, .03))
-    m.tube("oakDark", [V((2.7, H + .6, 2.7)), V((3.3, H + 1.7, 3.3))], (.05, .04), 6)   # the signal torch
-    turned(m, "iron", [(H + 1.6, .08), (H + 1.78, .2), (H + 1.8, .17)], 8, (3.3, 0, 3.3)).cone("flame", (3.3, H + 1.75, 3.3), .15, 0, .45, 6)
+    m.tube("oakDark", [V((2.7, H + .15, 2.7)), V((3.55, H + 1.0, 3.55))], (.05, .04), 6)   # the signal torch
+    turned(m, "iron", [(H + .9, .08), (H + 1.08, .2), (H + 1.1, .17)], 8, (3.55, 0, 3.55)).cone("flame", (3.55, H + 1.05, 3.55), .15, 0, .45, 6)
     logs(m, (-1.4, 0, 2.9), 4, 1.2, 0, .1)
     for i in range(3):
         m.cone("straw", (2.6, 0, .9 - .75 * i), .42, .02, .85, 8)
@@ -1844,10 +1847,10 @@ def loose():
     m = Model("lode")   # a vein of ore in broken rock
     for i in range(9):
         a, r, s = i * 2.4, .34 * math.sqrt(i), own.uniform(.55, 1)
-        m.ball(("ore_stone", "stoneDark", "ore_stone", "stone")[i % 4], (r * math.cos(a), .16 + .28 * (i < 3), r * math.sin(a)), (.85 * s, .68 * s, .7 * s), 1, .05, (own.uniform(-20, 20), own.uniform(0, 180), 0))
+        m.ball(("ore_stone", "stoneDark", "ore_stone", "stone")[i % 4], (r * math.cos(a), .02 + .3 * (i < 3), r * math.sin(a)), (.85 * s, .68 * s, .7 * s), 1, .05, (own.uniform(-20, 20), own.uniform(0, 180), 0))
     for i in range(7):
         a = i * 2.4 + 1
-        m.ball("bronze", (.42 * math.cos(a), .42 + .1 * math.sin(i), .42 * math.sin(a)), (.16, .12, .15), 1)
+        m.ball("bronze", (.44 * math.cos(a), .3 + .05 * math.sin(i), .44 * math.sin(a)), (.18, .14, .17), 1)
     m.done()
 
 
