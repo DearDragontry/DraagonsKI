@@ -293,12 +293,12 @@ def pile():
             beam(b.part("Post", 2), (x, F, z), (x, wall - .05, z), .19)
         beam(b.part("Post", 2), (x, wall - .07, Z0 - .35), (x, wall - .07, Z1 + .45), .17)
     for z in (Z0, Z1):
-        beam(b.part("Post", 2), (0, F, z), (0, ridge - .15, z), .19)
-        beam(b.part("Post", 2), (-X - .05, wall - .1, z), (X + .05, wall - .1, z), .16)
+        beam(b.part("Post", 2), (0, F if z < 0 else wall - .1, z), (0, ridge - .15, z), .25)   # the door is below the front one
+        beam(b.part("Post", 2), (-X - .05, wall - .1, z), (X + .05, wall - .1, z), .24)
     ridgebeam(b, "Post", 2, (0, ridge - .14, Z0 - .5), (0, ridge - .14, Z1 + .85), .2)
     under = lambda x: wall - .58 + (ridge - wall + .5) * (1 - abs(x) / half)   # just under the reed
     fields = [(outline(Z0, (Z0 + Z1) / 2, F, lambda z: wall, 1), side(s * X, s)) for s in (-1, 1)] + [(outline((Z0 + Z1) / 2, Z1, F, lambda z: wall, 1), side(s * X, s)) for s in (-1, 1)]
-    fields += [(outline(-X, 0, F, under, 4), front(Z0, -1)), (outline(0, X, F, under, 4), front(Z0, -1)), (outline(-X, -.55, F, under, 4), front(Z1)), (outline(.55, X, F, under, 4), front(Z1)), (outline(-.55, .55, F + 1.85, under, 4), front(Z1))]
+    fields += [(outline(-X, 0, F, under, 4), front(Z0, -1)), (outline(0, X, F, under, 4), front(Z0, -1)), (outline(-X, -.55, F, under, 4), front(Z1)), (outline(.55, X, F, under, 4), front(Z1)), (outline(-.55, .55, F + 1.65, under, 4), front(Z1))]
     for shape, at in fields:
         woven(b.part("Rods", 3), shape, at)
     for shape, at in fields:
@@ -330,7 +330,7 @@ def d_pile():
     for x, z, k in ((1.9, 1.95, 1), (1.45, 2.1, .75), (2.1, 2.45, .6)):
         turned(m, "clay_daub", [(h * k, r * k) for h, r in ((0, .12), (.22, .24), (.42, .17), (.48, .21))], 9, (x, F, z))
     m.box("oak", (2.0, F + .75, 1.68), (.09, 1.5, .05), (0, 0, 8)).box("oak", (1.86, F + 1.55, 1.68), (.22, .42, .04), (0, 0, 8))
-    m.box("hide", (0, F + .92, 1.56), (1.02, 1.8, .05), (0, 0, 0))
+    m.box("hide", (0, F + .8, 1.59), (1.2, 1.54, .05), (0, 0, 0))
     m.ball("linen_plain", (-2.3, F + .14, 3.2), (.5, .28, .42), 1, .02)
     m.done()
 
@@ -863,11 +863,11 @@ def mudwall():
         for x in (x0 + .2, x1 - .2):
             if abs(x) < 1:   # under the roof of the tower
                 continue
-            beam(m, (x, H, -.62), (x, H + 1.95, -.62), .13)
-            beam(m, (x, H, .36), (x, H + 1.95, .36), .13)
+            beam(m, (x, H, -.62), (x, H + 2.13, -.62), .13)
+            beam(m, (x, H, .36), (x, H + 2.13, .36), .13)
     for x in (-1.45, 1.45):
-        beam(b.part("Post", 3), (x, H, 1.62), (x, H + 2.6, 1.62), .17)
-        beam(b.part("Post", 3), (x, H, -.6), (x, H + 2.6, -.6), .17)
+        beam(b.part("Post", 3), (x, H, 1.62), (x, H + 2.85, 1.62), .17)
+        beam(b.part("Post", 3), (x, H, -.6), (x, H + 2.85, -.6), .17)
     m = b.part("Post", 3)
     boards(m, front(1.72), lambda x: H + 1.05, -1.55, 1.55, H + .02, .31)
     for s in (-1, 1):
@@ -1264,7 +1264,7 @@ def d_motte():
     m = Model("d_motte")
     top, F, H, T = 3.0, 3.1, 4.3, 1.55
     m.trunk("oak", ((0, F + H + 4.1, 0, .06), (0, F + H + 6.2, 0, .04)), 6)
-    m.card("red_banner", V((.02, F + H + 6.1, 0)), V((0, -.8, 0)), V((1.5, 0, 0)), V((0, .4, 1)))
+    m.card("red_banner", V((.77, F + H + 6.1, 0)), V((0, -.8, 0)), V((1.5, 0, 0)), V((0, .4, 1)))
     for s in (-1, 1):
         m.card("red_banner", V((s * 1.05, F + 3.6, T + .3)), V((0, -1.7, 0)), V((.6, 0, 0)), V((0, .4, 1)))
         m.box("oak", (s * 1.05, F + 3.6, T + .27), (.75, .06, .06))
@@ -1477,6 +1477,7 @@ def townhall():
                 window(m, lambda x, y, o, at=at: at(x, F + 1.95 + y * .95, o), .85, 1.25)
             m = b.part("Daub", 6)
             plate(m, "white_plaster", [(-q, F + .25), (q, F + .25), (q, H + .85), (-q, H + .85)], at, .1, -.08)
+        m.box("oak", (cx, H + .93, cz), (1.92, .08, 1.92))   # else the roof tiles show through under the spire
         spired(b, "Tile", 7, cx, cz, 1.42, H + .85, H + 4.6, 4, 13, ("slate", "slateDark", "slateLight"), .27, 4)
         m = b.part("Metal", 7)
         m.cone("bronze", (cx, H + 4.45, cz), .05, .03, .55, 6).ball("bronze", (cx, H + 4.75, cz), (.18, .18, .18), 1)
