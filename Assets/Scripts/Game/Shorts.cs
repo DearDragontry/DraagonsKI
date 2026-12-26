@@ -17,25 +17,52 @@ namespace Villages
         public IEnumerator Shorts()
         {
             Begin(); Away(); G.SetTime(0.36f);
-            yield return Timber(4, 5, "four"); yield return Timber(1, 3.5f, "one");
+            yield return Timber(4, 5, "four"); yield return Timber(1, 3.5f, "one"); Lens(72);
 
-            // from the empty meadow to the market town: two seconds for each epoch, on the bars of the music
-            Away(); Lens(72); int last = Plans.EpochNames.Length - 1, epoch = 0; float loud = Options.I.effects; Options.I.effects = loud * 0.2f;
-            Vector3 low = new Vector3(0, 13, -27), high = new Vector3(-5, 33, -52);
-            G.SetTime(0.34f); yield return Settle(20, low, 0, 22); var laid = Sample.Build(V, 0, 0); Cue(1, "grow");
-            yield return Move(2 * (last + 1), low, high, 0, 4, 22, 18, k =>
+            // deer at full gallop past the camera, all four after them
+            G.SetTime(0.36f); Clear(new Vector3(-6, 0, -23), 26); yield return Settle(10, new Vector3(6, 0.1f, -23), 270, 0); var pack = G.world.wild.Where(w => w.Kind.id == "deer").Take(4).ToList();
+            for (int i = 0; i < pack.Count; i++) { var w = pack[i].transform; w.position = new Vector3(-30 - i * 1.7f, 0, -23 + i % 2 * 1.7f); G.world.OnGround(w); pack[i].Dash(new Vector3(45, 0, w.position.z)); }
+            for (int i = 0; i < 4; i++) Put(cast[i], new Vector3(-35.5f - i % 2 * 1.3f, 0, -24 + i * 1.1f), 90);
+            float front = pack[0].transform.position.x;
+            void Chase() { foreach (var one in cast) Run(one, Vector3.right * 9.2f); front = Mathf.Lerp(front, pack[0].transform.position.x, 0.5f); Look(On(new Vector3(front + 5.5f, 0, -27.8f), 1), new Vector3(front - 1.2f, 1.5f, -22.6f)); }
+            for (int i = 0; i < 24; i++) { Chase(); yield return Frame(); }
+            Cue(1.6f, "deer"); yield return Take(2.5f, i => { Chase(); if (i % 4 == 0) Sfx.At("step", pack[0].transform.position, 0.9f); }); foreach (var w in pack) w.gameObject.SetActive(false);
+
+            // the dog brings the stick right up to the camera
+            G.SetTime(0.4f); var dog = G.world.wild.Find(w => w.Tame); Away(); Clear(new Vector3(-4, 0, -24), 16); Put(cast[0], new Vector3(-6.4f, 0, -23.6f), 90); dog.Rest(new Vector3(-6, 0, -24.8f), 90); var eyes = new Vector3(-5, 0.5f, -24.2f); var ground = new Vector3(0.6f, 0, -25);
+            for (int i = 0; i < 15; i++) { Look(On(ground, 0.65f), eyes); yield return Frame(); }
+            Cue(1.6f, "dog"); yield return Take(2.5f, i => { if (i == 3) { V.Do(new Op { what = Deed.Throw, who = cast[0].hero, x = -1.6f, z = -24.6f }); Sfx.At("bark", dog.transform.position, 0.8f); } eyes = Vector3.Lerp(eyes, dog.transform.position + Vector3.up * 0.55f, 0.12f); Look(On(ground, 0.65f), eyes); });
+
+            // from the empty meadow to the free city: a second and a half for each epoch, the camera goes where they build
+            Away(); int epoch = 0; float loud = Options.I.effects; Options.I.effects = loud * 0.2f;
+            foreach (var (name, epochs, from, to, yaw, yawTo, pitch, pitchTo) in new[]
             {
-                float all = k * (last + 1); int now = Mathf.Min(last, (int)all);
-                while (epoch < now) { foreach (var s in laid) Sample.Raise(V, s); laid = Sample.Build(V, ++epoch, 0); }
-                foreach (var s in laid) Sample.Raise(V, s, Mathf.RoundToInt(s.done.Length * Mathf.Min(1, (all - now) * 1.3f)) - s.DoneCount);
-                G.SetTime(Mathf.Lerp(0.34f, 0.6f, k));
-            });
-            foreach (var s in laid) Sample.Raise(V, s); Options.I.effects = loud;
-            cues.WriteLine("#\t" + V.Placed + " parts");
+                ("grow", 5, new Vector3(0, 13, -27), new Vector3(-3, 27, -45), 0f, 2f, 22f, 19f),
+                ("lake", 1, new Vector3(33, 11, -58), new Vector3(31, 13, -54), 2f, 4f, 15f, 17f),
+                ("west", 2, new Vector3(-38, 19, 14), new Vector3(-46, 25, 30), -6f, -5f, 20f, 20f),
+                ("rome", 1, new Vector3(27, 20, 66), new Vector3(29, 23, 70), 2f, 0f, 19f, 21f),
+                ("castle", 1, new Vector3(-17, 17, 78), new Vector3(-19, 20, 82), -8f, -10f, 16f, 18f),
+                ("street", 2, new Vector3(2, 17, 14), new Vector3(1, 25, 4), 0f, 2f, 18f, 18f),
+                ("city", 1, new Vector3(68, 20, 22), new Vector3(66, 24, 18), 28f, 30f, 17f, 18f),
+            })
+            {
+                int first = epoch; G.SetTime(0.34f + 0.012f * epoch); var laid = Sample.Build(V, epoch, 0); yield return Settle(30, from, yaw, pitch); Cue(1, name);
+                yield return Move(1.5f * epochs, from, to, yaw, yawTo, pitch, pitchTo, k =>
+                {
+                    float all = first + k * epochs; int now = Mathf.Min(first + epochs - 1, (int)all);
+                    while (epoch < now) { foreach (var s in laid) Sample.Raise(V, s); laid = Sample.Build(V, ++epoch, 0); }
+                    foreach (var s in laid) Sample.Raise(V, s, Mathf.RoundToInt(s.done.Length * Mathf.Min(1, (all - now) * 1.4f)) - s.DoneCount);
+                });
+                foreach (var s in laid) Sample.Raise(V, s); epoch++;
+            }
+            Options.I.effects = loud; cues.WriteLine("#\t" + V.Placed + " parts");
 
-            // the finished town, with sky above for words and title
-            G.SetTime(0.42f); yield return Settle(60, new Vector3(-3, 17, -30), 2, 9); Cue(3, "town"); yield return Move(5, new Vector3(-3, 17, -30), new Vector3(-5, 25, -44), 2, 5, 9, 11);
-            G.SetTime(0.728f); yield return Settle(60, new Vector3(-6, 22, -40), 4, 6); Cue(3, "dusk"); yield return Move(6, new Vector3(-6, 22, -40), new Vector3(-9, 28, -50), 4, 8, 6, 8);
+            // the finished town by day and at dusk, near and from afar, with sky above for words and title
+            foreach (bool late in new[] { false, true })
+            {
+                G.SetTime(late ? 0.728f : 0.42f); yield return Settle(60, new Vector3(-3, 17, -30), 2, 9); Cue(3, late ? "dusk" : "town"); yield return Move(5, new Vector3(-3, 18, -32), new Vector3(-6, 28, -50), 2, 6, 8, 9);
+                G.SetTime(late ? 0.728f : 0.42f); yield return Settle(60, new Vector3(-22, 34, -56), 22, 12); Cue(3, late ? "duskwide" : "wide"); yield return Move(5, new Vector3(-22, 34, -56), new Vector3(-34, 44, -76), 22, 24, 12, 12);
+            }
 
             // what the hands do
             G.SetTime(0.4f); yield return Dig(Item.Reed, 0, "reed", "", 2); yield return Dig(Item.Clay, 2, "clay", "", 2);
@@ -54,23 +81,6 @@ namespace Villages
             // two houses, from the plan to the roof
             Lens(90); foreach (string kind in new[] { "house4", "timber" }) if (Plot(kind) is Site s) yield return Raise(s, 5, kind, "", kind == "house4" ? 1 : 4);
             Lens(72);
-
-            // the goats graze elsewhere from now on
-            foreach (var r in Object.FindObjectsByType<Roamer>()) r.Move(new Vector3(30, 0, 92), 4, true);
-
-            // deer at full gallop past the camera, all four after them
-            G.SetTime(0.36f); Clear(new Vector3(-6, 0, -23), 26); yield return Settle(10, new Vector3(6, 0.1f, -23), 270, 0); var pack = G.world.wild.Where(w => w.Kind.id == "deer").Take(4).ToList();
-            for (int i = 0; i < pack.Count; i++) { var w = pack[i].transform; w.position = new Vector3(-30 - i * 1.7f, 0, -23 + i % 2 * 1.7f); G.world.OnGround(w); pack[i].Dash(new Vector3(45, 0, w.position.z)); }
-            for (int i = 0; i < 4; i++) Put(cast[i], new Vector3(-35.5f - i % 2 * 1.3f, 0, -24 + i * 1.1f), 90);
-            float front = pack[0].transform.position.x;
-            void Chase() { foreach (var one in cast) Run(one, Vector3.right * 9.2f); front = Mathf.Lerp(front, pack[0].transform.position.x, 0.5f); Look(On(new Vector3(front + 5.5f, 0, -27.8f), 1), new Vector3(front - 1.2f, 1.5f, -22.6f)); }
-            for (int i = 0; i < 24; i++) { Chase(); yield return Frame(); }
-            Cue(1.6f, "deer"); yield return Take(2.5f, i => { Chase(); if (i % 4 == 0) Sfx.At("step", pack[0].transform.position, 0.9f); }); foreach (var w in pack) w.gameObject.SetActive(false);
-
-            // the dog brings the stick right up to the camera
-            G.SetTime(0.4f); var dog = G.world.wild.Find(w => w.Tame); Away(); Clear(new Vector3(-4, 0, -24), 16); Put(cast[0], new Vector3(-6.4f, 0, -23.6f), 90); dog.Rest(new Vector3(-6, 0, -24.8f), 90); var eyes = new Vector3(-5, 0.5f, -24.2f); var ground = new Vector3(0.6f, 0, -25);
-            for (int i = 0; i < 15; i++) { Look(On(ground, 0.65f), eyes); yield return Frame(); }
-            Cue(1.6f, "dog"); yield return Take(2.5f, i => { if (i == 3) { V.Do(new Op { what = Deed.Throw, who = cast[0].hero, x = -1.6f, z = -24.6f }); Sfx.At("bark", dog.transform.position, 0.8f); } eyes = Vector3.Lerp(eyes, dog.transform.position + Vector3.up * 0.55f, 0.12f); Look(On(ground, 0.65f), eyes); });
 
             // all four run up to the camera and wave
             Villager.Ahead = true; Clear(new Vector3(0, 0, 42), 14); Lens(64); var street = new Vector3(0, 0, 34); for (int i = 0; i < 4; i++) Put(cast[i], new Vector3(-1.2f + i * 0.8f, 0, 47 - i % 2 * 1.4f), 180);
