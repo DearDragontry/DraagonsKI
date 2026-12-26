@@ -488,7 +488,7 @@ namespace Villages
                 foreach (var s in V.sites.Where(x => x.plan.id == kind.id)) for (int n = 0; n < 24; n++) for (float back = 0; back < 9; back += 4)
                 {
                     float way = (n + 1) / 2 * 15 * (n % 2 == 0 ? 1 : -1), far = Mathf.Max(s.plan.half.x, s.plan.half.y) + (high ? 13 : 8) - back, cost = Mathf.Abs(way) + back * 10; if (cost >= best) continue;
-                    var foot = s.plan.pos + Quaternion.Euler(0, s.plan.yaw + 28 + way, 0) * Vector3.forward * far; var eye = foot + Vector3.up * 1.75f; if (kind.id != "jetty" && Land.FromWater(foot.x, foot.z) < 0.5f || V.sites.Exists(x => x.plan.Covers(foot)) || G.world.trees.Exists(t => t.Standing && (t.transform.position - foot).magnitude < 3)) continue;
+                    var foot = s.plan.pos + Quaternion.Euler(0, s.plan.yaw + (kind.id == "jetty" ? 208 : 28) + way, 0) * Vector3.forward * far; var eye = foot + Vector3.up * 1.75f; if (Land.FromWater(foot.x, foot.z) < 0.5f || V.sites.Exists(x => x.plan.Covers(foot)) || G.world.trees.Exists(t => t.Standing && (t.transform.position - foot).magnitude < 3)) continue;
                     var across = Vector3.Cross(Vector3.up, (foot - s.plan.pos).normalized); bool free = true;
                     foreach (float side in new[] { -0.9f, -0.4f, 0, 0.4f, 0.9f }) foreach (float up in new[] { 0.9f, high ? 6 : 2.6f })
                     {

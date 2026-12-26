@@ -173,7 +173,7 @@ def storey(b, x0, x1, z0, z1, y0, y1, nx, nz, phases=(1, 2, 3), thick=0.2, rail=
         for i in range(n):
             if (f, i) in bare:
                 continue
-            p, q = a + (e - a) * i / n, a + (e - a) * (i + 1) / n
+            p, q = max(a + (e - a) * i / n, a + h / 2), min(a + (e - a) * (i + 1) / n, e - h / 2)   # ends inside the corner posts
             shape = outline(p, q, y0 + h, lambda x: y1 - h, 1)
             woven(b.part("Rods", rods), shape, lambda x, y, o, at=at: at(x, y, o - .06))
             plate(b.part("Daub", coat), color, shape, at, .12, -.045)
@@ -925,7 +925,7 @@ def striphouse():
     masonry(m, front(Z1 - .12), -X + .15, .8, .55, 1.35, .3, .5, .27, ("marble_stone", "stone"))
     beam(m, (-X + .1, 1.42, Z1 + .02), (.85, 1.42, Z1 + .02), .55, .1, "marble", .004, (0, 0, 1))
     m = b.part("Daub", 4)
-    for a, e in ((-X + .1, -X + .35), (.62, .95), (2.12, X - .1)):
+    for a, e in ((-X + .17, -X + .35), (.62, .95), (2.12, X - .17)):
         plate(m, "white_plaster", [(a, .6), (e, .6), (e, H - .2), (a, H - .2)], front(Z1 - .1), .12)
     plate(m, "white_plaster", [(.95, 2.6), (2.15, 2.6), (2.15, H - .2), (.95, H - .2)], front(Z1 - .1), .12)
     m = b.part("Daub", 4)
@@ -1120,10 +1120,10 @@ def watchtower():
         for y0, y1 in ((.5, 2.1), (2.1, 3.75), (3.75, H)):
             masonry(b.part("Stone", 1), at, -T - .15, T + .15, y0, y1, .32, .6, .33, st)
         m = b.part("Daub", 2)   # white with red lines that look like large stones
-        plate(m, "white_plaster", [(-T - .15, .5), (T + .15, .5), (T + .15, H), (-T - .15, H)], at, .05, .18)
+        plate(m, "white_plaster", [(-T - .2, .5), (T + .2, .5), (T + .2, H), (-T - .2, H)], at, .05, .18)
         for j in range(8):
             y = .85 + .58 * j
-            plate(m, "ochre", [(-T - .15, y), (T + .15, y), (T + .15, y + .035), (-T - .15, y + .035)], at, .012, .206)
+            plate(m, "ochre", [(-T - .2, y), (T + .2, y), (T + .2, y + .035), (-T - .2, y + .035)], at, .012, .206)
             for i in range(4):
                 x = -T + .5 + (i + (.5 if j % 2 else 0)) * 1.0
                 if x < T and y + .58 < H:
@@ -1166,7 +1166,7 @@ def d_watchtower():
     logs(m, (-1.4, 0, 2.9), 4, 1.2, 0, .1)
     for i in range(3):
         m.cone("straw", (2.6, 0, .9 - .75 * i), .42, .02, .85, 8)
-    m.box("oak", (1.25, .75, 2.25), (.05, 1.5, .05), (-14, 0, 8)).cone("iron", (1.36, 1.47, 2.08), .05, .001, .25, 4, (-14, 0, 8))
+    m.box("oak", (1.25, .75, 2.35), (.05, 1.5, .05), (-14, 0, 8)).cone("iron", (1.15, 1.46, 2.17), .05, .001, .25, 4, (-14, 0, 8))
     m.solid("ochre", [[V((1.75, .5, 2.42)) + V((math.cos(t) * .38, math.sin(t) * .48, z - .1 * math.cos(t) ** 2)) for t in [math.tau * k / 10 for k in range(10)]] for z in (-.02, .03)], (0, 0, 1))
     m.ball("bronze", (1.75, .5, 2.42), (.2, .2, .14), 1)
     m.done()
@@ -1450,7 +1450,8 @@ def townhall():
                 beam(m, at(x, F + .2, -.04), at(x, H + .9, -.04), .16)
             for y in (F + .25, F + 1.15, H - .15, H + .85):
                 beam(m, at(-q, y, .02), at(q, y, .02), .13)
-            window(m, lambda x, y, o, at=at: at(x, F + 1.95 + y * .95, o), .85, 1.25)
+            if f != 2 - s:   # the eaves run along the outer side
+                window(m, lambda x, y, o, at=at: at(x, F + 1.95 + y * .95, o), .85, 1.25)
             m = b.part("Daub", 6)
             plate(m, "white_plaster", [(-q, F + .25), (q, F + .25), (q, H + .85), (-q, H + .85)], at, .1, -.08)
         spired(b, "Tile", 7, cx, cz, 1.42, H + .85, H + 4.6, 4, 13, ("slate", "slateDark", "slateLight"), .27, 4)
@@ -1845,12 +1846,14 @@ def loose():
     m.ball("stoneDark", (.75, .22, -.95), (.62, .46, .5), 1, .02).cone("oak", (.98, .47, -.95), .022, .025, .42, 6, (90, 40, 0)).ball("stone", (.72, .5, -1.1), (.18, .13, .14), 1)
     m.done()
     m = Model("lode")   # a vein of ore in broken rock
+    lie = []
     for i in range(9):
         a, r, s = i * 2.4, .34 * math.sqrt(i), own.uniform(.55, 1)
-        m.ball(("ore_stone", "stoneDark", "ore_stone", "stone")[i % 4], (r * math.cos(a), .02 + .3 * (i < 3), r * math.sin(a)), (.85 * s, .68 * s, .7 * s), 1, .05, (own.uniform(-20, 20), own.uniform(0, 180), 0))
+        lie.append((r * math.cos(a), .02 + .16 * (i < 3), r * math.sin(a), s))
+        m.ball(("ore_stone", "stoneDark", "ore_stone", "stone")[i % 4], (r * math.cos(a), .02 + .16 * (i < 3), r * math.sin(a)), (.85 * s, .68 * s, .7 * s), 1, .05, (own.uniform(-20, 20), own.uniform(0, 180), 0))
     for i in range(7):
-        a = i * 2.4 + 1
-        m.ball("bronze", (.44 * math.cos(a), .3 + .05 * math.sin(i), .44 * math.sin(a)), (.18, .14, .17), 1)
+        a, (x, y, z, s) = i * 2.4 + 1, lie[i]   # each lump sits half in a stone
+        m.ball("bronze", (x + .22 * s * math.cos(a), y + .24 * s, z + .2 * s * math.sin(a)), (.18, .14, .17), 1)
     m.done()
 
 

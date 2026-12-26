@@ -508,6 +508,8 @@ namespace Villages
         void Grass(List<Vector4> tufts)
         {
             var own = new System.Random(23); float N() => (float)own.NextDouble();
+            // flowers of the meadow make room for buildings, those in window boxes stay
+            var plants = System.Array.ConvertAll(Plants, n => { var m = Art.Mat(n); if (!n.EndsWith("_bloom")) return m; m = new Material(m); m.SetFloat("_Displace", 0.2f); m.SetFloat("_Sway", 0.06f); return m; });
             for (int layer = 0; layer < grass.Length; layer++)
             {
                 grass[layer] = new GameObject("Gras " + layer); grass[layer].transform.SetParent(transform, false);
@@ -533,7 +535,7 @@ namespace Villages
                     var mesh = new Mesh { name = "Gras", indexFormat = IndexFormat.UInt32, subMeshCount = kinds.Count };
                     mesh.SetVertices(c.verts); mesh.SetNormals(c.normals); mesh.SetUVs(0, c.uvs);
                     for (int i = 0; i < kinds.Count; i++) mesh.SetTriangles(c.tris[kinds[i]], i);
-                    var tuft = Surface(mesh, kinds.ConvertAll(k => Art.Mat(Plants[k])).ToArray()).gameObject; tuft.layer = Lake.Tufts;
+                    var tuft = Surface(mesh, kinds.ConvertAll(k => plants[k]).ToArray()).gameObject; tuft.layer = Lake.Tufts;
                     tuft.transform.SetParent(grass[layer].transform, false);
                 }
                 tufts.Clear();
