@@ -231,13 +231,14 @@ namespace Villages
                 if (room > most || Page != null && room == most && Off(a) < Off(open)) { most = room; open = a; }
             }
             return most;
-            float Off(float a) => Mathf.Abs(Mathf.DeltaAngle(a, 145));   // the sun shines from there
         }
+        /// <summary>How far a side of a building is turned from the sun of the day.</summary>
+        static float Off(float side) => Mathf.Abs(Mathf.DeltaAngle(side, 145));
 
-        /// <summary>Founds a building near the market where the camera has room, or null.</summary>
+        /// <summary>Founds a building near the market where the camera has room, in upright pictures with the sun on that side if possible, or null.</summary>
         static Site Plot(string id)
         {
-            Site big = null; var plan = Plans.Find(id); for (int i = 0; i < 2500 && big == null; i++) { float a = i * 2.4f, r = 1.1f * Mathf.Sqrt(i); var p = V.Snap(plan.At(new Vector3(r * Mathf.Cos(a), 0, 40 + r * Mathf.Sin(a)), i * 45)); if (V.Refuses(p) == null && Room(p.pos, p.half.magnitude, out _) >= 7) { V.Found(id, p.pos, p.yaw); big = V.sites[V.sites.Count - 1]; } }
+            Site big = null; var plan = Plans.Find(id); for (int k = Page != null ? 0 : 2500; k < 5000 && big == null; k++) { int i = k % 2500; float a = i * 2.4f, r = 1.1f * Mathf.Sqrt(i); var p = V.Snap(plan.At(new Vector3(r * Mathf.Cos(a), 0, 40 + r * Mathf.Sin(a)), i * 45)); if (V.Refuses(p) == null && Room(p.pos, p.half.magnitude, out float open) >= 7 && (k >= 2500 || Off(open) < 60)) { V.Found(id, p.pos, p.yaw); big = V.sites[V.sites.Count - 1]; } }
             return big;
         }
 

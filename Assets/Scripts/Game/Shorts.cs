@@ -61,16 +61,16 @@ namespace Villages
             // deer at full gallop past the camera, all four after them
             G.SetTime(0.36f); Clear(new Vector3(-6, 0, -23), 26); yield return Settle(10, new Vector3(6, 0.1f, -23), 270, 0); var pack = G.world.wild.Where(w => w.Kind.id == "deer").Take(4).ToList();
             for (int i = 0; i < pack.Count; i++) { var w = pack[i].transform; w.position = new Vector3(-30 - i * 1.7f, 0, -23 + i % 2 * 1.7f); G.world.OnGround(w); pack[i].Dash(new Vector3(45, 0, w.position.z)); }
-            for (int i = 0; i < 4; i++) Put(cast[i], new Vector3(-37.5f - i % 2 * 1.3f, 0, -24 + i * 1.1f), 90);
+            for (int i = 0; i < 4; i++) Put(cast[i], new Vector3(-35.5f - i % 2 * 1.3f, 0, -24 + i * 1.1f), 90);
             float front = pack[0].transform.position.x;
-            void Chase() { foreach (var one in cast) Run(one, Vector3.right * 8.6f); front = Mathf.Lerp(front, pack[0].transform.position.x, 0.5f); Look(On(new Vector3(front + 3.6f, 0, -27.8f), 1), new Vector3(front - 2.6f, 1.5f, -22.6f)); }
+            void Chase() { foreach (var one in cast) Run(one, Vector3.right * 9.2f); front = Mathf.Lerp(front, pack[0].transform.position.x, 0.5f); Look(On(new Vector3(front + 5.5f, 0, -27.8f), 1), new Vector3(front - 1.2f, 1.5f, -22.6f)); }
             for (int i = 0; i < 24; i++) { Chase(); yield return Frame(); }
             Cue(1.6f, "deer"); yield return Take(2.5f, i => { Chase(); if (i % 4 == 0) Sfx.At("step", pack[0].transform.position, 0.9f); }); foreach (var w in pack) w.gameObject.SetActive(false);
 
             // the dog brings the stick right up to the camera
-            G.SetTime(0.4f); var dog = G.world.wild.Find(w => w.Tame); Away(); Clear(new Vector3(-4, 0, -24), 16); Put(cast[0], new Vector3(-6.4f, 0, -23.6f), 90); dog.Rest(new Vector3(-6, 0, -24.8f), 90); var eyes = new Vector3(-5, 0.5f, -24.2f); var ground = new Vector3(1.9f, 0, -25.2f);
+            G.SetTime(0.4f); var dog = G.world.wild.Find(w => w.Tame); Away(); Clear(new Vector3(-4, 0, -24), 16); Put(cast[0], new Vector3(-6.4f, 0, -23.6f), 90); dog.Rest(new Vector3(-9.5f, 0, -24.9f), 90); var eyes = new Vector3(-6, 0.5f, -24.3f); var ground = new Vector3(0.6f, 0, -25);
             for (int i = 0; i < 15; i++) { Look(On(ground, 0.65f), eyes); yield return Frame(); }
-            Cue(1.6f, "dog"); yield return Take(2.5f, i => { if (i == 3) { V.Do(new Op { what = Deed.Throw, who = cast[0].hero, x = -1.6f, z = -24.6f }); Sfx.At("bark", dog.transform.position, 0.8f); } eyes = Vector3.Lerp(eyes, dog.transform.position + Vector3.up * 0.55f, i < 38 ? 0.12f : 0.03f); Look(On(ground, 0.65f), eyes); });
+            Cue(1.6f, "dog"); yield return Take(2.5f, i => { if (i == 3) { V.Do(new Op { what = Deed.Throw, who = cast[0].hero, x = -1.6f, z = -24.6f }); Sfx.At("bark", dog.transform.position, 0.8f); } eyes = Vector3.Lerp(eyes, dog.transform.position + Vector3.up * 0.55f, i < 54 ? 0.12f : 0.03f); Look(On(ground, 0.65f), eyes); });
 
             // all four run up to the camera and wave
             Villager.Ahead = true; Clear(new Vector3(0, 0, 42), 14); Lens(64); var street = new Vector3(0, 0, 34); for (int i = 0; i < 4; i++) Put(cast[i], new Vector3(-1.2f + i * 0.8f, 0, 47 - i % 2 * 1.4f), 180);
