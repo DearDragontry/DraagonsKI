@@ -1433,11 +1433,11 @@ def townhall():
             beam(m, at(s * 1.9, H + .15, .03), at(s * 1.2, H + 1.1, .03), .12, None, "oak", .01)
             beam(m, at(s * .15, H + 2.6, .03), at(s * .75, H + 3.5, .03), .1, None, "oak", .01)
     for s in (-1, 1):   # 5: roof of tiles
-        tiled(b, "Tile", 5, slope(s, X + .65, H - .5, R, sag=.12), Z0 - .3, Z1 + .5, .36, 19, 4, 4)
+        tiled(b, "Tile", 5, slope(s, X + .5, H - .29, R, sag=.12), Z0 - .3, Z1 + .5, .36, 19, 4, 4)
     ridgetiles(b, 5, (0, R + .03, Z0 - .35), (0, R + .03, Z1 + .55))
-    verge(b, "Post", 5, X + .7, H - .48, R, Z1 + .58, sag=.12)
+    verge(b, "Post", 5, X + .54, H - .27, R, Z1 + .58, sag=.12)
     for s in (-1, 1):   # 6: the two oriels
-        cx, cz, q = s * (X - .25), Z1 + .35, .78
+        cx, cz, q = s * (X - .1), Z1 + .35, .78
         m = b.part("Post", 6)
         m.solid("oak", [[V((cx + x * k, y, cz + z * k)) for x, z in ((-q, -q), (q, -q), (q, q), (-q, q))] for y, k in ((F - .55, .15), (F - .1, .75), (F + .2, 1.0))], UP)
         for f in range(4):
@@ -1849,11 +1849,11 @@ def loose():
     lie = []
     for i in range(9):
         a, r, s = i * 2.4, .34 * math.sqrt(i), own.uniform(.55, 1)
-        lie.append((r * math.cos(a), .02 + .16 * (i < 3), r * math.sin(a), s))
-        m.ball(("ore_stone", "stoneDark", "ore_stone", "stone")[i % 4], (r * math.cos(a), .02 + .16 * (i < 3), r * math.sin(a)), (.85 * s, .68 * s, .7 * s), 1, .05, (own.uniform(-20, 20), own.uniform(0, 180), 0))
+        lie.append((r * math.cos(a), -.09 + .16 * (i < 3), r * math.sin(a), s))
+        m.ball(("ore_stone", "stoneDark", "ore_stone", "stone")[i % 4], (r * math.cos(a), -.09 + .16 * (i < 3), r * math.sin(a)), (.85 * s, .68 * s, .7 * s), 1, .05, (own.uniform(-20, 20), own.uniform(0, 180), 0))
     for i in range(7):
         a, (x, y, z, s) = i * 2.4 + 1, lie[i]   # each lump sits half in a stone
-        m.ball("bronze", (x + .22 * s * math.cos(a), y + .24 * s, z + .2 * s * math.sin(a)), (.18, .14, .17), 1)
+        m.ball("bronze", (x + .16 * s * math.cos(a), y + .22 * s, z + .13 * s * math.sin(a)), (.18, .14, .17), 1)
     m.done()
 
 
