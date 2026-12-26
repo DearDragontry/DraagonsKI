@@ -10,7 +10,7 @@ namespace Villages
 {
     /// <summary>
     /// Unattended check: start the game with -shots [folder]. It builds the sample village by the real rules, lets the villagers work and wish, takes
-    /// pictures, measures the frame rate, writes bericht.txt and quits. "-menues" takes only the menus and clicks through them, "-tiere" only the animals, "-regen" only the rain, "-hand" only map, tools, fence, footbridge and goats, "-film" the trailer, "-gastgeber" and "-gast" two games that play together, "-tempo" only the frame rate, "-einzeln" every part drawn on its own to compare, "-schnell" leaves out the
+    /// pictures, measures the frame rate, writes bericht.txt and quits. "-menues" takes only the menus and clicks through them, "-tiere" only the animals, "-regen" only the rain, "-hand" only map, tools, fence, footbridge and goats, "-film" the trailer, "-kurz" upright scenes for short videos, "-gastgeber" and "-gast" two games that play together, "-tempo" only the frame rate, "-einzeln" every part drawn on its own to compare, "-schnell" leaves out the
     /// menus and the working villagers, -nur "name,x,y,z,yaw,pitch,time;..." takes only these pictures of the finished village. It never touches a save.
     /// </summary>
     public class ShotRun : MonoBehaviour
@@ -48,6 +48,7 @@ namespace Villages
             yield return Snap("00_titel");
             if (Has("-vier")) { yield return Four(Has("-gast")); Done(); yield break; }
             if (Has("-gast") || Has("-gastgeber")) { yield return Together(Has("-gast")); if (V.Guest || Has("-gastgeber")) Done(); yield break; }
+            if (Has("-kurz")) { yield return new Film(dir, Bare, true).Shorts(); Done(); yield break; }
             if (Has("-film")) { yield return new Film(dir, Bare).Run(); Done(); yield break; }
             if (Has("-menues")) { yield return Menus(); Done(); yield break; }
             G.hud.Close();
