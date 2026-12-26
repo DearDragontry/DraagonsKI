@@ -31,7 +31,7 @@ namespace Villages
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData data)
         {
             var cam = data.cameraData.camera;
-            if (Share > 0 && !Clear && pass != null && cam.cameraType == CameraType.Game && cam.targetTexture == null) renderer.EnqueuePass(pass);   // not in the mirror of the lake
+            if (Share > 0 && !Clear && pass != null && cam.cameraType == CameraType.Game && cam.targetTexture == Film.Page) renderer.EnqueuePass(pass);   // not in the mirror of the lake
         }
 
         protected override void Dispose(bool disposing) => CoreUtils.Destroy(material);

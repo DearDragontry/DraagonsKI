@@ -11,19 +11,22 @@ namespace Villages
     /// The trailer, played by the game itself: -shots [folder] -film writes every picture (30 a second) and the sound that belongs to it.
     /// Tools/film/make_trailer.py makes a video of them. Everything seen is the running game.
     /// </summary>
-    public class Film
+    public partial class Film
     {
         const int Rate = 30; const float Eye = 1.65f;
         readonly string dir; readonly Action<bool> bare; readonly Texture2D page; BinaryWriter sound; readonly StreamWriter cues;
         int shown; long samples; bool rolling, silent;
+        /// <summary>The upright picture the player's camera draws into, or null when it draws on the screen.</summary>
+        public static RenderTexture Page { get; private set; }
         static Game G => Game.I;
         static Village V => Game.I.V;
 
-        /// <summary>Films into a folder. bare hides display and tool.</summary>
-        public Film(string dir, Action<bool> bare)
+        /// <summary>Films into a folder. bare hides display and tool. tall takes upright pictures for phones, whatever size the window has.</summary>
+        public Film(string dir, Action<bool> bare, bool tall = false)
         {
             this.dir = Path.Combine(dir, "film"); this.bare = bare; Directory.CreateDirectory(this.dir);
-            page = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+            if (tall) G.player.cam.targetTexture = Page = new RenderTexture(1080, 1920, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            page = new Texture2D(tall ? 1080 : Screen.width, tall ? 1920 : Screen.height, TextureFormat.RGB24, false);
             Open("ton.wav"); cues = new StreamWriter(Path.Combine(this.dir, "szenen.txt"));
         }
         void Open(string file) { sound = new BinaryWriter(File.Create(Path.Combine(dir, file))); sound.Write(new byte[44]); samples = 0; }
@@ -56,11 +59,17 @@ namespace Villages
         static Vector3 On(Vector3 p, float high) { p.y = G.world.Floor(p) + high; return p; }
         static Vector3 Dir(float yaw) => Quaternion.Euler(0, yaw, 0) * Vector3.forward;
 
-        /// <summary>The trailer: 64 seconds, every cut on a bar of the music, which has two seconds.</summary>
-        public IEnumerator Run()
+        /// <summary>Stops the clock between pictures and calls the four friends.</summary>
+        void Begin()
         {
             G.hud.Close(); G.player.enabled = false; Options.I.name = ""; Time.captureDeltaTime = 1f / Rate; Options.I.music = 0; G.chatter.enabled = false; AudioRenderer.Start(); bare(true);
             cast = new Someone[4]; for (int i = 0; i < 4; i++) { V.Do(new Op { what = Deed.Join, text = "film" + i }); cast[i] = new Someone { hero = i + 1, name = Names[i], look = new[] { 2, 4, 5, 1 }[i] }; } Friends.Cast.AddRange(cast);
+        }
+
+        /// <summary>The trailer: 64 seconds, every cut on a bar of the music, which has two seconds.</summary>
+        public IEnumerator Run()
+        {
+            Begin();
             Away();
 
             // four at one tree until it falls
@@ -143,7 +152,7 @@ namespace Villages
             });
 
             // and at work on one timber-framed house
-            Site big = null; var plan = Plans.Find("timber"); for (int i = 0; i < 2500 && big == null; i++) { float a = i * 2.4f, r = 1.1f * Mathf.Sqrt(i); var p = V.Snap(plan.At(new Vector3(r * Mathf.Cos(a), 0, 40 + r * Mathf.Sin(a)), i * 45)); if (V.Refuses(p) == null && Room(p.pos, p.half.magnitude, out _) >= 7) { V.Found("timber", p.pos, p.yaw); big = V.sites[V.sites.Count - 1]; } }
+            var big = Plot("timber");
             if (big != null) yield return Raise(big, 4, "Build one village together", "Baut zusammen ein Dorf"); G.hud.ShowPlay(false);
 
             // through the rain, along the shore with the village behind
@@ -177,11 +186,7 @@ namespace Villages
             for (int i = 0; i < 50; i++) { Hunt(i); yield return Frame(); } Cue(1.8f, "Play tag with the children", "Spielt Fangen mit den Kindern"); yield return Take(4, i => { Hunt(i); if (i % 9 == 0) Sfx.At("step", me, 0.7f); }); foreach (var v in hidden) v.gameObject.SetActive(true);
 
             // evening by the fire: music, dance and friends
-            G.SetTime(0.755f); var fire = Aside(Vector3.zero, 8, 2); int seat = 0; foreach (var one in cast) { if (one.hero > 2) { float a = Yaw(fire) + (one.hero == 3 ? 100 : -100); Put(one, Dir(a) * 4.4f, a + 180); continue; } while (seat < 6 && !Villager.Vacant(seat)) seat++; if (Villager.SeatAt(Mathf.Min(seat++, 5), out var place, out var ahead)) { Put(one, place, Yaw(ahead)); one.sits = true; } }
-            Time.timeScale = 4; for (int i = 0; i < 330; i++) { if (i == 200) V.Do(new Op { what = Deed.Wave, who = 3 }); G.SetTime(0.755f); Look(On(fire, 2.5f), Vector3.up * 0.8f); yield return Frame(); } Time.timeScale = 1;
-            // nobody between the camera and the flames, nobody who still comes along
-            foreach (var v in G.villagers) { var p = Flat(v.transform.position); float far = p.magnitude; if (far > 6.5f && far < 25 || far > 1.5f && Vector3.Angle(p, Flat(fire)) < 28) v.gameObject.SetActive(false); }
-            Cue(2.2f, "Warm up by the fire", "Wärmt euch am Feuer"); yield return Take(4, i => { if (i is 10 or 70) foreach (var one in cast) if (!one.sits) V.Do(new Op { what = Deed.Wave, who = one.hero }); Look(On(Quaternion.Euler(0, 0.12f * i, 0) * fire, 2.5f), Vector3.up * 0.8f); });
+            yield return Evening("Warm up by the fire", "Wärmt euch am Feuer");
 
             // the river, and farewell from above with room for the title
             Away(); foreach (var v in G.villagers) v.gameObject.SetActive(true); G.SetTime(0.70f); yield return Settle(40, new Vector3(68, 1.6f, 12), 335, 4); Cue(3, "Build in a valley full of life", "Baut in einem Tal voller Leben"); yield return Move(4, new Vector3(68, 1.6f, 12), new Vector3(66, 1.2f, 17), 335, 325, 4, 3);
@@ -194,14 +199,24 @@ namespace Villages
             AudioRenderer.Stop(); Time.captureDeltaTime = 0; Finish();
         }
 
-        /// <summary>Two friends gather something for a second.</summary>
-        IEnumerator Dig(Item item, int first, string en, string de)
+        /// <summary>The friends sit and dance by the fire with the village.</summary>
+        IEnumerator Evening(string en, string de)
+        {
+            G.SetTime(0.755f); var fire = Aside(Vector3.zero, 8, 2); int seat = 0; foreach (var one in cast) { if (one.hero > 2) { float a = Yaw(fire) + (one.hero == 3 ? 100 : -100); Put(one, Dir(a) * 4.4f, a + 180); continue; } while (seat < 6 && !Villager.Vacant(seat)) seat++; if (Villager.SeatAt(Mathf.Min(seat++, 5), out var place, out var ahead)) { Put(one, place, Yaw(ahead)); one.sits = true; } }
+            Time.timeScale = 4; for (int i = 0; i < 330; i++) { if (i == 200) V.Do(new Op { what = Deed.Wave, who = 3 }); G.SetTime(0.755f); Look(On(fire, 2.5f), Vector3.up * 0.8f); yield return Frame(); } Time.timeScale = 1;
+            // nobody between the camera and the flames, nobody who still comes along
+            foreach (var v in G.villagers) { var p = Flat(v.transform.position); float far = p.magnitude; if (far > 6.5f && far < 25 || far > 1.5f && Vector3.Angle(p, Flat(fire)) < (Page != null ? 100 : 28)) v.gameObject.SetActive(false); }
+            Cue(2.2f, en, de); yield return Take(4, i => { if (i is 10 or 70) foreach (var one in cast) if (!one.sits) V.Do(new Op { what = Deed.Wave, who = one.hero }); Look(On(Quaternion.Euler(0, 0.12f * i, 0) * fire, 2.5f), Vector3.up * (Page != null ? 2 : 0.8f)); });
+        }
+
+        /// <summary>Two friends gather something.</summary>
+        IEnumerator Dig(Item item, int first, string en, string de, float seconds = 1)
         {
             var g = G.world.gathers.Where(o => o.item == item).OrderBy(o => o.transform.position.magnitude).First().transform.position; var home = Toward(g, new Vector3(0, 0, -8)); float yaw = Yaw(home);
-            for (int i = 0; i < 2; i++) { var p = g + Dir(yaw + (i == 0 ? 75 : -75)) * 1.3f; Put(cast[first + i], p, Yaw(g - p), true); }
-            var lens = g + home * 4.2f; for (int i = 0; i < 40; i++) { Look(On(lens, 1.3f), g + Vector3.up * 0.8f); yield return Frame(); }
+            for (int i = 0; i < 2; i++) { var p = g + Dir(yaw + (i == 0 ? 75 : -75)) * 1.3f; Put(cast[first + i], p, Yaw(g - p), true); cast[first + i].tool = Villages.Names.ToolFor(item); }
+            var lens = g + home * (Page != null ? 5.2f : 4.2f); for (int i = 0; i < 40; i++) { Look(On(lens, 1.3f), g + Vector3.up * 0.8f); yield return Frame(); }
             if (en != null) Cue(1.2f, en, de);
-            yield return Take(1, i => { Look(On(lens - home * (0.03f * i), 1.3f), g + Vector3.up * 0.8f); if (i % 7 == 2) { Sfx.At(item == Item.Clay ? "soft" : "cut", g, 1); Fx.Work(item, g + Vector3.up * 0.7f, lens, 1.3f); if (item == Item.Reed) Fx.Splash(g); } });
+            yield return Take(seconds, i => { Look(On(lens - home * ((Page != null ? 0.008f : 0.03f) * i), 1.3f), g + Vector3.up * 0.8f); if (i % 7 == 2) { Sfx.At(item == Item.Clay ? "soft" : "cut", g, 1); Fx.Work(item, g + Vector3.up * 0.7f, lens, 1.3f); if (item == Item.Reed) Fx.Splash(g); } });
             Away();
         }
 
@@ -213,16 +228,25 @@ namespace Villages
             {
                 float room = 0; bool Free(float r) { for (int b = -15; b <= 35; b += 10) { var p = at + Dir(a + b) * r; if (!V.paths.Open(p) || Land.FromWater(p.x, p.z) < 0 || G.world.trees.Exists(t => t.Standing && Flat(t.transform.position - p).magnitude < 1.6f) || G.world.gathers.Exists(g => g.isActiveAndEnabled && Flat(g.transform.position - p).magnitude < 2.8f)) return false; } return true; }
                 while (room < 8 && Free(wide + 0.8f + room)) room++;
-                if (room > most) { most = room; open = a; }
+                if (room > most || Page != null && room == most && Off(a) < Off(open)) { most = room; open = a; }
             }
             return most;
         }
+        /// <summary>How far a side of a building is turned from the sun of the day.</summary>
+        static float Off(float side) => Mathf.Abs(Mathf.DeltaAngle(side, 145));
+
+        /// <summary>Founds a building near the market where the camera has room, in upright pictures with the sun on that side if possible, or null.</summary>
+        static Site Plot(string id)
+        {
+            Site big = null; var plan = Plans.Find(id); for (int k = Page != null ? 0 : 2500; k < 5000 && big == null; k++) { int i = k % 2500; float a = i * 2.4f, r = 1.1f * Mathf.Sqrt(i); var p = V.Snap(plan.At(new Vector3(r * Mathf.Cos(a), 0, 40 + r * Mathf.Sin(a)), i * 45)); if (V.Refuses(p) == null && Room(p.pos, p.half.magnitude, out float open) >= 7 && (k >= 2500 || Off(open) < 60)) { V.Found(id, p.pos, p.yaw); big = V.sites[V.sites.Count - 1]; } }
+            return big;
+        }
 
         /// <summary>All four build a house, the camera goes around it.</summary>
-        IEnumerator Raise(Site s, float seconds, string en, string de)
+        IEnumerator Raise(Site s, float seconds, string en, string de, int hands = 4)
         {
             var at = s.plan.pos; float wide = s.plan.half.magnitude; Room(at, wide, out float open); Clear(at + Dir(open + 9) * wide, 12);
-            for (int i = 0; i < 4; i++) { var p = at + Dir(open + (s.plan.id == "timber" ? new[] { -50, 55, -20, 30 } : new[] { -62, 80, -30, 48 })[i]) * (wide + 0.5f); Put(cast[i], p, Yaw(at - p), true); }
+            Away(); for (int i = 0; i < hands; i++) { var p = at + Dir(open + (Page != null ? new[] { 10, -10, 21, 33 } : s.plan.id == "timber" ? new[] { -50, 55, -20, 30 } : new[] { -62, 80, -30, 48 })[i]) * (wide + 0.5f); Put(cast[i], p, Yaw(at - p), true); }
             void View(float k) => Look(On(at + Dir(open - 6 + 30 * k) * (wide + 6.5f - k), 1.9f + k), at + Vector3.up * Mathf.Lerp(1.3f, 2.2f, k));
             for (int i = 0; i < 25; i++) { View(0); yield return Frame(); }
             float loud = Options.I.effects; Options.I.effects = loud * 0.45f; Cue(1.1f, en, de); int n = Mathf.RoundToInt(seconds * Rate);
@@ -269,6 +293,7 @@ namespace Villages
             int count = AudioRenderer.GetSampleCountForCaptureFrame() * Channels;
             using (var heard = new NativeArray<float>(count, Allocator.Temp)) if (AudioRenderer.Render(heard) && rolling) { foreach (float x in heard) sound.Write((short)(Mathf.Clamp(x, -1, 1) * 32767)); samples += count; }
             if (!rolling || silent) yield break;
+            if (Page != null) RenderTexture.active = Page;
             page.ReadPixels(new Rect(0, 0, page.width, page.height), 0, 0); File.WriteAllBytes(Path.Combine(dir, shown++.ToString("00000") + ".jpg"), page.EncodeToJPG(94));
         }
         static int Channels => AudioSettings.speakerMode == AudioSpeakerMode.Mono ? 1 : 2;

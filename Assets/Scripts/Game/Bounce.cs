@@ -33,7 +33,7 @@ namespace Villages
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData data)
         {
             var cam = data.cameraData.camera;
-            if (!On || gather == null || cam.cameraType != CameraType.Game || cam.targetTexture != null) return;   // not in the mirror of the lake
+            if (!On || gather == null || cam.cameraType != CameraType.Game || cam.targetTexture != Film.Page) return;   // not in the mirror of the lake
             renderer.EnqueuePass(gather); renderer.EnqueuePass(keep);
         }
 

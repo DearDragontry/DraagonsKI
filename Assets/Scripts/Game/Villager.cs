@@ -529,6 +529,8 @@ namespace Villages
             foreach (var r in far) r.enabled = on;
         }
 
+        /// <summary>For the film: nobody looks around.</summary>
+        internal static bool Ahead;
         /// <summary>Puts head and limbs where they belong: phase of the step, share of walking, load on the shoulder, angle of a blow (0 for none).</summary>
         public void Pose(float phase, float swing, bool load, float blow)
         {
@@ -539,6 +541,7 @@ namespace Villages
             if (person != null && Game.I.Nearest(transform.position, out float far) is Someone one && far < 7) { turn = Mathf.DeltaAngle(transform.eulerAngles.y, Mathf.Atan2(one.at.x - transform.position.x, one.at.z - transform.position.z) * Mathf.Rad2Deg); near = Mathf.Abs(turn) < 100 ? 1 : 0; turn = Mathf.Clamp(turn, -75, 75); }
             look = Mathf.MoveTowards(look, near, Time.deltaTime * 2.5f); lastTurn = near > 0 ? Mathf.Lerp(lastTurn, turn, 0.2f) : lastTurn;
             head.localRotation = Quaternion.Euler(8 * (Mathf.PerlinNoise(Time.time * 0.3f, own + 50) - 0.5f), Mathf.Clamp(220 * (Mathf.PerlinNoise(Time.time * 0.22f, own) - 0.5f), -55, 55) * (0.25f + 0.75f * still) * (1 - look) + lastTurn * look, 0);
+            if (Ahead) head.localRotation = Quaternion.identity;
             float a = Mathf.Sin(phase) * 30 * swing, lift = Mathf.Cos(phase) * 42 * swing, rest = 2 * still * breath;
             if (Plays) { head.localRotation = Quaternion.Euler(6 + 3 * Mathf.Sin(Time.time * 2.2f), 5 * Mathf.Sin(Time.time * 1.1f), 0); Bend(0, -84, 4, 78); Bend(1, -84, -4, 78); Bend(2, -51, 52, -103); Bend(3, -46, -50, -98); return; }
             if (sit > 0) { Bend(0, -84 * sit, 4, 78 * sit); Bend(1, -84 * sit, -4, 78 * sit); Bend(2, -28 * sit + rest, -3, -50 * sit); Bend(3, -28 * sit - rest, 3, -50 * sit); return; }
