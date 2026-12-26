@@ -20,15 +20,15 @@ SHORTS = {
         (5, 6, "Schilf schneiden", "Cut the reeds"), (6, 7, "Lehm stechen", "Dig the clay"), (7, 9, "Nach Hause tragen", "Carry it home"),
         (9, 14, "Und *bauen!*", "And *build!*")]),
     "epochs": dict(music="4", size=88, shots=[("town", 0, 2, 0.6), ("grow", 0, 14, 1), ("dusk", 0, END, 0.6)], words=[
-        (0, 2, "Aus einer Hütte\nwird eine *Stadt*", "One hut becomes\na whole *town*"),
+        (0, 2, "Aus einem Lager\nwird eine *Stadt*", "One camp becomes\na whole *town*"),
         (2, 4, "*um 7800 v. Chr.*\nDas Lager", "*around 7800 BC*\nThe Camp"), (4, 6, "*um 5500 v. Chr.*\nDie ersten Bauern", "*around 5500 BC*\nThe First Farmers"),
         (6, 8, "*um 5200 v. Chr.*\nDas Dorf", "*around 5200 BC*\nThe Village"), (8, 10, "*um 5000 v. Chr.*\nDas geschützte Dorf", "*around 5000 BC*\nThe Guarded Village"),
         (10, 12, "*um 4900 v. Chr.*\nDas Handwerkerdorf", "*around 4900 BC*\nThe Craft Village"), (12, 14, "*um 1300 n. Chr.*\nDas Fachwerkhaus", "*around AD 1300*\nThe Timber House"),
         (14, 16, "*um 1400 n. Chr.*\nDie Marktstadt", "*around AD 1400*\nThe Market Town")]),
-    "friends": dict(music="23", shots=[("four", 0, 5, 1.2), ("carry", 0, 2, 1.2), ("timber", 0, 5, 1), ("deer", 0, 2, 1.5), ("dog", 0, 2, 1.5), ("greet", 0, 3, 1.2), ("fire", 0, END, 1.5)], words=[
+    "friends": dict(music="23", shots=[("four", 0, 5, 1.2), ("carry", 0, 2, 1.2), ("timber", 0, 5, 1), ("deer", 0, 2.5, 1.5), ("dog", 0, 1.5, 1.5), ("greet", 0, 3, 1.2), ("fire", 0, END, 1.5)], words=[
         (0, 2.5, "Du, 3 Freunde\nund *4 Äxte*", "You, 3 friends\nand *4 axes*"), (2.5, 5, "Was soll schon\n*schiefgehen?*", "What could\n*go wrong?*"),
-        (5, 7, "Zusammen *tragen*", "Carry *together*"), (7, 12, "Zusammen *bauen*", "Build *together*"), (12, 14, "Zusammen *Hirsche\njagen* (fast)", "Chase deer\n*together* (almost)"),
-        (14, 16, "Und der *Hund*\nspielt mit", "And the *dog*\nplays along"), (16, 19, "Online-Koop für\n*1 bis 4 Spieler*", "Online co-op for\n*1 to 4 players*")]),
+        (5, 7, "Zusammen *tragen*", "Carry *together*"), (7, 12, "Zusammen *bauen*", "Build *together*"), (12, 14.5, "Zusammen Hirschen\n*nachlaufen*", "Chase deer\n*together*"),
+        (14.5, 16, "Und der *Hund*\nspielt mit", "And the *dog*\nplays along"), (16, 19, "Online-Koop für\n*1 bis 4 Spieler*", "Online co-op for\n*1 to 4 players*")]),
 }
 CLOSING = {"de": ("Aufbauspiel für 1 bis 4 Spieler", "Bald auf Steam"), "en": ("A building game for 1 to 4 players", "Coming soon to Steam")}
 
