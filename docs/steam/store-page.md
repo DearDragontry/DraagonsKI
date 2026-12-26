@@ -59,4 +59,4 @@ Alles hier beschreibt nur, was im Spiel ist (`design/game-brief.md`). Steam verl
 ## Hochladen
 
 `Thatchfolk_BackUpThisFolder_ButDontShipItWithYourGame` im Build-Ordner gehört nicht zu Steam: im Depot-Skript ausschließen.
-Trailer und Screenshots macht das Spiel selbst: `-shots <Ordner> -film`, dann `Tools/film/make_trailer.py`.
+Trailer und Screenshots macht das Spiel selbst: `-shots <Ordner> -film`, dann `Tools/film/make_trailer.py`. Hochkant-Shorts ebenso: `-shots <Ordner> -kurz`, dann `Tools/film/join_pictures.py` und `Tools/film/make_shorts.py`.
