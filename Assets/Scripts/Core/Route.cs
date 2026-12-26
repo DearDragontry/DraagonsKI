@@ -40,15 +40,13 @@ namespace Villages
                 else if (s.plan.Road) { if (s.Complete) { ways = true; Fill(s.plan, Way, 0.01f); } }   // only over the open ground, not under the eaves
                 else if (s.plan.id == "ring") Ring();
                 else if (s.plan.id != "gate" && s.plan.id != "field") Fill(s.plan, Wall);
-                if (!s.Complete || !Home(s.plan)) continue;
+                if (!s.Complete || !s.plan.Open) continue;
                 Fill(s.plan, Hall, -1.05f); Fill(new Plan { pos = s.plan.Door(-0.6f), yaw = s.plan.yaw, half = new Vector2(0.75f, 1.1f) }, Hall);   // in and out by the door, not through the wall
             }
         }
 
         /// <summary>Under these roofs a head would be in the thatch.</summary>
         static bool Roofed(Plan p) => p.deck <= 0 && p.id != "field" && Mathf.Min(p.half.x, p.half.y) > 1.2f;
-        /// <summary>A home with a room inside. The timber-framed house stays shut.</summary>
-        static bool Home(Plan p) => p.villagers > 0 && p.id != "timber";
 
         /// <summary>Gives all cells on a footprint a price. A margin around it only counts on open ground, a negative one leaves the rim out.</summary>
         void Fill(Plan p, ushort with, float margin = 0)

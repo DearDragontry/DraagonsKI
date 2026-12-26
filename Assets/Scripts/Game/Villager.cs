@@ -344,10 +344,10 @@ namespace Villages
         IEnumerator Swing(Item raw, Vector3 at)
         {
             float hit = Mathf.PI / 6;
-            for (float t = 0; t < V.B.villagerGatherSeconds; t += Time.deltaTime * Pace)
+            for (float t = 0; t < V.B.villagerGatherSeconds; t += Time.deltaTime * Pace * V.MetalPace)
             {
                 blow = -70 + 45 * Mathf.Sin(t * 9);
-                if (t >= hit) { hit += 2 * Mathf.PI / 9; Sfx.At(raw == Item.Log ? "chop" : raw == Item.Clay ? "soft" : raw == Item.Stone ? "stone" : "cut", transform.position, 0.45f); Fx.Work(raw, Vector3.Lerp(at, transform.position, 0.35f) + Vector3.up * (raw is Item.Clay or Item.Stone ? 0.2f : 1), transform.position, 0.6f); }
+                if (t >= hit) { hit += 2 * Mathf.PI / 9; Sfx.At(raw == Item.Log ? "chop" : raw == Item.Clay ? "soft" : raw is Item.Stone or Item.Ore ? "stone" : "cut", transform.position, 0.45f); Fx.Work(raw, Vector3.Lerp(at, transform.position, 0.35f) + Vector3.up * (raw is Item.Clay or Item.Stone or Item.Ore ? 0.2f : 1), transform.position, 0.6f); }
                 yield return null;
             }
             blow = 0;

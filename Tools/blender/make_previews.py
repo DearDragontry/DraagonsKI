@@ -10,7 +10,8 @@ from mathutils import Matrix, Quaternion, Vector
 MODELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../Assets/Resources/Models/")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../Assets/Resources/Previews/")
 FLIP = Matrix.Rotation(math.pi / 2, 4, "X") @ Matrix.Diagonal((-1, 1, 1, 1))   # Unity: left-handed, y up
-DETAILS = {"hut": ["d_hut"], "oven": ["d_oven"], "well": ["d_well"], "granary": ["d_granary"], "pen": ["d_pen"], "workshop": ["d_workshop"], "hall": ["d_hall"], "mill": ["d_mill"], "timber": ["d_timber"]}   # as in SiteView.cs
+DETAILS = {"hut": ["d_hut"], "oven": ["d_oven"], "well": ["d_well"], "granary": ["d_granary"], "pen": ["d_pen"], "workshop": ["d_workshop"], "hall": ["d_hall"], "mill": ["d_mill"], "timber": ["d_timber"],
+           **{n: ["d_" + n] for n in ("pile", "smokehouse", "stall", "foundry", "barrow", "loghouse", "smithy", "store", "striphouse", "villa", "bath", "watchtower", "motte", "church", "pithouse", "townhall", "postmill", "stonechurch", "printing", "fountain")}}   # as in SiteView.cs
 SIDE = {"mill": 60, "timber": -35, "house4": 212, "house5": 212, "house9": 212, "banner": 212}   # where the camera stands, 0 is in front
 
 

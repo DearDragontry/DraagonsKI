@@ -22,6 +22,7 @@ PALETTE = {
     "stoneDark": "63676A", "water": "4FA3B5", "skin": "D9A277", "hair": "4A3020", "hide": "A9794C", "linen": "D9CBA8",
     "ember": "F2B134", "flame": "F27A2B", "white": "EFE9DC", "wheat": "E3C35F", "black": "2A2420",
     "tile": "C2663F", "tileDark": "A24E31", "tileLight": "D07F55", "brick": "A08C96", "brickDark": "7F7480", "brickRed": "B0796C", "iron": "3B3D42", "glass": "B9CBD2", "marble": "C9C3B6", "ochre": "A8472E", "red": "C2352B", "lamp": "F7B24A", "lantern": "F7B24A", "beak": "E0A03A", "moss": "6C8A36",
+    "slate": "5B6670", "slateDark": "49525C", "slateLight": "6E7A83", "turf": "6F9149", "turfDark": "658743", "ore": "8B4F38", "bronze": "B88242",
 }
 
 rnd = random.Random(7)

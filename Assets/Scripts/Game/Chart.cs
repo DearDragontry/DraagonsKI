@@ -85,9 +85,10 @@ namespace Villages
                 Four(Look.Fade(Look.Linen, 0.35f), Q(-1, -1), Q(1, -1), Q(1, 1), Q(-1, 1));
                 p.strokeColor = Art.Col("ember"); p.lineWidth = 2.5f; p.BeginPath(); p.MoveTo(Q(-1, -1)); p.LineTo(Q(1, -1)); p.LineTo(Q(1, 1)); p.LineTo(Q(-1, 1)); p.ClosePath(); p.Stroke(); return;
             }
-            bool roof = plan.slots.Exists(q => q.item is Item.Thatch or Item.Tile), tiled = plan.slots.Exists(q => q.item == Item.Tile);
-            if (!roof) { Four(Art.Col(plan.id == "field" ? "wheat" : plan.id == "path" ? "stone" : plan.deck > 0 ? "oak" : "oakDark"), Q(-1, -1), Q(1, -1), Q(1, 1), Q(-1, 1)); return; }
-            string c0 = tiled ? "tile" : "thatch"; bool along = hx >= hz;   // the ridge runs along the longer side
+            bool Of(Item item) => plan.slots.Exists(q => q.item == item); bool Roof(string kind) => System.Array.Exists(plan.phases, x => x.EndsWith(kind));
+            string c0 = Of(Item.Tile) ? "tile" : Of(Item.Thatch) ? "thatch" : Roof("Slate roof") ? "slate" : Roof("Shingle roof") || Roof("Roof") ? "oak" : null;
+            if (c0 == null) { Four(Art.Col(plan.id == "field" ? "wheat" : plan.id is "path" or "fountain" ? "stone" : plan.id == "barrow" ? "grass" : plan.deck > 0 ? "oak" : "oakDark"), Q(-1, -1), Q(1, -1), Q(1, 1), Q(-1, 1)); return; }
+            bool along = hx >= hz;   // the ridge runs along the longer side
             Four(Look.Ink, Q(-1.12f, -1.12f), Q(1.12f, -1.12f), Q(1.12f, 1.12f), Q(-1.12f, 1.12f));
             if (along) { Four(Look.Shade(c0, 0.08f), Q(-1, 0), Q(1, 0), Q(1, 1), Q(-1, 1)); Four(Look.Shade(c0, -0.22f), Q(-1, -1), Q(1, -1), Q(1, 0), Q(-1, 0)); }
             else { Four(Look.Shade(c0, 0.08f), Q(-1, -1), Q(0, -1), Q(0, 1), Q(-1, 1)); Four(Look.Shade(c0, -0.22f), Q(0, -1), Q(1, -1), Q(1, 1), Q(0, 1)); }

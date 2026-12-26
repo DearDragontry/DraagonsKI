@@ -53,7 +53,7 @@ namespace Villages
             if (op.what == Deed.Eat)
             {
                 var p = Who(op.a); if (p == null || Bread <= 0) return false;
-                Bread--; p.full = B.mealSeconds; p.mood = Mathf.Min(1, p.mood + B.moodMeal); return true;
+                Bread--; p.full = B.mealSeconds * (Count("smokehouse") > 0 ? B.smokedMeal : 1); p.mood = Mathf.Min(1, p.mood + B.moodMeal * (Count("bath") > 0 ? B.bathMood : 1)); return true;
             }
             var s = Find(op.a); int grain = (int)Item.Grain;
             switch (op.what)
@@ -73,7 +73,7 @@ namespace Villages
                     return true;
                 case Deed.Bake:
                     if (!Is(s, "oven") || s.grain < B.loafGrain) return false;
-                    s.grain -= B.loafGrain; s.baked = 0; Bread += Count("mill") > 0 ? B.millBread : 1;
+                    s.grain -= B.loafGrain; s.baked = 0; Bread += 1 + (Count("mill") > 0 ? B.millBread - 1 : 0) + (Count("postmill") > 0 ? B.millBread - 1 : 0);
                     return true;
             }
             return false;

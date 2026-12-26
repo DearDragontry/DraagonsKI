@@ -207,7 +207,7 @@ namespace Villages
             string cost = Names.Of(item) + " × " + V.B.partCost;
             prompt = have ? Options.Hint(Act.Use, T("Set: {0} · {1}", cost, T(site.plan.phases[site.Phase]))) : T("{0} needs: {1}", T(site.plan.name), cost);
             Game.I.Highlight(site, slot);
-            if (have && item is (Item.Log or Item.Post or Item.Stone)) Take(Gear.Mallet);   // the rest is tied, laid and smeared with bare hands
+            if (have && item is (Item.Log or Item.Post or Item.Stone or Item.Metal)) Take(Gear.Mallet);   // the rest is tied, laid and smeared with bare hands
             if (!have || !use || placeWait > 0) return;
             placeWait = 0.22f;
             V.Place(site, slot, V.me);

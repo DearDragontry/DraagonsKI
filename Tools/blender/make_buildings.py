@@ -130,8 +130,8 @@ def normal(surf, u, v):
     return n if n.y > 0 else -n   # a roof looks up
 
 
-def tiled(b, item, phase, surf, u0, u1, wide, courses, nu, nv, hidden=lambda p: False):
-    """Clay tiles in courses over surf(u, v), v from the eave (0) to the ridge (1), cut into nu x nv parts."""
+def tiled(b, item, phase, surf, u0, u1, wide, courses, nu, nv, hidden=lambda p: False, colors=("tile", "tileDark", "tileLight")):
+    """Clay tiles, shingles or slates in courses over surf(u, v), v from the eave (0) to the ridge (1), cut into nu x nv parts."""
     chunks = {}
     for j in range(courses):
         shift = (j % 2) * wide / 2
@@ -157,7 +157,7 @@ def tiled(b, item, phase, surf, u0, u1, wide, courses, nu, nv, hidden=lambda p: 
                     return surf(x + (skew if v < v1 else 0), v) + q[1] * y
                 w = r - l   # the lower edges reach under the neighbours, so no sun falls through the joints
                 return [p(l - .045, out), p(r + .045, out), p(r, out + h * .55), p(r - w * .24, out + h), p(l + w * .24, out + h), p(l, out + h * .55)]
-            m.solid("tile" if own.random() < 0.72 else own.choice(("tileDark", "tileLight")), [ring(v0, lift, 0.012), ring((v0 + v1) / 2, lift * 0.62, 0), ring(v1, 0.01, 0.02)], surf(a, v1) - surf(a, v0))
+            m.solid(colors[0] if own.random() < 0.72 else own.choice(colors[1:]), [ring(v0, lift, 0.012), ring((v0 + v1) / 2, lift * 0.62, 0), ring(v1, 0.01, 0.02)], surf(a, v1) - surf(a, v0))
 
 
 def reeded(b, item, phase, surf, u0, u1, nu, courses=4, thick=0.2, nv=1, bundle=0.32):
@@ -270,7 +270,7 @@ def timber():
     F = 3.05   # front of wing A
     for x in (-3.35, -2.1, -0.85):
         P((x, s, F), (x, 4.0, F), 0.19)
-    P((-3.75, 4.05, F + 0.03), (-0.45, 4.05, F + 0.03), 0.25)
+    P((-3.5, 4.05, F + 0.03), (-0.7, 4.05, F + 0.03), 0.25)   # ends under the tiles, as all beams along the gables
     m = b.part("Post", 1)   # braces of the ground floor
     for x0, x1 in ((-4.05, -3.45), (-0.15, -0.75)):
         beam(m, (x0, 2.75, F), (x1, 1.05, F), 0.13)
@@ -281,9 +281,9 @@ def timber():
         pts = [V((-2.1 + sx * o, y, F)) for o, y in ((0.75, 5.33), (0.6, 5.62), (0.38, 5.85), (0.12, 5.98))]
         for p, q in zip(pts, pts[1:]):
             beam(m, p, q, 0.12, bend=0)
-    P((-3.0, 5.3, F + 0.03), (-1.2, 5.3, F + 0.03), 0.21)
+    P((-2.85, 5.3, F + 0.03), (-1.35, 5.3, F + 0.03), 0.21)
     m = b.part("Post", 1)   # brackets along the front
-    for x, y in ((-4.17, 2.95), (-0.02, 2.95), (-2.75, 5.3), (-1.45, 5.3), (-3.6, 4.05), (-0.6, 4.05)):
+    for x, y in ((-4.17, 2.95), (-0.02, 2.95), (-2.75, 5.3), (-1.45, 5.3), (-3.4, 4.05), (-0.8, 4.05)):
         console(m, (x, y + 0.08, F + 0.08), (0, 0, 1))
     for z, sign in ((3.32, 1), (-3.32, -1)):   # the verge follows the hanging roof
         for sx in (-1, 1):
@@ -303,10 +303,10 @@ def timber():
                 m.ball("iron", (-1.89, ridge_a(z) + .16 + y, z), (.06, .06, .06), 1)
     for x in (-3.1, -2.1, -1.1):   # back gable, plainer
         P((x, s, -3.03), (x, 4.0 if x != -2.1 else 6.1, -3.03), 0.18)
-    P((-3.7, 4.0, -3.05), (-0.5, 4.0, -3.05), 0.22)
+    P((-3.3, 4.0, -3.05), (-0.9, 4.0, -3.05), 0.22)
     for z in (-1.0, 1.0):
         P((-4.2, s, z), (-4.2, top, z), 0.19)
-    P((-4.22, top + 0.02, -3.1), (-4.22, top + 0.02, 3.15), 0.2)
+    P((-4.22, top - 0.08, -3.1), (-4.22, top - 0.08, 3.15), 0.2)
     # wing B
     for x0, x1 in ((-0.9, 2.2), (2.2, 5.45)):
         m = b.part("Post", 1)
@@ -990,9 +990,10 @@ def export(name, obs):
 
 
 def main():
+    import make_epochs   # it builds on this file
     bpy.ops.wm.read_factory_settings(use_empty=True)
     rows = []
-    for f in ALL:
+    for f in ALL + make_epochs.ALL:
         b = f()
         r = b.done()
         rows += r
@@ -1000,7 +1001,8 @@ def main():
     for b in buildings:
         export(b.name, b.obs)
     parts = set(bpy.data.objects)
-    loose()
+    for f in (loose,) + make_epochs.DETAILS:
+        f()
     for ob in set(bpy.data.objects) - parts:
         mm.write(ob)
     with open(os.path.join(mm.ROOT, "Assets", "Resources", "buildings.json"), "w") as f:
@@ -1008,4 +1010,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import make_buildings   # the same module that make_epochs imports, not a second copy with its own list of buildings
+    make_buildings.main()

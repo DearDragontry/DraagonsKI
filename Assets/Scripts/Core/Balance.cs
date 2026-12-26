@@ -2,8 +2,8 @@ using System;
 
 namespace Villages
 {
-    /// <summary>Carried goods. Log, Rods, Clay, Reed, Stone and Grain are raw; the others come out of a workplace. Saves count by this order, so new ones go to the end.</summary>
-    public enum Item { Log, Post, Rods, Clay, Daub, Reed, Thatch, Stone, Tile, Grain }
+    /// <summary>Carried goods. Log, Rods, Clay, Reed, Stone, Grain and Ore are raw; the others come out of a workplace. Saves count by this order, so new ones go to the end.</summary>
+    public enum Item { Log, Post, Rods, Clay, Daub, Reed, Thatch, Stone, Tile, Grain, Ore, Metal }
 
     /// <summary>One purchasable upgrade, read from balance.json.</summary>
     [Serializable]
@@ -49,6 +49,8 @@ namespace Villages
         public int partCost;
         /// <summary>A field ripens in fieldSeconds and gives fieldGrain. An oven holds ovenGrain and makes a loaf of loafGrain in bakeSeconds, with a mill in the village millBread loaves.</summary>
         public float fieldSeconds, bakeSeconds;
+        /// <summary>What later buildings bring: with foundry and smithy everybody harvests faster by the share metalPace each, with a smokehouse a meal lasts smokedMeal times as long, with a bathhouse it cheers bathMood times as much.</summary>
+        public float metalPace, smokedMeal, bathMood;
         public int fieldGrain, ovenGrain, loafGrain, millBread, farmerCarry;
         /// <summary>A loaf lasts mealSeconds. So long somebody works faster by the share fedPace.</summary>
         public float mealSeconds, fedPace, moodMeal;

@@ -3,11 +3,19 @@ using UnityEngine;
 
 namespace Villages
 {
-    /// <summary>The way up a lookout tower. Down again it is one step over the rail.</summary>
+    /// <summary>The way up a tower or onto a platform, and down again.</summary>
     public class Climb : MonoBehaviour, IUse
     {
-        public string Prompt => Options.Hint(Act.Use, Lang.T("Climb up"));
-        public void Use(float dt) { Sfx.Play("wood"); Game.I.player.Teleport(transform.TransformPoint(0, 6.4f, 0), transform.eulerAngles.y + 180); }
+        public Site site; public Vector3 top; public float yaw;
+        bool Up => transform.InverseTransformPoint(Game.I.player.transform.position).y > top.y - 1;
+        public string Prompt => Options.Hint(Act.Use, Up ? Lang.T("Climb down") : Lang.T("Climb up"));
+        public void Use(float dt)
+        {
+            if (Time.time < wait) return;
+            wait = Time.time + 0.5f; Sfx.Play("wood");
+            if (Up) Game.I.player.Teleport(site.plan.Door() + Vector3.up * 0.1f, transform.eulerAngles.y); else Game.I.player.Teleport(transform.TransformPoint(top), transform.eulerAngles.y + yaw);
+        }
+        float wait;
         public void Help(float dt) { }
     }
 
@@ -16,8 +24,31 @@ namespace Villages
     {
         public Site site;
         readonly Dictionary<int, GameObject> ghosts = new Dictionary<int, GameObject>();
-        int ghostPhase = -1; GameObject plans, wheel; bool furnished, home; GameObject[] solid; readonly List<Vector3> smokes = new List<Vector3>();
+        int ghostPhase = -1; GameObject plans, wheel, sails; bool furnished, home; GameObject[] solid; readonly List<Vector3> smokes = new List<Vector3>();
         Light[] hearths; float glow;   // brightness of the lights at night
+
+        /// <summary>Light at night and smoke of the houses since the lake village, in their own measure.</summary>
+        static readonly Dictionary<string, (float power, float range, Vector3[] lights, Vector3[] smokes)> Fires = new Dictionary<string, (float, float, Vector3[], Vector3[])>
+        {
+            ["pile"] = (4, 6, new[] { V(0, 2.6f, 2.4f) }, new[] { V(0, 5.4f, 0) }),
+            ["smokehouse"] = (1.5f, 4, new[] { V(0, 0.7f, 0.7f) }, new[] { V(0, 3.2f, 0) }),
+            ["stall"] = (9, 8, new[] { V(0, 1.5f, 2.6f) }, new[] { V(0, 4.8f, 2.6f) }),
+            ["foundry"] = (6, 7, new[] { V(-0.2f, 1, 0.4f) }, new[] { V(0, 4.5f, -0.9f) }),
+            ["loghouse"] = (3, 5, new[] { V(0, 1.9f, 4.6f) }, new[] { V(0, 5, 0) }),
+            ["smithy"] = (6, 7, new[] { V(-1.3f, 1.6f, -1), V(1.65f, 0.8f, 3.2f) }, new[] { V(-1.3f, 4.8f, -1.8f), V(1.65f, 1.55f, 2.3f) }),
+            ["striphouse"] = (3, 6, new[] { V(0, 1.9f, 5.6f) }, new[] { V(0, 5.1f, 0) }),
+            ["villa"] = (4, 6, new[] { V(-1, 2.6f, 2.4f), V(1, 2.6f, 2.4f) }, new Vector3[0]),
+            ["bath"] = (1.5f, 4, new[] { V(2.2f, 0.6f, -3.8f) }, new[] { V(2.2f, 5.05f, -2.45f) }),
+            ["watchtower"] = (5, 9, new[] { V(3.3f, 7.6f, 3.3f) }, new Vector3[0]),
+            ["motte"] = (4, 6, new[] { V(-1.4f, 1.9f, 7.2f), V(1.4f, 1.9f, 7.2f) }, new Vector3[0]),
+            ["church"] = (3, 5, new[] { V(-0.95f, 2.3f, 4.3f) }, new Vector3[0]),
+            ["pithouse"] = (3, 5, new[] { V(0, 1.4f, 2.4f) }, new[] { V(0, 2.9f, 0) }),
+            ["townhall"] = (4, 7, new[] { V(-1.15f, 2.2f, 2.6f), V(1.15f, 2.2f, 2.6f) }, new Vector3[0]),
+            ["printing"] = (3, 5, new[] { V(-0.62f, 2.3f, 3.5f) }, new[] { V(1.35f, 9.35f, -1.6f) }),
+            ["stonechurch"] = (3, 5, new[] { V(-1.75f, 2.3f, 7.9f), V(1.75f, 2.3f, 7.9f) }, new Vector3[0]),
+            ["barrow"] = (3, 5, new[] { V(-2, 1.9f, 4.9f), V(2, 1.9f, 4.9f) }, new Vector3[0])
+        };
+        static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
         public static SiteView Create(Transform parent, Site s)
         {
@@ -67,17 +98,19 @@ namespace Villages
             }
             int covered = System.Array.FindIndex(site.plan.phases, x => x.StartsWith("Wattle")), coat = System.Array.FindIndex(site.plan.phases, x => x is "Clay daub" or "White plaster");
             if (site.Complete && covered >= 0 && coat > covered) for (int i = 0; i < solid.Length; i++) if (site.plan.slots[i].phase == covered) solid[i].GetComponent<Renderer>().enabled = false;   // nobody sees the rods in the clay again
-            if (site.Complete && hearths == null && site.plan.villagers > 0 && site.plan.on == null && site.plan.id != "timber") MoveIn();
-            if (site.Complete && !home && site.plan.villagers > 0 && site.plan.on == null) { home = true; Loft.Create(gameObject, site); }
-            if (site.Complete && !furnished && (site.plan.id is "oven" or "well" or "granary" or "pen" or "workshop" or "hall" or "timber" or "mill" or "torch" or "tower" or "bench" or "bridge" or "footbridge" or "field")) Furnish();
+            if (site.Complete && hearths == null && site.plan.Open) MoveIn();
+            if (site.Complete && !home && Plans.Find(site.plan.id + "+1") != null) { home = true; Loft.Create(gameObject, site); }
+            if (site.Complete && !furnished && !site.plan.Open && site.plan.on == null && site.plan.id is not ("wall" or "gate" or "fence" or "path" or "planks" or "banner" or "pots" or "market" or "mudwall" or "ring")) Furnish();
         }
 
         /// <summary>What stands in and around a finished building that is no plain home.</summary>
         void Furnish()
         {
-            furnished = true; if (site.plan.id is not ("torch" or "tower" or "bench" or "bridge" or "footbridge" or "field")) { var inside = Art.Make("d_" + site.plan.id, transform, Vector3.zero); if (site.plan.id == "pen") Block(inside, new Vector3(2.35f, 0.21f, 1.35f), new Vector3(1.5f, 0.42f, 0.7f)); else Art.Firm(inside); }   // the gate of the pen lets through
+            furnished = true; if (site.plan.id is not ("torch" or "tower" or "bench" or "bridge" or "footbridge" or "field" or "jetty")) { var inside = Art.Make("d_" + site.plan.id, transform, Vector3.zero); if (site.plan.id == "pen") Block(inside, new Vector3(2.35f, 0.21f, 1.35f), new Vector3(1.5f, 0.42f, 0.7f)); else Art.Firm(inside); }   // the gate of the pen lets through
             void Smoke(float x, float y, float z) { smokes.Add(transform.TransformPoint(x, y, z)); Fx.I.chimneys.Add(smokes[^1]); }
             void Lights(float power, float range, params Vector3[] at) { glow = power; hearths = System.Array.ConvertAll(at, p => World.PointLight(transform, p, range)); }
+            void Way(float x, float y, float z, float yaw, Vector3 size) { var way = gameObject.AddComponent<BoxCollider>(); way.isTrigger = true; way.size = size; way.center = Vector3.up * size.y / 2; var c = gameObject.AddComponent<Climb>(); c.site = site; c.top = new Vector3(x, y, z); c.yaw = yaw; }
+            if (Fires.TryGetValue(site.plan.id, out var fire)) { Lights(fire.power, fire.range, fire.lights); foreach (var s in fire.smokes) Smoke(s.x, s.y, s.z); }
             switch (site.plan.id)
             {
                 case "field": Crop.Create(gameObject, site, System.Linq.Enumerable.Where(solid, g => g.name == "wheat")); break;
@@ -87,13 +120,20 @@ namespace Villages
                 case "timber": Smoke(3.48f, 6.9f, 1.46f); Lights(4, 6, new Vector3(-4.17f, 2.3f, 3.75f), new Vector3(-0.02f, 2.3f, 3.75f), new Vector3(5.4f, 2.6f, -0.9f)); break;
                 case "bench": gameObject.AddComponent<Seat>().first = 10 + site.id * 2; break;
                 case "torch": Lights(5, 7, new Vector3(0, 2.1f, 0)); break;
-                case "tower": var ladder = gameObject.AddComponent<BoxCollider>(); ladder.isTrigger = true; ladder.size = new Vector3(3.4f, 3, 3.4f); ladder.center = new Vector3(0, 1.5f, 0); gameObject.AddComponent<Climb>(); break;
+                case "tower": Way(0, 6.4f, 0, 180, new Vector3(3.4f, 3, 3.4f)); break;
+                case "watchtower": Way(0, 5.75f, 2.4f, 0, new Vector3(4.6f, 3, 4.6f)); break;
+                case "motte": Way(0, 7.75f, 2.05f, 0, new Vector3(8, 3, 13)); break;
+                case "pile": Way(0.9f, 1.4f, 3, 0, new Vector3(4.6f, 2, 8)); break;
+                case "postmill":
+                    sails = new GameObject("Windmühlenflügel"); sails.transform.SetParent(transform, false); sails.transform.localPosition = Plans.Sails;
+                    for (int i = 0; i < solid.Length; i++) if (site.plan.slots[i].phase == 6) { solid[i].transform.SetParent(sails.transform, true); solid[i].GetComponent<Collider>().enabled = false; }   // they pass close over the ground
+                    break;
                 case "mill":
                     wheel = new GameObject("Mühlrad"); wheel.transform.SetParent(transform, false); wheel.transform.localPosition = Plans.MillAxle;
                     for (int i = 0; i < solid.Length; i++) if (site.plan.slots[i].phase == 4) solid[i].transform.SetParent(wheel.transform, true);
                     Fx.I.mills.Add(transform); Game.I.world.Foam(transform.TransformPoint(Plans.MillAxle), 0.9f);
                     break;
-                case "bridge" or "footbridge": foreach (var pile in site.plan.slots) if (pile.phase == 0) Game.I.world.Foam(site.ToWorld(pile.Center), 0.12f); break;
+                case "bridge" or "footbridge" or "jetty": foreach (var pile in site.plan.slots) if (pile.phase == 0) Game.I.world.Foam(site.ToWorld(pile.Center), 0.12f); break;
                 case "pen": Game.I.world.Fold(transform.TransformPoint(-0.8f, 0, 1.2f)); break;
             }
         }
@@ -125,6 +165,7 @@ namespace Villages
         {
             if (plans != null) plans.SetActive(!Game.I.hud.Title || Game.I.V.Epoch == 0);   // the title shows what stands, only an empty meadow shows the plan
             if (wheel != null) wheel.transform.localRotation = Quaternion.Euler(Time.time * -24 * Downstream(transform) % 360, 0, 0);
+            if (sails != null) sails.transform.localRotation = Quaternion.Euler(0, 0, Time.time * 22 % 360);
             if (hearths == null) return;
             // far away nobody sees the light on the walls, and every light costs
             bool near = (Game.I.player.cam.transform.position - transform.position).sqrMagnitude < 70 * 70; float flicker = site.plan.id == "torch" ? 0.85f + 0.3f * Mathf.PerlinNoise(Time.time * 6, site.id * 3.7f) : 1;
