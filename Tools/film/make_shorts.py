@@ -15,16 +15,26 @@ END = 4  # seconds of title
 # Words: from, to, German, English; *so* is gold. They stay clear of the buttons that the apps lay over the lower quarter.
 SHORTS = {
     "hand": dict(music="11", shots=[("town", 0, 2, 0.6), ("one", 0.25, 3, 1.3), ("reed", 0.2, 1, 1.2), ("clay", 0.2, 1, 1.2), ("beside", 0, 2, 1.2), ("house4", 0, 5, 1), ("dusk", 0, END, 0.6)], words=[
-        (0, 2, "Dieses Dorf hat\n*3400 Teile*", "This village has\n*3,400 parts*"),
+        (0, 2, "Dieses Dorf hat\n*5619 Teile*", "This village has\n*5,619 parts*"),
         (2, 5, "*Jedes* setzt du\nvon Hand", "You place *every one*\nby hand"),
         (5, 6, "Schilf schneiden", "Cut the reeds"), (6, 7, "Lehm stechen", "Dig the clay"), (7, 9, "Nach Hause tragen", "Carry it home"),
         (9, 14, "Und *bauen!*", "And *build!*")]),
-    "epochs": dict(music="4", size=88, shots=[("town", 0, 2, 0.6), ("grow", 0, 14, 1), ("dusk", 0, END, 0.6)], words=[
+    "epochs": dict(music="4", size=88, shots=[("wide", 0, 2, 0.6), ("grow", 0, 7.5, 1), ("lake", 0, 1.5, 1), ("west", 0, 3, 1), ("rome", 0, 1.5, 1), ("castle", 0, 1.5, 1),
+                                              ("street", 0, 3, 1), ("city", 0, 1.5, 1), ("dusk", 0, END, 0.6)], words=[
         (0, 2, "Aus einem Lager\nwird eine *Stadt*", "One camp becomes\na whole *town*"),
-        (2, 4, "*um 7800 v. Chr.*\nDas Lager", "*around 7800 BC*\nThe Camp"), (4, 6, "*um 5500 v. Chr.*\nDie ersten Bauern", "*around 5500 BC*\nThe First Farmers"),
-        (6, 8, "*um 5200 v. Chr.*\nDas Dorf", "*around 5200 BC*\nThe Village"), (8, 10, "*um 5000 v. Chr.*\nDas geschützte Dorf", "*around 5000 BC*\nThe Guarded Village"),
-        (10, 12, "*um 4900 v. Chr.*\nDas Handwerkerdorf", "*around 4900 BC*\nThe Craft Village"), (12, 14, "*um 1300 n. Chr.*\nDas Fachwerkhaus", "*around AD 1300*\nThe Timber House"),
-        (14, 16, "*um 1400 n. Chr.*\nDie Marktstadt", "*around AD 1400*\nThe Market Town")]),
+        (2, 3.5, "*um 7800 v. Chr.*\nDas Lager", "*around 7800 BC*\nThe Camp"),
+        (3.5, 5, "*um 5500 v. Chr.*\nDie ersten Bauern", "*around 5500 BC*\nThe First Farmers"),
+        (5, 6.5, "*um 5200 v. Chr.*\nDas Dorf", "*around 5200 BC*\nThe Village"),
+        (6.5, 8, "*um 5000 v. Chr.*\nDas geschützte Dorf", "*around 5000 BC*\nThe Guarded Village"),
+        (8, 9.5, "*um 4900 v. Chr.*\nDas Handwerkerdorf", "*around 4900 BC*\nThe Craft Village"),
+        (9.5, 11, "*um 3900 v. Chr.*\nDas Dorf am See", "*around 3900 BC*\nThe Lake Village"),
+        (11, 12.5, "*um 1500 v. Chr.*\nDie Bronzezeit", "*around 1500 BC*\nThe Bronze Age"),
+        (12.5, 14, "*um 600 v. Chr.*\nDas Keltendorf", "*around 600 BC*\nThe Celtic Village"),
+        (14, 15.5, "*um 150 n. Chr.*\nDie Römerzeit", "*around AD 150*\nThe Roman Age"),
+        (15.5, 17, "*um 1050 n. Chr.*\nDas Dorf unter der Burg", "*around AD 1050*\nThe Castle Village"),
+        (17, 18.5, "*um 1300 n. Chr.*\nDas Fachwerkhaus", "*around AD 1300*\nThe Timber House"),
+        (18.5, 20, "*um 1400 n. Chr.*\nDie Marktstadt", "*around AD 1400*\nThe Market Town"),
+        (20, 21.5, "*um 1500 n. Chr.*\nDie Freie Stadt", "*around AD 1500*\nThe Free City")]),
     "friends": dict(music="23", shots=[("four", 0, 5, 1.2), ("carry", 0, 2, 1.2), ("timber", 0, 5, 1), ("deer", 0, 2.5, 1.5), ("dog", 0, 1.5, 1.5), ("greet", 0, 3, 1.2), ("fire", 0, END, 1.5)], words=[
         (0, 2.5, "Du, 3 Freunde\nund *4 Äxte*", "You, 3 friends\nand *4 axes*"), (2.5, 5, "Was soll schon\n*schiefgehen?*", "What could\n*go wrong?*"),
         (5, 7, "Zusammen *tragen*", "Carry *together*"), (7, 12, "Zusammen *bauen*", "Build *together*"), (12, 14.5, "Zusammen Hirschen\n*nachlaufen*", "Chase deer\n*together*"),
