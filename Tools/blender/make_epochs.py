@@ -59,7 +59,7 @@ def spired(b, item, phase, cx, cz, r, y0, y1, n, courses, colors, wide=0.34, nv=
                     m.solid(colors[0] if own.random() < .7 else own.choice(colors[1:]), [foot, top], surf(.5, 1) - surf(.5, 0))
             if not sides or k - 1 in sides:   # the courses of two sides leave a gap between them
                 v0, v1, out = lo / nv - (.05 / courses if lo == 0 else 0), (lo + 1) / nv, (surf(0, 0) - V((cx, y0, cz))).normalized() * .03 + UP * .05
-                m.tube(colors[1], [surf(0, v0) + out, surf(0, v1) + out], (.35 * wide * (1 - .6 * v0), .35 * wide * (1 - .6 * v1)), 6)
+                m.tube(colors[1], [surf(0, v1) + out, surf(0, v0) + out], (.35 * wide * (1 - .6 * v1), .35 * wide * (1 - .6 * v0)), 6)   # downwards, a tube is open where it begins
 
 
 def boards(m, at, shape_top, x0, x1, y0, w=0.26, thick=0.07, colors=("oak", "oak", "oakDark_wood")):
@@ -94,6 +94,15 @@ def masonry(m, at, x0, x1, y0, y1, thick=0.3, step=0.6, row=0.34, colors=("stone
     return m
 
 
+def corners(m, places, y0, y1, w, row=.27):
+    """Heavy stones where the runs of a base meet, else the corner stays open."""
+    rows = max(1, round((y1 - y0) / row))
+    for x, z in places:
+        for j in range(rows):
+            h = (y1 - y0) / rows
+            m.box(("stone", "stoneDark", "brickDark_stone")[own.randrange(3)], (x, y0 + (j + .5) * h, z), (w * 1.14, h * .97, w * 1.14), (0, own.uniform(-3, 3), 0), .01)
+
+
 def arch(w, h, n=6, pointed=False):
     """Outline of an opening of width w, h high in the middle, its foot at 0, 0."""
     r = w / 2
@@ -113,8 +122,9 @@ def opening(m, at, x, y, w, h, fill="glass", frame="marble_stone", pointed=False
             plate(m, frame, q, at, deep, deep * .5)
     for i in range(bars):
         k = -w / 2 + w * (i + 1) / (bars + 1)
-        beam(m, at(x + k, y + .02, deep * .4), at(x + k, y + h - (w * .5 if not pointed else w * .4), deep * .4), .035, .035, "iron", 0)
+        beam(m, at(x + k, y + .02, deep * .4), at(x + k, y + h - (w / 2 - math.sqrt(w * w / 4 - k * k) if not pointed else w * .4), deep * .4), .035, .035, "iron", 0)
     if bars:
+        plate(m, frame, [(x - w / 2 - .23, y - .13), (x + w / 2 + .23, y - .13), (x + w / 2 + .23, y + .02), (x - w / 2 - .23, y + .02)], at, deep + .08, deep * .5 + .03)   # sill
         beam(m, at(x - w / 2, y + h * .5, deep * .4), at(x + w / 2, y + h * .5, deep * .4), .035, .035, "iron", 0)
     return m
 
@@ -280,13 +290,13 @@ def pile():
     wall, ridge, half = F + 1.75, F + 4.05, 2.95   # 2: frame
     for x in (-X, X):
         for z in (Z0, (Z0 + Z1) / 2, Z1):
-            beam(b.part("Post", 2), (x, F, z), (x, wall + .1, z), .19)
-        beam(b.part("Post", 2), (x, wall + .1, Z0 - .35), (x, wall + .1, Z1 + .45), .17)
+            beam(b.part("Post", 2), (x, F, z), (x, wall - .05, z), .19)
+        beam(b.part("Post", 2), (x, wall - .07, Z0 - .35), (x, wall - .07, Z1 + .45), .17)
     for z in (Z0, Z1):
         beam(b.part("Post", 2), (0, F, z), (0, ridge - .15, z), .19)
-        beam(b.part("Post", 2), (-X - .2, wall, z), (X + .2, wall, z), .16)
+        beam(b.part("Post", 2), (-X - .05, wall - .1, z), (X + .05, wall - .1, z), .16)
     ridgebeam(b, "Post", 2, (0, ridge - .14, Z0 - .5), (0, ridge - .14, Z1 + .85), .2)
-    under = lambda x: wall + .12 + (ridge - wall - .3) * (1 - abs(x) / X)
+    under = lambda x: wall - .58 + (ridge - wall + .5) * (1 - abs(x) / half)   # just under the reed
     fields = [(outline(Z0, (Z0 + Z1) / 2, F, lambda z: wall, 1), side(s * X, s)) for s in (-1, 1)] + [(outline((Z0 + Z1) / 2, Z1, F, lambda z: wall, 1), side(s * X, s)) for s in (-1, 1)]
     fields += [(outline(-X, 0, F, under, 4), front(Z0, -1)), (outline(0, X, F, under, 4), front(Z0, -1)), (outline(-X, -.55, F, under, 4), front(Z1)), (outline(.55, X, F, under, 4), front(Z1)), (outline(-.55, .55, F + 1.85, under, 4), front(Z1))]
     for shape, at in fields:
@@ -368,10 +378,10 @@ def smokehouse():
         fieldstones(b.part("Stone", 0), a, e, 0, .3, .3)
     for x in (-X, X):
         for z in (-Z, Z):
-            beam(b.part("Post", 1), (x, .25, z), (x, H + .05, z), .18)
-        beam(b.part("Post", 1), (x, H + .08, -Z - .3), (x, H + .08, Z + .3), .16)
+            beam(b.part("Post", 1), (x, .25, z), (x, H - .05, z), .18)
+        beam(b.part("Post", 1), (x, H - .04, -Z - .3), (x, H - .04, Z + .3), .16)
     ridgebeam(b, "Post", 1, (0, R - .12, -Z - .4), (0, R - .12, Z + .5), .17, 1)
-    under = lambda x: H + .1 + (R - H - .3) * (1 - abs(x) / X)
+    under = lambda x: H - .48 + (R - H + .42) * (1 - abs(x) / 1.75)   # just under the reed
     for s in (-1, 1):
         for z0, z1 in ((-Z, 0), (0, Z)):
             boards(b.part("Post", 2), side(s * X, s), lambda z: H, z0, z1, .28)
@@ -851,6 +861,8 @@ def mudwall():
         if i in (0, 3):
             boards(m, front(.42), lambda x: H + 1.0, x0, x1, H + .08, .34)
         for x in (x0 + .2, x1 - .2):
+            if abs(x) < 1:   # under the roof of the tower
+                continue
             beam(m, (x, H, -.62), (x, H + 1.95, -.62), .13)
             beam(m, (x, H, .36), (x, H + 1.95, .36), .13)
     for x in (-1.45, 1.45):
@@ -977,10 +989,12 @@ def villa():
     for s in (-1, 1):
         for a, e in (((s * tx - T, tz + T), (s * tx + T, tz + T)), ((s * tx - T, tz - T), (s * tx + T, tz - T)), ((s * tx - T, tz - T), (s * tx - T, tz + T)), ((s * tx + T, tz - T), (s * tx + T, tz + T))):
             fieldstones(b.part("Stone", 0), a, e, 0, .5, .5)
+        corners(b.parts[-1][2], [(s * tx + i * T, tz + j * T) for i in (-1, 1) for j in (-1, 1)], 0, .5, .5)
     for i in range(3):   # steps
         b.part("Stone", 0).box("marble_stone", (0, .09 + .16 * i, 4.25 - .32 * i), (3.0 - .2 * i, .17, .5), (0, 0, 0), .01)
     m = b.part("Stone", 0)
-    m.box("marble_stone", (0, .42, 2.5), (2 * W - .9, .16, 2.2), (0, 0, 0), .01)
+    m.box("marble_stone", (0, .42, 2.5), (7.46, .16, 2.2), (0, 0, 0), .01)
+    fieldstones(m, (-3.7, 3.42), (3.7, 3.42), 0, .35, .26)
     # 1: walls of cut stone
     H, TH = 3.7, 5.4
     for x0, x1 in ((-W, 0), (0, W)):
@@ -999,7 +1013,12 @@ def villa():
     # 2: plaster and paint
     for x0, x1 in ((-W + .1, 0), (0, W - .1)):
         painted(b.part("Daub", 2), front(1.78), x0, x1, .5, H + .27)
-        painted(b.part("Daub", 2), front(-D - .18, -1), x0 - .1 * (x0 < 0), x1 + .1 * (x1 > 0), .5, H)
+        painted(b.part("Daub", 2), front(-D - .18, -1), x0 - .32 * (x0 < 0), x1 + .32 * (x1 > 0), .5, H + .2)
+    m, roof = b.parts[-1][2], lambda z: H + 1.9 * (1 - abs(z + .9) / 2.95)   # just under the tiles
+    for s in (-1, 1):   # the sides of the hall behind the towers
+        plate(m, "white_plaster", outline(-D - .22, tz - T, .5, roof, 8), side(s * (W + .18), s), .05, .02)
+        for y0, y1 in ((.5, 1.25), (1.33, 1.37)):
+            plate(m, "ochre", [(-D - .22, y0), (tz - T, y0), (tz - T, y1), (-D - .22, y1)], side(s * (W + .18), s), .02, .05)
     for s in (-1, 1):
         painted(b.part("Daub", 2), front(tz + T + .16), s * tx - T - .2, s * tx + T + .2, .5, TH)
         painted(b.part("Daub", 2), front(tz - T - .16, -1), s * tx - T - .2, s * tx + T + .2, .5, TH)
@@ -1008,19 +1027,21 @@ def villa():
     # 3: columns
     for i in range(6):
         pillar(b.part("Stone", 3), -3.25 + 1.3 * i, 3.3, .5, 2.9, .17)
-    for x0, x1 in ((-3.9, 0), (0, 3.9)):
+    for x0, x1 in ((-3.72, 0), (0, 3.72)):
         beam(b.part("Post", 3), (x0, 3.0, 3.3), (x1, 3.0, 3.3), .26, None, "oak", .006)
     # 4: roofs
     for z0, z1, sz in ((None, None, 1), (None, None, -1)):
         rtiles(b, 4, slope(sz, 2.95, H + .05, H + 1.95, -.9, True), -W + .1 if sz > 0 else -W - .3, W - .1 if sz > 0 else W + .3, 7, 4, 2)
     ridgetiles(b, 4, (-W - .3, H + 1.98, -.9), (W + .3, H + 1.98, -.9), colors=ROMAN)
-    rtiles(b, 4, lambda u, v: V((u, 2.98 + .85 * v, 3.75 - 1.95 * v)), -3.95, 3.95, 5, 3, 1)
+    rtiles(b, 4, lambda u, v: V((u, 2.98 + .85 * v, 3.75 - 1.95 * v)), -3.72, 3.72, 5, 3, 1)
     for s in (-1, 1):
-        spired(b, "Tile", 4, s * tx, tz, (T + .5) * 2 ** .5, TH - .06, TH + 1.4, 4, 7, ROMAN, .42, 4)
+        b.parts[-1][2].box("oak", (s * tx, TH - .02, tz), (2 * T + .62, .18, 2 * T + .62))   # wall plate, closes the eaves
+        spired(b, "Tile", 4, s * tx, tz, (T + .75) * 2 ** .5, TH - .2, TH + 1.4, 4, 8, ROMAN, .42, 4)
     # 5: doors and windows
     door(b.part("Post", 5), front(1.8), 0, .5, 1.3, 2.1)
     for x in (-2.6, 2.6):
         opening(b.part("Metal", 5), front(1.82), x, 1.35, .7, 1.15, bars=2)
+        opening(b.parts[-1][2], front(-D - .22, -1), x, 1.55, .7, 1.15, bars=2)
     for s in (-1, 1):
         for y in (1.35, 3.75):
             opening(b.part("Metal", 5), front(tz + T + .2), s * tx, y, .8, 1.2, bars=2)
@@ -1033,11 +1054,11 @@ def d_villa():
     for s in (-1, 1):
         planter(m, (s * 2.1, 0, 4.35), (s * 3.7, 0, 4.35), ("white_bloom", "red_bloom", "wheat_bloom"), 8)
         turned(m, "tile_clay", [(0, .24), (.45, .32), (.5, .36)], 10, (s * 1.75, 0, 5.0))   # slim trees in tubs
-        turned(m, "leaf", [(.45, .1), (.8, .32), (1.6, .3), (2.3, .16), (2.75, .02)], 9, (s * 1.75, 0, 5.0))
+        turned(m, "leaf", [(.44, .3), (.46, .08), (.62, .09), (.66, .24), (.95, .33), (1.6, .3), (2.3, .16), (2.75, .02)], 9, (s * 1.75, 0, 5.0))
         lantern(m, (s * 1.0, 3.45, 2.05), .4)
     turned(m, "marble", [(0, .5), (.12, .5), (.16, .2), (.62, .16), (.72, .55), (.86, .6), (.87, .52)], 12, (0, 0, 5.7)).cone("water", (0, .8, 5.7), .53, .53, .012, 12)
     for i in range(12):   # slabs around the basin
-        m.box(own.choice(("marble_stone", "stone")), ((-.95 if i % 2 else .95) + own.uniform(-.03, .03), .03, 4.75 + (i // 2) * .42), (.6, .08, .39), (0, own.uniform(-2, 2), 0), .006)
+        m.box(own.choice(("marble_stone", "stone")), ((-.95 if i % 2 else .95) + own.uniform(-.03, .03), -.07, 4.75 + (i // 2) * .42), (.6, .28, .39), (0, own.uniform(-2, 2), 0), .006)
     ivy(m, (7.65, .4, .6), UP, (0, 0, 1), (1, 0, 0), 3.2, 1.7, 46)
     ivy(m, (-6.6, .4, 3.3), UP, (1, 0, 0), (0, 0, 1), 2.3, 1.0, 26)
     m.done()
@@ -1050,6 +1071,7 @@ def bath():
     X, Z0, Z1, H = 3.5, -2.0, 2.2, 3.0
     for a, e in (((-X, Z1), (0, Z1)), ((0, Z1), (X, Z1)), ((-X, Z0), (0, Z0)), ((0, Z0), (X, Z0)), ((-X, Z0), (-X, Z1)), ((X, Z0), (X, Z1))):
         fieldstones(b.part("Stone", 0), a, e, 0, .45, .6)
+    corners(b.parts[-1][2], [(x, z) for x in (-X, X) for z in (Z0, Z1)], 0, .45, .6)
     layers = ("brickRed", "brickRed", "tileDark_stone")
     for y0, y1, c in ((.45, 1.5, st), (1.5, 1.75, layers), (1.75, H, st)):   # 1: stone with bands of brick
         for x0, x1 in halves(-X, X):
@@ -1069,14 +1091,15 @@ def bath():
                     m.solid(own.choice(st), [[V((-X, 0, .1)) + ring(q, r, y) for q, r in ((q0, 1.62 + o), (q1, 1.62 + o), (q1, 1.3), (q0, 1.3))] for y in (lo + .008, hi - .008)])
     m = b.part("Daub", 2)   # plaster under the eaves
     R, zm = 4.5, (Z0 + Z1) / 2
-    top = lambda z: H + (R - H) * (1 - abs(z - zm) / (Z1 - zm)) + .02
+    top = lambda z: H - .17 + (R + .25 - H) * (1 - abs(z - zm) / 2.75)   # just under the tiles
     for s in (-1, 1):
         plate(b.part("Daub", 2), "white_plaster", outline(Z0 - .1, Z1 + .1, H - .02, top, 8), side(s * (X - .1), s), .3)
     m = b.parts[-3][2]
-    plate(m, "white_plaster", [(-X - .15, H - .3), (X + .15, H - .3), (X + .15, H), (-X - .15, H)], front(Z1 + .14), .1)
+    for at in (front(Z1 + .14), front(Z0 - .14, -1)):
+        plate(m, "white_plaster", [(-X - .15, H - .3), (X + .15, H - .3), (X + .15, top(Z1 + .2)), (-X - .15, top(Z1 + .2))], at, .1)
     for s in (-1, 1):   # 3: roof
-        rtiles(b, 3, slope(s, 2.75, H - .15, R + .1, zm, True), -X - .35, X + .35, 6, 4, 2)
-    ridgetiles(b, 3, (-X - .4, R + .12, zm), (X + .4, R + .12, zm), colors=ROMAN)
+        rtiles(b, 3, slope(s, 2.75, H - .15, R + .1, zm, True), -X - .6, X + .6, 6, 4, 2)
+    ridgetiles(b, 3, (-X - .65, R + .12, zm), (X + .65, R + .12, zm), colors=ROMAN)
     spired(b, "Tile", 3, -X, .1, 1.95, 2.45, 3.6, 10, 5, ROMAN, .4, 3, range(5), 0)
     # 4: furnace, chimney, door and windows
     m = b.part("Stone", 4)
@@ -1102,7 +1125,6 @@ def d_bath():
     m.box("linen", (-1.35, .52, 3.05), (.42, .1, .34)).box("ochre", (-1.35, .6, 3.05), (.4, .07, .32))
     turned(m, "tile_clay", [(0, .1), (.2, .22), (.5, .12), (.62, .16)], 9, (.05, 0, 3.0))
     turned(m, "marble", [(0, .42), (.1, .42), (.14, .14), (.5, .12), (.58, .42), (.72, .47), (.73, .4)], 12, (3.1, 0, 3.2)).cone("water", (3.1, .67, 3.2), .41, .41, .012, 12)
-    m.tube("iron", [V((-.3, 1.9, 2.45)), V((-.3, 1.9, 2.75))], (.02, .02), 5)
     m.done()
 
 
@@ -1202,7 +1224,7 @@ def motte():
     T, F, H = 1.55, top + .1, 4.3   # 2: the tower, its half size, floor and height of the wall
     for x in (-T, T):
         for z in (-T, T):
-            beam(b.part("Post", 2), (x, top - .3, z), (x, F + H + 2.0, z), .3)
+            beam(b.part("Post", 2), (x, top - .3, z), (x, F + H + 3.0, z), .3)
     for s in range(4):
         r = Matrix.Rotation(math.radians(90 * s), 3, "Y")
         at = lambda x, y, o, r=r: r @ V((x, y, T + o))
@@ -1432,8 +1454,9 @@ def townhall():
         for s in (-1, 1):
             beam(m, at(s * 1.9, H + .15, .03), at(s * 1.2, H + 1.1, .03), .12, None, "oak", .01)
             beam(m, at(s * .15, H + 2.6, .03), at(s * .75, H + 3.5, .03), .1, None, "oak", .01)
+    inside = lambda p: p.z > Z1 - .35 and abs(p.x) > X - .75 and p.y < H + 1.9   # no tiles within the oriels
     for s in (-1, 1):   # 5: roof of tiles
-        tiled(b, "Tile", 5, slope(s, X + .5, H - .29, R, sag=.12), Z0 - .3, Z1 + .5, .36, 19, 4, 4)
+        tiled(b, "Tile", 5, slope(s, X + .5, H - .29, R, sag=.12), Z0 - .3, Z1 + .5, .36, 19, 4, 4, inside)
     ridgetiles(b, 5, (0, R + .03, Z0 - .35), (0, R + .03, Z1 + .55))
     verge(b, "Post", 5, X + .54, H - .27, R, Z1 + .58, sag=.12)
     for s in (-1, 1):   # 6: the two oriels
@@ -1791,7 +1814,7 @@ def fountain():
         m.tube("iron", [V((s * .12, 2.78, .02)), V((s * .11, 3.1, .04)), V((s * .08, 3.45, 0))], (.075, .07, .1), 6)
     turned(m, "iron", [(3.38, .18), (3.55, .16), (3.85, .23), (4.0, .16), (4.05, .07)], 8, (0, 0, 0))
     m.ball("iron", (0, 4.18, 0), (.24, .3, .26), 1).box("black", (0, 4.2, .12), (.17, .03, .03)).cone("red", (0, 4.3, -.02), .04, .01, .22, 5, (-15, 0, 0))
-    m.tube("iron", [V((.2, 3.92, 0)), V((.42, 3.75, .1)), V((.46, 3.62, .28))], (.07, .06, .05), 6).tube("oak", [V((.46, 2.85, .3)), V((.46, 4.75, .3))], (.022, .02), 5).cone("bronze", (.46, 4.72, .3), .04, .001, .24, 4)
+    m.tube("iron", [V((.2, 3.92, 0)), V((.4, 3.72, .06)), V((.33, 3.62, .17))], (.07, .06, .05), 6).tube("oak", [V((.33, 2.76, .18)), V((.33, 4.75, .18))], (.022, .02), 5).cone("bronze", (.33, 4.72, .18), .04, .001, .24, 4)
     m.tube("iron", [V((-.2, 3.92, 0)), V((-.38, 3.65, .06)), V((-.3, 3.45, .2))], (.07, .06, .05), 6)
     plate(m, "red", [(-.52, 3.55), (-.14, 3.55), (-.14, 3.2), (-.33, 2.92), (-.52, 3.2)], front(.28), .05)
     plate(m, "white_plain", [(-.37, 3.5), (-.29, 3.5), (-.29, 3.0), (-.37, 3.0)], front(.31), .015)
