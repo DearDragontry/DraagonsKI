@@ -14,7 +14,7 @@ Alles hier beschreibt nur, was im Spiel ist (`design/game-brief.md`). Steam verl
 
 **Every part passes through your hands.** Fell a tree, dig clay at the bank, cut reeds in the shallows. Trim, mix and bundle them at the benches, carry them over and set them where they belong. Nothing appears out of thin air: what you see standing, somebody has carried.
 
-**You decide where it stands.** Pick from 26 buildings, from the first hut and the fence to the mill, the market hall and the timber-framed house, and place them freely between river, brook, lake and forest.
+**You decide where it stands.** Pick from 48 buildings, from the first hut and the fence to the watchtower, the town hall and the windmill, and place them freely between river, brook, lake and forest.
 
 **Villagers with minds of their own.** They have names, moods and wishes. One wants a bench, another a warm fire, a third just a walk with you. They remember who helped them, and who ran past.
 
@@ -22,17 +22,17 @@ Alles hier beschreibt nur, was im Spiel ist (`design/game-brief.md`). Steam verl
 
 **Together.** One to four players build the same village. Everyone carries, everyone sets, and the villagers know each of you.
 
-- Seven epochs, from the camp to the market town
-- 26 kinds of buildings, more than 3400 parts to set
+- 13 epochs, from the camp to the free city
+- 48 kinds of buildings, more than 5600 parts to set
 - Day and night, warmth and cold
-- Up to 90 villagers who share four kinds of work
+- Up to 120 villagers who share seven kinds of work
 - English and German
 
 ## Langtext, Deutsch
 
 **Jedes Teil geht durch deine Hände.** Fälle einen Baum, stich Lehm am Ufer, schneide Schilf im flachen Wasser. Bearbeite alles an den Werkplätzen, trage es hinüber und setze es dorthin, wo es hingehört. Nichts erscheint aus dem Nichts: Was steht, hat jemand getragen.
 
-**Du bestimmst, wo es steht.** Wähle aus 26 Bauten, von der ersten Hütte und dem Zaun bis zu Mühle, Markthalle und Fachwerkhaus, und stelle sie frei zwischen Fluss, Bach, See und Wald.
+**Du bestimmst, wo es steht.** Wähle aus 48 Bauten, von der ersten Hütte und dem Zaun bis zu Wachturm, Rathaus und Windmühle, und stelle sie frei zwischen Fluss, Bach, See und Wald.
 
 **Bewohner mit eigenem Kopf.** Sie haben Namen, Launen und Wünsche. Eine möchte eine Bank, einer ein warmes Feuer, jemand anderes nur ein Stück mit dir gehen. Sie merken sich, wer geholfen hat und wer vorbeigerannt ist.
 
@@ -40,10 +40,10 @@ Alles hier beschreibt nur, was im Spiel ist (`design/game-brief.md`). Steam verl
 
 **Zusammen.** Ein bis vier Spieler bauen am selben Dorf. Alle tragen, alle setzen, und die Bewohner kennen jeden einzeln.
 
-- Sieben Epochen, vom Lager bis zur Marktstadt
-- 26 Arten von Bauten, über 3400 Teile zum Setzen
+- 13 Epochen, vom Lager bis zur Freien Stadt
+- 48 Arten von Bauten, über 5600 Teile zum Setzen
 - Tag und Nacht, Wärme und Kälte
-- Bis zu 90 Bewohner mit vier Arten von Arbeit
+- Bis zu 120 Bewohner mit sieben Arten von Arbeit
 - Deutsch und Englisch
 
 ## Angaben im Formular

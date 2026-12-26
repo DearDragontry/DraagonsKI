@@ -16,7 +16,8 @@ namespace Villages
             { "stoneDark", "63676A" }, { "water", "4FA3B5" }, { "skin", "D9A277" }, { "hair", "4A3020" }, { "hide", "A9794C" }, { "linen", "D9CBA8" }, { "ember", "F2B134" },
             { "flame", "F27A2B" }, { "white", "EFE9DC" }, { "wheat", "E3C35F" }, { "black", "2A2420" }, { "day", "A9D3E8" }, { "dusk", "E8A877" }, { "duskTop", "6E7DB4" }, { "night", "1D2A44" }, { "sun", "FFF0D6" },
             { "tile", "C2663F" }, { "tileDark", "A24E31" }, { "tileLight", "D07F55" }, { "brick", "A08C96" }, { "brickDark", "7F7480" }, { "brickRed", "B0796C" }, { "iron", "3B3D42" }, { "glass", "8FA9B4" }, { "marble", "C9C3B6" },
-            { "ochre", "A8472E" }, { "red", "C2352B" }, { "lamp", "F7B24A" }, { "lantern", "F7B24A" }, { "beak", "E0A03A" }, { "moss", "6C8A36" }
+            { "ochre", "A8472E" }, { "red", "C2352B" }, { "lamp", "F7B24A" }, { "lantern", "F7B24A" }, { "beak", "E0A03A" }, { "moss", "6C8A36" },
+            { "slate", "5B6670" }, { "slateDark", "49525C" }, { "slateLight", "6E7A83" }, { "turf", "6F9149" }, { "turfDark", "658743" }, { "ore", "8B4F38" }, { "bronze", "B88242" }
         };
 
         /// <summary>The pattern of every colour and how strong it is. A name like "white_birch" asks for another one. Colours that are not listed stay plain.</summary>
@@ -27,7 +28,8 @@ namespace Villages
             { "thatch", (Pattern.Straw, 0.17f) }, { "thatchDark", (Pattern.Straw, 0.17f) }, { "straw", (Pattern.Straw, 0.17f) }, { "reed", (Pattern.Straw, 0.1f) }, { "daub", (Pattern.Clay, 0.12f) }, { "clay", (Pattern.Clay, 0.14f) },
             { "stone", (Pattern.Stone, 0.17f) }, { "stoneDark", (Pattern.Stone, 0.17f) }, { "hide", (Pattern.Hide, 0.15f) }, { "linen", (Pattern.Linen, 0.1f) }, { "hair", (Pattern.Hair, 0.2f) }, { "fur", (Pattern.Hair, 0.07f) }, { "plain", (Pattern.None, 0) },
             { "plaster", (Pattern.Clay, 0.05f) }, { "tile", (Pattern.Clay, 0.1f) }, { "tileDark", (Pattern.Clay, 0.1f) }, { "tileLight", (Pattern.Clay, 0.1f) }, { "brick", (Pattern.Stone, 0.1f) }, { "brickDark", (Pattern.Stone, 0.12f) }, { "brickRed", (Pattern.Stone, 0.1f) },
-            { "marble", (Pattern.Marble, 0.2f) }, { "ochre", (Pattern.Clay, 0.08f) }, { "moss", (Pattern.Grass, 0.16f) }
+            { "marble", (Pattern.Marble, 0.2f) }, { "ochre", (Pattern.Clay, 0.08f) }, { "moss", (Pattern.Grass, 0.16f) },
+            { "slate", (Pattern.Stone, 0.1f) }, { "slateDark", (Pattern.Stone, 0.1f) }, { "slateLight", (Pattern.Stone, 0.1f) }, { "turf", (Pattern.Grass, 0.12f) }, { "turfDark", (Pattern.Grass, 0.12f) }
         };
 
         struct Part { public Mesh mesh; public Material[] mats; }
@@ -62,8 +64,8 @@ namespace Villages
         {
             var m = new Material(Resources.Load<Material>("Leaf")) { name = name, color = Col(color), enableInstancing = true };
             m.SetTexture("_MaskMap", Masks.Get(mask)); m.SetFloat("_Pattern", (int)Pattern.Leaf); m.SetFloat("_PatternStrength", 0.06f);
-            if (mask is "tuft" or "clump" or "fern" or "bloom") m.SetFloat("_Displace", 0.2f);   // makes room for buildings, see Common in Village.hlsl
-            m.SetFloat("_Sway", mask switch { "broad" or "needle" => 0.03f, "ivy" => 0.012f, "banner" or "sign" => 0.13f, _ => 0.06f });
+            if (mask is "tuft" or "clump" or "fern") m.SetFloat("_Displace", 0.2f);   // makes room for buildings, see Common in Village.hlsl
+            m.SetFloat("_Sway", mask switch { "broad" or "needle" or "bloom" => 0.03f, "ivy" => 0.012f, "banner" or "sign" => 0.13f, _ => 0.06f });
             return m;
         }
 

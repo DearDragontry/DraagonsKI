@@ -31,9 +31,9 @@ namespace Villages
                 int enough = c.id switch { "bench" => 2 + v.folk.Count / 10, "torch" => 2 + v.folk.Count / 8, "pots" => 1 + v.folk.Count / 10, "banner" => v.folk.Count / 12, "field" => 1 + v.folk.Count / 12, "oven" => 1 + v.folk.Count / 20, "well" => 1 + v.folk.Count / 20, "fence" => 2, "pen" => 1, _ => 0 };
                 if (c.epoch <= v.Epoch && v.Count(c.id) < enough) Add(0.8f, Wish.Build, i);
             }
-            foreach (var item in new[] { Item.Log, Item.Rods, Item.Reed, Item.Clay, Item.Stone })
+            foreach (var item in new[] { Item.Log, Item.Rods, Item.Reed, Item.Clay, Item.Stone, Item.Ore })
                 if (v.Epoch >= Plans.From(item)) Add(1, Wish.Bring, (int)item, luck.Next(2, 1 + v.B.baseCarry));
-            if (p.job < 0) { for (int j = 0; j < v.jobs.Length; j++) if (Village.JobRaw[j] switch { Item.Log => true, Item.Stone => v.Epoch >= 4, Item.Grain => v.Farms, _ => v.Epoch > 0 }) Add(1.2f, Wish.Work, j); }
+            if (p.job < 0) { for (int j = 0; j < v.jobs.Length; j++) if (Village.JobRaw[j] switch { Item.Log => true, Item.Stone => v.Epoch >= 4, Item.Ore => v.Epoch >= Plans.From(Item.Ore), Item.Grain => v.Farms, _ => v.Epoch > 0 }) Add(1.2f, Wish.Work, j); }
             else Add(1.5f, Wish.Rest, p.job);
             if (night > 0.3f) Add(7, Wish.Fire, 0); else if (night <= 0) for (int i = 0; i < Places.Length; i++) Add(0.9f, Wish.Walk, i);
             float pick = (float)luck.NextDouble() * sum;

@@ -114,8 +114,8 @@ namespace Villages
             if (t < v.B.gatherSeconds) return;
             t = 0;
             v.Gather(item, 1);
-            Sfx.Play(item == Item.Clay ? "soft" : item == Item.Stone ? "stone" : "cut"); Pop.Play(gameObject);
-            var me = Game.I.player.transform.position; Fx.Work(item, Vector3.Lerp(transform.position, me, 0.35f) + Vector3.up * (item is Item.Clay or Item.Stone ? 0.2f : 0.8f), me);
+            Sfx.Play(item == Item.Clay ? "soft" : item is Item.Stone or Item.Ore ? "stone" : "cut"); Pop.Play(gameObject);
+            var me = Game.I.player.transform.position; Fx.Work(item, Vector3.Lerp(transform.position, me, 0.35f) + Vector3.up * (item is Item.Clay or Item.Stone or Item.Ore ? 0.2f : 0.8f), me);
             if (item == Item.Reed) Fx.Splash(transform.position);
         }
         public void Help(float dt) { }
@@ -127,14 +127,14 @@ namespace Villages
         Station s; float t, sound, helped;
         readonly List<GameObject> shown = new List<GameObject>();
         int shownWork = -1, shownReady = -1;
-        static readonly string[] Verbs = { "Split logs", "Tread clay with straw", "Turn the reed", "Shape and fire tiles" };
+        static readonly string[] Verbs = { "Split logs", "Tread clay with straw", "Turn the reed", "Shape and fire tiles", "Smelt ore" };
         string verb;
 
         public static StationView Create(Transform parent, string model, Vector3 pos, Station s)
         {
             var v = Art.Firm(Art.Make(model, parent, pos)).AddComponent<StationView>();
             v.s = s;
-            v.verb = s.product == Item.Tile ? Verbs[3] : s.raw == Item.Log ? Verbs[0] : s.raw == Item.Clay ? Verbs[1] : Verbs[2];
+            v.verb = s.product == Item.Metal ? Verbs[4] : s.product == Item.Tile ? Verbs[3] : s.raw == Item.Log ? Verbs[0] : s.raw == Item.Clay ? Verbs[1] : Verbs[2];
             var c = v.gameObject.AddComponent<BoxCollider>(); c.isTrigger = true; c.size = new Vector3(3.2f, 2.2f, 2.8f); c.center = new Vector3(0, 1, 0);
             if (s.raw == Item.Reed) { var full = v.gameObject.AddComponent<BoxCollider>(); full.size = new Vector3(3.5f, 1.9f, 1); full.center = new Vector3(0.1f, 0.95f, 0.05f); }   // the bundles hang between the thin poles
             return v;
@@ -174,7 +174,7 @@ namespace Villages
             if (helped > 0.2f) { Game.I.V.Do(new Op { what = Deed.Help, who = Game.I.V.me, a = System.Array.IndexOf(Game.I.V.stations, s), x = helped * (Game.I.V.B.helpFactor - 1) }); helped = 0; }
             if (sound > 0) return;
             sound = 0.45f; Game.I.player.Swing(1);
-            Sfx.Play(s.raw == Item.Log ? "chop" : "soft", 0.7f); Pop.Play(gameObject);
+            Sfx.Play(s.raw == Item.Log ? "chop" : s.raw == Item.Ore ? "stone" : "soft", 0.7f); Pop.Play(gameObject);
             var at = transform.position + Vector3.up * 0.7f; Fx.Work(s.raw, at, Game.I.player.transform.position, 0.7f);
             if (s.raw == Item.Clay) Fx.Burst(Fx.Kind.Straw, at, 7, Art.Col("wheat"), Art.Col("thatch"), 0.4f, Vector3.up * 1.6f, 0.8f, 0.14f, 0.28f, 1);
         }
@@ -193,6 +193,7 @@ namespace Villages
         {
             Vector3 p; var rot = Quaternion.identity;
             if (s.raw == Item.Log) p = ready ? new Vector3(1.9f + (i % 4) * 0.2f, 0.1f + i / 4 * 0.18f, -0.4f) : new Vector3(-1.9f + (i % 4) * 0.24f, 0.12f + i / 4 * 0.22f, 0);
+            else if (s.product == Item.Metal) p = ready ? new Vector3(0.62f + (i % 4) * 0.26f, 0.6f + i / 4 * 0.12f, 0) : new Vector3(-1.5f + (i % 4) * 0.42f, 0.1f + i / 4 * 0.2f, 1.05f);
             else if (s.product == Item.Tile) p = ready ? new Vector3(-0.85f + (i % 5) * 0.42f, 0.2f + i / 5 % 2 * 0.36f, -1 + i / 10 * 0.2f) : new Vector3(-0.75f + (i % 4) * 0.5f, 0.92f + i / 4 * 0.2f, 0.1f);
             else if (s.raw == Item.Clay) p = ready ? new Vector3(-0.9f + (i % 4) * 0.55f, 0.22f + i / 4 * 0.3f, -1.75f) : Quaternion.Euler(0, i * 47, 0) * new Vector3(0, 0.25f, 0.35f + 0.06f * (i % 6));
             else { p = new Vector3(-1.1f + (i % 8) * 0.3f, ready ? 1.4f : 0.85f, i / 8 * 0.25f); rot = Quaternion.Euler(80, 0, 0); }
@@ -238,7 +239,7 @@ namespace Villages
             shown.Clear(); flying.Clear(); int logs = 0, lumps = 0;
             for (int i = 0; i < seen.Length; i++)
             {
-                bool lump = (Item)i is Item.Clay or Item.Daub or Item.Stone or Item.Tile;
+                bool lump = (Item)i is Item.Clay or Item.Daub or Item.Stone or Item.Tile or Item.Ore or Item.Metal;
                 for (int k = 0; k < h.goods[i] && (lump ? lumps : logs) < Most; k++)
                 {
                     int n = lump ? lumps++ : logs++; var p = lump ? new Vector3((n % 3 - 1) * 0.46f + n / 3 * 0.05f, 0.12f + n / 3 * 0.27f, 0.85f) : new Vector3((n % 4 - 1.5f) * 0.25f + n / 4 % 2 * 0.1f, 0.1f + n / 4 * 0.2f, 0);
@@ -431,13 +432,13 @@ namespace Villages
     /// <summary>Names and hand models of the goods.</summary>
     public static class Names
     {
-        static readonly string[] names = { "Log", "Post", "Rods", "Clay", "Daub", "Reed", "Thatch", "Stone", "Roof tile", "Grain" };
+        static readonly string[] names = { "Log", "Post", "Rods", "Clay", "Daub", "Reed", "Thatch", "Stone", "Roof tile", "Grain", "Ore", "Metal" };
         /// <summary>The tool for getting a raw good.</summary>
-        public static Gear ToolFor(Item raw) => raw switch { Item.Log => Gear.Axe, Item.Rods => Gear.Knife, Item.Reed or Item.Grain => Gear.Sickle, Item.Clay => Gear.Spade, Item.Stone => Gear.Pick, _ => Gear.None };
-        static readonly string[] models = { "i_log", "i_post", "i_rods", "i_clay", "i_daub", "i_reed", "i_thatch", "i_stone", "i_tile", "i_grain" };
+        public static Gear ToolFor(Item raw) => raw switch { Item.Log => Gear.Axe, Item.Rods => Gear.Knife, Item.Reed or Item.Grain => Gear.Sickle, Item.Clay => Gear.Spade, Item.Stone or Item.Ore => Gear.Pick, _ => Gear.None };
+        static readonly string[] models = { "i_log", "i_post", "i_rods", "i_clay", "i_daub", "i_reed", "i_thatch", "i_stone", "i_tile", "i_grain", "i_ore", "i_metal" };
         public static string Of(Item i) => T(names[(int)i]);
         public static string Model(Item i) => models[(int)i];
         /// <summary>The noise it makes when it is set into a building.</summary>
-        public static string Sound(Item i) => i is Item.Log or Item.Post or Item.Rods ? "wood" : i is Item.Stone or Item.Tile ? "stone" : "soft";
+        public static string Sound(Item i) => i is Item.Log or Item.Post or Item.Rods ? "wood" : i is Item.Stone or Item.Tile or Item.Ore or Item.Metal ? "stone" : "soft";
     }
 }

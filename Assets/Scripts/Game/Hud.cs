@@ -12,7 +12,7 @@ namespace Villages
     /// <summary>Display, title and pause menu, settings, and the village window with upgrades and tasks.</summary>
     public class Hud : MonoBehaviour
     {
-        public static readonly (string icon, string name, string text)[] Jobs = { ("log", "Wood", "fell, split, set posts"), ("rods", "Rods", "cut and weave"), ("clay", "Clay", "dig, tread, plaster"), ("reed", "Reed", "cut, dry, thatch"), ("stone", "Stone", "gather, set bases and stairs"), ("grain", "Farming", "reap fields, bring grain to the oven") };
+        public static readonly (string icon, string name, string text)[] Jobs = { ("log", "Wood", "fell, split, set posts"), ("rods", "Rods", "cut and weave"), ("clay", "Clay", "dig, tread, plaster"), ("reed", "Reed", "cut, dry, thatch"), ("stone", "Stone", "gather, set bases and stairs"), ("grain", "Farming", "reap fields, bring grain to the oven"), ("metal", "Metal", "break ore, smelt, forge") };
 
         Game game; VisualElement bubbles, root, play, menu, village, build, map, black, tasks, load, coldBox, banner, cross, prompt, keys;
         Label nextTitle, chill, epoch, years, count, shells, people, toast, bannerTitle, bannerText;
@@ -208,7 +208,7 @@ namespace Villages
             Entry(c, T("How to play"), () => Show(Page.Help));
             Entry(c, T("Quit"), Application.Quit);
             if (large) foreach (var b in c.Children()) { b.style.height = 52; b.style.marginTop = 7; }
-            var note = Small(front, hasSave ? EpochOf(game.V) + ", " + T("{0} parts set", game.V.Placed) + "\n" + game.SaveNote : T("From a Stone Age camp to a market town.")); note.style.marginTop = 12; note.style.marginLeft = 14; note.style.flexShrink = 0; if (large) note.style.display = DisplayStyle.None;
+            var note = Small(front, hasSave ? EpochOf(game.V) + ", " + T("{0} parts set", game.V.Placed) + "\n" + game.SaveNote : T("From a Stone Age camp to a free city.")); note.style.marginTop = 12; note.style.marginLeft = 14; note.style.flexShrink = 0; if (large) note.style.display = DisplayStyle.None;
         }
 
         void PausePage()
@@ -711,7 +711,7 @@ namespace Villages
             }
             var cards = new VisualElement(); cards.style.flexDirection = FlexDirection.Row; cards.style.flexWrap = Wrap.Wrap; cards.style.flexShrink = 0;
             var room = new VisualElement(); room.style.minHeight = 580; room.style.flexShrink = 0; room.Add(cards); c.Add(room);   // not on the cards themselves, or every row gets as high
-            foreach (var p in Plans.Catalog)
+            foreach (var p in System.Linq.Enumerable.OrderBy(Plans.Catalog, x => x.epoch))   // the catalogue itself is in the order of the saves
             {
                 if (p.group != groups[group]) continue;
                 bool open = p.epoch <= v.Epoch; var goal = v.Won ? default : System.Array.Find(Plans.Goals[v.Epoch], g => g.id == p.id);

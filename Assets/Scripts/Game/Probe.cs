@@ -37,7 +37,7 @@ namespace Villages
             yield return Snap("laden_titel");
             Game.I.hud.Close(); yield return new WaitForSecondsRealtime(2); yield return Snap("laden_spiel");
 
-            for (int i = 0; i < 25; i++) { var v = Game.I.V; if (v.sites.All(x => x.Complete)) Sample.Build(v, Mathf.Min(v.Epoch, 6), 0); var s = v.sites.First(x => !x.Complete); v.Place(s, Enumerable.Range(0, s.done.Length).First(s.IsOpen)); }
+            for (int i = 0; i < 25; i++) { var v = Game.I.V; if (v.sites.All(x => x.Complete)) Sample.Build(v, Mathf.Min(v.Epoch, Plans.EpochNames.Length - 1), 0); var s = v.sites.First(x => !x.Complete); v.Place(s, Enumerable.Range(0, s.done.Length).First(s.IsOpen)); }
             Game.I.Save(); int placed = Game.I.V.Placed;
             string folk = Folk(); yield return LineUp("bewohner_vorher");
             Check(placed == InFile(file), "gespeichert nach 25 weiteren Teilen: " + placed);

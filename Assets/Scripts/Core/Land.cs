@@ -19,7 +19,7 @@ namespace Villages
         public static readonly Vector3 Pond = new Vector3(-88, 11, 76);
 
         /// <summary>Workplaces, in the order of Village.stations, and the clay pit. They keep their places.</summary>
-        public static readonly Vector3[] Stations = { new Vector3(-9, 0, -16), new Vector3(15, 0, -6.5f), new Vector3(2, 0, -18), new Vector3(21.5f, 0, 1.1f) };
+        public static readonly Vector3[] Stations = { new Vector3(-9, 0, -16), new Vector3(15, 0, -6.5f), new Vector3(2, 0, -18), new Vector3(21.5f, 0, 1.1f), new Vector3(-2.5f, 0, -24.5f) };
         public static readonly Vector3 ClayPit = new Vector3(15, 0, -13);
 
         /// <summary>The shore of the lake at x: small bays instead of a ruler line.</summary>

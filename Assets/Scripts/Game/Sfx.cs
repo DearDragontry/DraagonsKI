@@ -78,7 +78,7 @@ namespace Villages
                 PlayAt(frogs ? "frog" : night > 0.6f ? "owl" : "bird", frogs ? bank : ear + dir * 14 + Vector3.up * 6, O.ambience * 0.6f);
             }
             // the cock greets the sun
-            if (night < 0.45f && dark && Game.I.V.Epoch >= 5) PlayAt("rooster", new Vector3(24.5f, 1, -24.3f), O.ambience);
+            if (night < 0.45f && dark && Game.I.V.Epoch >= Plans.Find("timber").epoch) PlayAt("rooster", new Vector3(24.5f, 1, -24.3f), O.ambience);
             dark = night > 0.45f;
             Music(dt, night > 0.6f);
         }

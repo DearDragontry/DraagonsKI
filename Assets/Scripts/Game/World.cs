@@ -11,7 +11,7 @@ namespace Villages
     {
         public const float ShoreZ = Land.ShoreZ, Border = Land.Border;
         public static Vector3[] StationPos => Land.Stations;
-        static readonly string[] StationModels = { "s_split", "s_mix", "s_rack", "s_kiln" };
+        static readonly string[] StationModels = { "s_split", "s_mix", "s_rack", "s_kiln", "s_smelt" };
 
         public readonly List<Tree> trees = new List<Tree>();
         public readonly List<Gather> gathers = new List<Gather>();
@@ -98,13 +98,14 @@ namespace Villages
             distance = profile.Add<DepthOfField>(true); distance.mode.value = DepthOfFieldMode.Gaussian; distance.gaussianMaxRadius.value = 0.6f;
         }
 
-        /// <summary>Stones by the lake, and what the timber house brings: hens and the bench of the tile maker.</summary>
+        /// <summary>What comes later: stones and bog ore by the lake, the smelter, the bench of the tile maker, and the hens of the timber house.</summary>
         void Later(Village village)
         {
             foreach (var p in new[] { new Vector3(-27, 0, -25.5f), new Vector3(-13, 0, -27.5f), new Vector3(8, 0, -27), new Vector3(16, 0, -26), new Vector3(22, 0, -28), new Vector3(38, 0, -26.5f) })
                 byEpoch[Plans.From(Item.Stone)].Add(AddGather("quarry", Item.Stone, "Gather stones", p, 1, 1).gameObject);
-            byEpoch[5].Add(StationView.Create(transform, StationModels[3], StationPos[3], village.stations[3]).gameObject);
-            for (int i = 0; i < 7; i++) byEpoch[5].Add(Roamer.Hen(transform, new Vector3(24.5f, 0, -24.3f), 2.6f).gameObject);
+            foreach (float x in new[] { -20, 3, 12, 28, 41f }) byEpoch[Plans.From(Item.Ore)].Add(AddGather("lode", Item.Ore, "Break ore", new Vector3(x, 0, -29.6f), 1, 1, x * 40).gameObject);
+            for (int i = 3; i < 5; i++) byEpoch[Plans.From(village.stations[i].product)].Add(StationView.Create(transform, StationModels[i], StationPos[i], village.stations[i]).gameObject);
+            for (int i = 0; i < 7; i++) byEpoch[Plans.Find("timber").epoch].Add(Roamer.Hen(transform, new Vector3(24.5f, 0, -24.3f), 2.6f).gameObject);
         }
 
         /// <summary>What lies and grows under the trees, and who lives there.</summary>
@@ -162,12 +163,13 @@ namespace Villages
         /// <summary>The pen is ready: the goats of the first farmers move in.</summary>
         public void Fold(Vector3 middle) { foreach (var g in herd) g.Move(middle, 1.9f, true); }
 
-        Gather AddGather(string model, Item item, string verb, Vector3 pos, float scale, float radius)
+        /// <summary>A place to harvest. What gets its own turn takes no number from the random row, so everything planted after it stays where it is.</summary>
+        Gather AddGather(string model, Item item, string verb, Vector3 pos, float scale, float radius, float? turn = null)
         {
-            var g = Art.Make(model, transform, pos, R(0, 360), scale).AddComponent<Gather>();
-            g.item = item; g.verb = verb; if (item is Item.Clay or Item.Stone) Art.Firm(g.gameObject);
+            var g = Art.Make(model, transform, pos, turn ?? R(0, 360), scale).AddComponent<Gather>();
+            g.item = item; g.verb = verb; if (item is Item.Clay or Item.Stone or Item.Ore) Art.Firm(g.gameObject);
             if (item == Item.Clay) { var flat = g.gameObject.AddComponent<BoxCollider>(); flat.isTrigger = true; flat.size = new Vector3(radius * 1.7f, 0.6f, radius * 1.7f); }   // a pit lies in the ground, one stands in it
-            else { var c = g.gameObject.AddComponent<SphereCollider>(); c.isTrigger = true; c.radius = radius; c.center = new Vector3(0, item == Item.Stone ? 0.3f : 1, 0); }
+            else { var c = g.gameObject.AddComponent<SphereCollider>(); c.isTrigger = true; c.radius = radius; c.center = new Vector3(0, item is Item.Stone or Item.Ore ? 0.3f : 1, 0); }
             gathers.Add(g);
             return g;
         }
@@ -298,7 +300,7 @@ namespace Villages
             bool any = false;
             foreach (var s in sites)
             {
-                var p = s.plan; if (p.deck > 0) continue;
+                var p = s.plan; if (p.deck > 0 && p.id != "jetty") continue;   // reeds make room for a landing stage
                 any = true; float reach = (p.id == "ring" ? Plans.PalisadeRadius : p.half.magnitude) + 3;
                 Pixels(p.pos, reach, (i, x, z) =>
                 {
@@ -506,6 +508,8 @@ namespace Villages
         void Grass(List<Vector4> tufts)
         {
             var own = new System.Random(23); float N() => (float)own.NextDouble();
+            // flowers of the meadow make room for buildings, those in window boxes stay
+            var plants = System.Array.ConvertAll(Plants, n => { var m = Art.Mat(n); if (!n.EndsWith("_bloom")) return m; m = new Material(m); m.SetFloat("_Displace", 0.2f); m.SetFloat("_Sway", 0.06f); return m; });
             for (int layer = 0; layer < grass.Length; layer++)
             {
                 grass[layer] = new GameObject("Gras " + layer); grass[layer].transform.SetParent(transform, false);
@@ -531,7 +535,7 @@ namespace Villages
                     var mesh = new Mesh { name = "Gras", indexFormat = IndexFormat.UInt32, subMeshCount = kinds.Count };
                     mesh.SetVertices(c.verts); mesh.SetNormals(c.normals); mesh.SetUVs(0, c.uvs);
                     for (int i = 0; i < kinds.Count; i++) mesh.SetTriangles(c.tris[kinds[i]], i);
-                    var tuft = Surface(mesh, kinds.ConvertAll(k => Art.Mat(Plants[k])).ToArray()).gameObject; tuft.layer = Lake.Tufts;
+                    var tuft = Surface(mesh, kinds.ConvertAll(k => plants[k]).ToArray()).gameObject; tuft.layer = Lake.Tufts;
                     tuft.transform.SetParent(grass[layer].transform, false);
                 }
                 tufts.Clear();

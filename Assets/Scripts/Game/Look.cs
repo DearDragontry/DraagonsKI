@@ -162,6 +162,8 @@ namespace Villages
             { "hands", new[] { "daub 7,12 5,5 7,4 9,9 9,2 11,2 12,9 14,2 16,3 15,10 18,6 20,7 17,16 14,20 14,23 8,23 8,19", "hide 8,19 14,19 14,23 8,23" } },
             { "stone", new[] { "stoneDark 2,17 5,8 12,4 20,8 22,16 17,21 6,21", "stone 5,8 12,4 14,12 8,15", "stone 14,12 20,8 22,16 16,18", "stoneDark 8,15 14,12 16,18 10,20" } },
             { "tile", new[] { "tileDark 3,9 8,5 21,9 21,20 16,22 3,18", "tile 5,4 19,4 21,17 12,20 3,17", "tileLight 7,4 11,4 9,18 3,17 5,4" } },
+            { "ore", new[] { "oakDark 2,18 5,9 12,5 20,9 22,17 17,21 6,21", "ore 5,9 12,5 14,12 8,15", "stoneDark 14,12 20,9 22,17 16,18", "ore 8,15 14,12 16,18 10,20", "tileLight 9,8 12,7 12.5,10 10,11", "tileLight 16,13 19,12 19,15 17,15.5" } },
+            { "metal", new[] { "stoneDark 2,20 5,13 13,13 16,20", "bronze 4.5,14 13,14 14,17 4,17", "stoneDark 9,20 12,13 20,13 23,20", "bronze 11.5,14 20,14 21,17 11,17", "stoneDark 5,12 8,5 16,5 19,12", "bronze 7.5,6 16,6 17,9.5 7,9.5", "flame 8.5,6.5 13,6.5 13,7.5 8.3,7.5" } },
             { "songs", new[] { "hide 4,7 20,7 17,21 7,21", "cut 4,7 8,4 16,4 20,7 16,10 8,10", "oakDark 7,10 9,10 11,21 9,21", "oakDark 15,10 17,10 15,21 13,21" } },
             { "house", new[] { "daub 5,12 19,12 19,21 5,21", "oakDark 10,14 14,14 14,21 10,21", "thatch 12,2 23,13 19,14 12,7 5,14 1,13" } },
             { "tree", new[] { "oakDark 11,14 13,14 14,23 10,23", "leaf 12,1 20,8 18,15 6,15 4,8", "reed 12,1 12,15 6,15 4,8" } },
@@ -172,7 +174,7 @@ namespace Villages
         };
 
         /// <summary>Icon names of the goods, in the order of <see cref="Item"/>.</summary>
-        public static readonly string[] Goods = { "log", "post", "rods", "clay", "daub", "reed", "thatch", "stone", "tile", "grain" };
+        public static readonly string[] Goods = { "log", "post", "rods", "clay", "daub", "reed", "thatch", "stone", "tile", "grain", "ore", "metal" };
         /// <summary>Adds the picture of a good.</summary>
         public static VisualElement Icon(VisualElement parent, Item item, float size) => Icon(parent, Goods[(int)item], size);
 
@@ -252,7 +254,7 @@ namespace Villages
                 if (slot.across != Vector3.zero)   // a part of a baked house: its two longest directions make a plate
                 {
                     Vector3 mid0 = ToWorld(slot.Center), a = ToWorld(slot.across) - plan.pos, b = ToWorld(slot.along) - plan.pos;
-                    var tone = Art.Col(slot.item switch { Item.Stone => "stone", Item.Tile => i % 3 == 0 ? "tileDark" : "tile", Item.Thatch => i % 3 == 0 ? "thatchDark" : "thatch", Item.Rods => "hide", Item.Daub => plan.epoch >= 5 ? "white" : "daub", _ => "oak" });
+                    var tone = Art.Col(slot.item switch { Item.Stone => "stone", Item.Tile => i % 3 == 0 ? "tileDark" : "tile", Item.Thatch => i % 3 == 0 ? "thatchDark" : "thatch", Item.Rods => "hide", Item.Daub => plan.epoch >= 7 && plan.id != "pithouse" ? "white" : "daub", Item.Clay => plan.id is "barrow" or "motte" ? "grass" : "clay", Item.Metal => "bronze", _ => "oak" });
                     parts.Add((Vector3.Dot(Forward, mid0), () =>
                     {
                         var flat = Vector3.Cross(a, b).normalized; if (Vector3.Dot(flat, Forward) > 0) flat = -flat;

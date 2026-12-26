@@ -123,7 +123,7 @@ namespace Villages
 
             // the whole village grows
             Away(); float loud = Options.I.effects; Options.I.effects = loud * 0.2f; int last = Plans.EpochNames.Length - 1;
-            yield return Settle(10, new Vector3(-30, 30, -40), 30, 24); Cue(1, "Grow from a camp to a market town", "Vom Lager zur Marktstadt");
+            yield return Settle(10, new Vector3(-30, 30, -40), 30, 24); Cue(1, "Grow from a camp to a free city", "Vom Lager zur Freien Stadt");
             yield return Move(8, new Vector3(-30, 30, -40), new Vector3(-44, 36, -30), 30, 38, 24, 25, k =>
             {
                 float all = k * 1.08f * last; int now = Mathf.Min(last, 1 + (int)all); float share = k * 1.08f >= 1 ? 1 : Mathf.Repeat(all, 1) * 1.25f;

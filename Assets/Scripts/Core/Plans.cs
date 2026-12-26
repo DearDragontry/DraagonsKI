@@ -40,6 +40,9 @@ namespace Villages
         /// <summary>Length in centimetres when it was made to measure, 0 for the usual one, see Plans.Sized.</summary>
         public int cut;
 
+        /// <summary>A home with a room that people walk into, a hut or a longhouse. The doors of all later homes stay shut.</summary>
+        public bool Open => villagers > 0 && on == null && (id == "hut" || id.StartsWith("house"));
+
         /// <summary>A piece of a way that everybody walks faster on.</summary>
         public bool Road => id is "path" or "planks";
 
@@ -84,8 +87,10 @@ namespace Villages
     /// <summary>The epochs, their goals and the catalogue of buildings. Sources: design/game-brief.md.</summary>
     public static class Plans
     {
-        public static readonly string[] EpochNames = { "The Camp", "The First Farmers", "The Village", "The Guarded Village", "The Craft Village", "The Timber House", "The Market Town" };
-        public static readonly string[] EpochYears = { "around 7800 BC", "around 5500 BC", "around 5200 BC", "around 5000 BC", "around 4900 BC", "around AD 1300", "around AD 1400" };
+        public static readonly string[] EpochNames = { "The Camp", "The First Farmers", "The Village", "The Guarded Village", "The Craft Village",
+            "The Lake Village", "The Bronze Age", "The Celtic Village", "The Roman Age", "The Castle Village", "The Timber House", "The Market Town", "The Free City" };
+        public static readonly string[] EpochYears = { "around 7800 BC", "around 5500 BC", "around 5200 BC", "around 5000 BC", "around 4900 BC",
+            "around 3900 BC", "around 1500 BC", "around 600 BC", "around AD 150", "around AD 1050", "around AD 1300", "around AD 1400", "around AD 1500" };
         public static readonly string[] EpochFacts =
         {
             "Hunters and gatherers built huts of poles, covered with reed or turf.",
@@ -93,8 +98,14 @@ namespace Villages
             "Wells lined with split oak planks are among the oldest wooden structures still standing.",
             "Some villages guarded themselves with a palisade and a ditch for a time. The longest houses measured up to 45 metres.",
             "Around 4900 BC people met inside a ring of palisades at Goseck, probably for feasts and rituals too. Stores on stone feet kept grain dry and mice away.",
-            "Six thousand years later: the timber-framed house at Heugasse 3 in Esslingen dates from 1261/62. Roof tiles guarded against fire and slowly replaced thatch.",
-            "Towns grew around their markets, and nearly every stream turned a mill: the Domesday Book of 1086 already counts about six thousand of them in England."
+            "On Lake Constance people built whole villages on piles, the oldest from 3919 BC on. The floor stayed dry when the lake rose, and the dugout lay at the door.",
+            "Copper and tin melted together make bronze, harder than either. Cattle moved in under the same roof, and important people were laid to rest under great mounds.",
+            "Around 600 BC the Heuneburg on the Danube had a white wall of mud bricks, the only one north of the Alps. Smiths made iron from the ore of bogs and lake shores.",
+            "The Romans brought fired roof tiles, baths with heated floors and stone towers along the limes. Along the road one narrow house stood beside the next, a shop in front.",
+            "Lords piled up mounds and set wooden towers on them; the Bayeux Tapestry shows several. Below stood a church, and women wove in houses sunk into the ground.",
+            "The timber-framed house at Heugasse 3 in Esslingen dates from 1261/62. Roof tiles guarded against fire and slowly replaced thatch.",
+            "Towns grew around their markets, and nearly every stream turned a mill: the Domesday Book of 1086 already counts about six thousand of them in England.",
+            "Town air makes free: whoever had lived in the city for a year and a day belonged to no lord. The town hall of Michelstadt has stood on its oak posts since 1484, and since Gutenberg's day, around 1450, presses printed books by the hundred."
         };
 
         /// <summary>The goals of every epoch. Counts are totals of the whole village, so later epochs only grow.</summary>
@@ -105,8 +116,14 @@ namespace Villages
             new[] { new Goal("house5", 2), new Goal("well", 1), new Goal("field", 2) },
             new[] { new Goal("house9", 1), new Goal("wall", 8), new Goal("gate", 1) },
             new[] { new Goal("granary", 1), new Goal("pen", 1), new Goal("workshop", 1), new Goal("hall", 1), new Goal("bridge", 1) },
+            new[] { new Goal("pile", 3), new Goal("jetty", 1), new Goal("smokehouse", 1) },
+            new[] { new Goal("stall", 2), new Goal("foundry", 1), new Goal("barrow", 1) },
+            new[] { new Goal("loghouse", 2), new Goal("smithy", 1), new Goal("store", 1), new Goal("mudwall", 4) },
+            new[] { new Goal("striphouse", 2), new Goal("villa", 1), new Goal("bath", 1), new Goal("watchtower", 1) },
+            new[] { new Goal("motte", 1), new Goal("church", 1), new Goal("pithouse", 2) },
             new[] { new Goal("timber", 2), new Goal("well", 2) },
-            new[] { new Goal("timber", 5), new Goal("market", 1), new Goal("mill", 1), new Goal("tower", 1) }
+            new[] { new Goal("timber", 5), new Goal("market", 1), new Goal("mill", 1), new Goal("tower", 1) },
+            new[] { new Goal("townhall", 1), new Goal("stonechurch", 1), new Goal("printing", 1), new Goal("postmill", 1), new Goal("fountain", 1) }
         };
 
         public static readonly Vector3 PalisadeCenter = new Vector3(0, 0, 6);
@@ -120,8 +137,8 @@ namespace Villages
         public static List<Plan> Catalog => catalog ??= Make();
         public static Plan Find(string id) => Catalog.Find(p => p.id == id);
 
-        /// <summary>From which epoch on a good can be had: clay, stone and the first workplaces come with the farmers, roof tiles with the timber house.</summary>
-        public static int From(Item item) => item switch { Item.Log or Item.Rods or Item.Reed => 0, Item.Tile => 5, Item.Grain => 2, _ => 1 };
+        /// <summary>From which epoch on a good can be had: clay, stone and the first workplaces come with the farmers, ore with the Bronze Age, roof tiles with the Romans.</summary>
+        public static int From(Item item) => item switch { Item.Log or Item.Rods or Item.Reed => 0, Item.Tile => 8, Item.Ore or Item.Metal => 6, Item.Grain => 2, _ => 1 };
 
         /// <summary>Shortest and longest piece in centimetres of what can be made to measure, 0 for all other buildings.</summary>
         public static (int least, int most) Span(string id) => id switch { "fence" => (15, 420), "wall" => (40, 1230), "footbridge" or "bridge" => (500, 2000), _ => (0, 0) };
@@ -141,13 +158,13 @@ namespace Villages
         {
             Plan In(string group, string text, Plan p) { p.group = group; p.text = text; return p; }
             const string homes = "Homes", work = "Work and food", ways = "Ways and walls", heart = "Meeting places", cosy = "Little things";
-            return new List<Plan>
+            var all = new List<Plan>
             {
                 In(homes, "Poles and reed. A quick roof for one.", Hut()),
                 In(homes, "Four bays under thatch.", Longhouse("house4", "Small longhouse", 1, 3, 4)),
                 In(homes, "Five bays, room for a big family.", Longhouse("house5", "Longhouse", 2, 4, 5)),
                 In(homes, "Nine bays long, the pride of the village.", Longhouse("house9", "Great longhouse", 3, 6, 9)),
-                In(homes, "Stone base, oak frame, tiled roof.", Baked("timber", "Timber-framed house", 5, 3, new Vector2(5.4f, 4.9f), "Stone base", "Timber frame", "Wattle", "White plaster", "Tiled roof", "Windows and door", "Chimney and stairs")),
+                In(homes, "Stone base, oak frame, tiled roof.", Baked("timber", "Timber-framed house", 10, 3, new Vector2(5.4f, 4.9f), "Stone base", "Timber frame", "Wattle", "White plaster", "Tiled roof", "Windows and door", "Chimney and stairs")),
                 In(work, "Bakes bread from grain.", Oven()),
                 In(work, "Clean water close to the houses.", Well()),
                 In(work, "Grain for bread. It grows again and again.", Field()),
@@ -171,7 +188,39 @@ namespace Villages
                 In(ways, "Everybody walks faster on it. Set piece to piece.", Way("path", "Stone path", Item.Stone, "roadStone")),
                 In(ways, "As fast as stone, made of split oak.", Way("planks", "Plank path", Item.Post, "roadPlank"))
             }.WithLofts();
+            // saves count the catalogue by its order, so what came later stands behind the loft rooms and gets none
+            all.AddRange(new[]
+            {
+                In(homes, "On piles in the reeds, dry whatever the lake does.", Baked("pile", "Pile house", 5, 3, new Vector2(3.2f, 4.9f), "Piles", "Platform", "Posts and beams", "Wattle walls", "Clay daub", "Thatched roof", "Ladder and railing")),
+                In(work, "Leads out over the lake, with a dugout beside it.", Jetty()),
+                In(work, "Smoked fish: every meal lasts half as long again.", Baked("smokehouse", "Smokehouse", 5, 0, new Vector2(2.8f, 2.2f), "Hearth stones", "Posts and beams", "Boarded walls", "Thatched roof", "Drying racks")),
+                In(homes, "People in front, cattle behind, one warm roof for all.", Baked("stall", "Byre-house", 6, 4, new Vector2(3.9f, 6.9f), "Posts and beams", "Thatched roof", "Wattle walls", "Clay daub", "Stalls and gate")),
+                In(work, "Metal tools: everybody harvests 15 % faster.", Baked("foundry", "Bronze foundry", 6, 0, new Vector2(3.2f, 2.9f), "Stone base", "Posts and beams", "Thatched roof", "Melting furnace", "Work stones")),
+                In(heart, "A great mound for those who came before.", Baked("barrow", "Burial mound", 6, 0, new Vector2(4.6f, 4.9f), "Ring of stones", "Stone chamber", "Earth and turf", "Entrance and marker stone")),
+                In(homes, "Logs laid crosswise, warm in every winter.", Baked("loghouse", "Log house", 7, 4, new Vector2(3.6f, 4.2f), "Stone base", "Log walls", "Posts and beams", "Shingle roof", "Hearth stones", "Windows and door")),
+                In(work, "Iron tools: everybody harvests another 15 % faster.", Baked("smithy", "Smithy", 7, 0, new Vector2(3.2f, 3.4f), "Stone base", "Posts and beams", "Shingle roof", "Boarded walls", "Forge and furnace", "Anvil and tools")),
+                In(work, "Grain high above the ground, out of reach of mice.", Baked("store", "Raised granary", 7, 0, new Vector2(2.1f, 2.6f), "Stone feet", "Posts and beams", "Boarded walls", "Thatched roof", "Ladder")),
+                In(ways, "A white wall with a tower, like at the Heuneburg. Line them up.", Baked("mudwall", "Mud brick wall", 7, 0, new Vector2(4.72f, 1), "Stone base", "Mud bricks", "Lime wash", "Wall walk", "Roof")),
+                In(homes, "Narrow and long, with a shop on the road.", Baked("striphouse", "Strip house", 8, 4, new Vector2(3.1f, 5.7f), "Stone base", "Timber frame", "Wattle", "White plaster", "Shop front", "Tiled roof", "Porch and door")),
+                In(homes, "The house of a rich estate, with columns and a fountain.", Baked("villa", "Villa", 8, 6, new Vector2(8.1f, 6.4f), "Stone base", "Stone walls", "Painted plaster", "Columns", "Tiled roof", "Windows and door")),
+                In(heart, "Warm water for all: a meal cheers people twice as much.", Baked("bath", "Bathhouse", 8, 0, new Vector2(5.5f, 3.7f), "Stone base", "Stone walls", "Painted plaster", "Tiled roof", "Furnace and door")),
+                In(heart, "A signal fire and a view as far as the forest. Climb up!", Baked("watchtower", "Watchtower", 8, 0, new Vector2(2.9f, 2.9f), "Stone base", "Stone walls", "White plaster", "Gallery", "Upper floor", "Tiled roof", "Windows and door")),
+                In(heart, "A tower on a mound, the home of the lord. Climb up!", Baked("motte", "Castle on a mound", 9, 0, new Vector2(5.7f, 7.3f), "Earth and turf", "Palisade", "Tower frame", "Boarded walls", "Gallery", "Shingle roof", "Stairs and door")),
+                In(heart, "Built of upright boards, a bell in the turret.", Baked("church", "Wooden church", 9, 0, new Vector2(4, 6.2f), "Stone base", "Posts and beams", "Boarded walls", "Shingle roof", "Bell turret", "Bell and door")),
+                In(work, "Sunk into the ground, where the looms stand.", Baked("pithouse", "Weaving hut", 9, 0, new Vector2(2.5f, 2.8f), "Pit", "Posts and beams", "Wattle walls", "Clay daub", "Thatched roof")),
+                In(heart, "Council above, scales and market stalls below.", Baked("townhall", "Town hall", 12, 0, new Vector2(4.3f, 5.1f), "Stone base", "Oak posts", "Timber frame", "Wattle", "White plaster", "Tiled roof", "Oriels", "Spires", "Windows and door")),
+                In(work, "As much more bread as the watermill, and no river needed.", Baked("postmill", "Windmill", 12, 0, new Vector2(3.3f, 5), "Stone feet", "Trestle", "Timber frame", "Boarded walls", "Roof", "Tail pole and steps", "Sails")),
+                In(heart, "The tower is seen from everywhere in the valley.", Baked("stonechurch", "Stone church", 12, 0, new Vector2(5, 8.7f), "Stone base", "Stone walls", "Buttresses", "Tower", "Slate roof", "Spire", "Windows and door")),
+                In(work, "Books for all who can read, and soon that is everybody.", Baked("printing", "Printing house", 12, 0, new Vector2(3.6f, 4.1f), "Stone base", "Timber frame", "Wattle", "White plaster", "Tiled roof", "Windows and door")),
+                In(heart, "Clear water in the middle of the square.", Baked("fountain", "Market fountain", 12, 0, new Vector2(2.4f, 2.4f), "Steps", "Basin", "Column", "Knight and spouts"))
+            });
+            return all;
         }
+
+        /// <summary>A landing stage from the shore over the lake. Its foot lies on dry land at -z.</summary>
+        static Plan Jetty() { var p = Baked("jetty", "Landing stage", 5, 0, new Vector2(1.3f, 5.2f), "Piles", "Beams", "Planks", "Dugout"); p.deck = 0.68f; return p; }
+        /// <summary>Metres from the middle of the landing stage back to the water line.</summary>
+        public const float JettyShore = 2.6f;
 
         /// <summary>Adds the loft rooms of all homes at the end, where they change no number in a save.</summary>
         static List<Plan> WithLofts(this List<Plan> all)
@@ -241,7 +290,7 @@ namespace Villages
         /// <summary>The stones of the fire and the three logs to sit on, for walking around them. The first is the fire.</summary>
         public static readonly List<Plan> FirePlace = new List<Plan> { new Plan { id = "fire", half = new Vector2(1.2f, 1.2f) }, SeatLog(30), SeatLog(150), SeatLog(270) };
         /// <summary>The workplaces and the clay pit with the epoch they come in, for walking around them.</summary>
-        public static readonly List<Plan> Workplaces = new List<Plan> { Workplace(Land.Stations[0], 1, 1.2f, 1.3f), Workplace(Land.Stations[1], 1, 1.6f, 1.6f), Workplace(Land.Stations[2], 1, 1.8f, 0.6f), Workplace(Land.Stations[3], 5, 1.3f, 1), Workplace(Land.ClayPit, 1, 2.4f, 2.4f) };
+        public static readonly List<Plan> Workplaces = new List<Plan> { Workplace(Land.Stations[0], 1, 1.2f, 1.3f), Workplace(Land.Stations[1], 1, 1.6f, 1.6f), Workplace(Land.Stations[2], 1, 1.8f, 0.6f), Workplace(Land.Stations[3], Plans.From(Item.Tile), 1.3f, 1), Workplace(Land.Stations[4], Plans.From(Item.Ore), 2, 1.1f), Workplace(Land.ClayPit, 1, 2.4f, 2.4f) };
         static Plan Workplace(Vector3 at, int epoch, float x, float z) => new Plan { id = "work", pos = at, epoch = epoch, half = new Vector2(x, z) };
         static Plan SeatLog(float a) => new Plan { id = "seat", pos = Dir(a) * 2.3f, yaw = 90 - a, half = new Vector2(1, 0.4f) };
 
@@ -457,7 +506,7 @@ namespace Villages
 
         static Plan Market()
         {
-            var p = new Plan { id = "market", name = "Market hall", epoch = 6, half = new Vector2(3.8f, 6.8f), phases = new[] { "Posts and beams", "Thatched roof", "Stalls", "Goods" } };
+            var p = new Plan { id = "market", name = "Market hall", epoch = 11, half = new Vector2(3.8f, 6.8f), phases = new[] { "Posts and beams", "Thatched roof", "Stalls", "Goods" } };
             Frame(p, 4, 3.1f, 3.1f, 2.9f, 5.4f); OpenRoof(p, 1, 4, 3.1f, 3.1f, 2.9f, 5.4f, 0.55f);
             for (int s = 0; s < 6; s++)
             {
@@ -473,7 +522,7 @@ namespace Villages
         static Plan Tower()
         {
             const float top = 6.2f, r = 1.35f;
-            var p = new Plan { id = "tower", name = "Lookout tower", epoch = 6, half = new Vector2(2.1f, 2.1f), phases = new[] { "Posts and beams", "Floor", "Thatched roof" } };
+            var p = new Plan { id = "tower", name = "Lookout tower", epoch = 11, half = new Vector2(2.1f, 2.1f), phases = new[] { "Posts and beams", "Floor", "Thatched roof" } };
             foreach (int x in new[] { -1, 1 }) foreach (int z in new[] { -1, 1 }) Beam(p, Item.Post, 0, "post", new Vector3(x * 1.75f, 0, z * 1.75f), new Vector3(x * r, 8.4f, z * r), 0.3f);
             for (int s = 0; s < 4; s++)
             {
@@ -494,7 +543,7 @@ namespace Villages
         /// <summary>A small house on the bank whose wheel hangs over the water on its +x side.</summary>
         static Plan Mill()
         {
-            var p = new Plan { id = "mill", name = "Watermill", epoch = 6, half = new Vector2(2.9f, 3.5f), phases = new[] { "Posts and beams", "Thatched roof", "Wattle walls", "Clay daub", "Water wheel" } };
+            var p = new Plan { id = "mill", name = "Watermill", epoch = 11, half = new Vector2(2.9f, 3.5f), phases = new[] { "Posts and beams", "Thatched roof", "Wattle walls", "Clay daub", "Water wheel" } };
             const float h = 2.3f, wall = 1.98f, ridge = 4.9f;   // as steep as the gable pieces of the longhouse
             Frame(p, 2, 3, h, wall, ridge); OpenRoof(p, 1, 2, 3, h, wall, ridge, 0.78f);
             for (int phase = 2; phase <= 3; phase++)
@@ -512,6 +561,8 @@ namespace Villages
             }
             return p;
         }
+        /// <summary>Middle of the sails of the windmill, relative to it.</summary>
+        public static readonly Vector3 Sails = new Vector3(0, 6, 2.2f);
         /// <summary>Middle of the mill wheel, relative to the mill.</summary>
         public static readonly Vector3 MillAxle = new Vector3(3.9f, 1.05f, 0);
 

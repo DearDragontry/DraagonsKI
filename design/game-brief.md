@@ -39,7 +39,7 @@ Kälte ist der Druck, wie die Hitze im Original: nach etwa zehn Minuten ohne Feu
 - Eine fertige Epoche schaltet die nächste mit größeren Häusern und neuen Techniken frei
 
 ## Goal & fail state
-- Ziel: die Vorgaben aller sieben Epochen erreichen, vom Lager bis zur Marktstadt. Danach frei weiterbauen, bis 220 Bauten und 90 Bewohner.
+- Ziel: die Vorgaben aller 13 Epochen erreichen, vom Lager bis zur Freien Stadt. Danach frei weiterbauen, bis 300 Bauten und 120 Bewohner.
 - Kein endgültiges Verlieren; Ohnmacht kostet nur die getragene Last.
 
 ## Epochen und Quellen
@@ -50,12 +50,18 @@ Kälte ist der Druck, wie die Hitze im Original: nach etwa zehn Minuten ohne Feu
 | Dorf, um 5200 | 2 Langhäuser, Brunnen | Eichenbohlen, Fälldaten 5206 bis 5098 v. Chr. [4] |
 | Geschütztes Dorf, um 5000 | Großes Langhaus, Palisade | Häuser bis 45 m; einzelne Dörfer zeitweise mit Palisade und Graben [5] |
 | Handwerkerdorf, um 4900 | Getreidespeicher, Tiergehege, Werkstatt mit Brennofen, Versammlungshaus | Goseck: Kreis aus Palisaden, etwa 4900 bis 4600 v. Chr., mit Rinderschädeln und Hornzapfen [7]; Speicher mit erhöhtem Boden auf gekerbten Steinen in Dhra', Jordanien [8] |
+| Dorf am See, um 3900 | 3 Pfahlhäuser, Bootssteg mit Einbaum, Räucherhütte | Bodensee, ab 3919 v. Chr. [12]; Einbäume als erstes Verkehrsmittel [13]; Räuchern in Fischerhütten am Zugersee nur vermutet [14] |
+| Bronzezeit, um 1500 | 2 Wohnstallhäuser, Bronzegießerei, Grabhügel | Vieh unter dem Dach nach 1500 v. Chr. [15]; Werkstätten sind selten belegt, die Form ist frei [16]; Hügel mit Steinkranz, etwa 1600 bis 1200 v. Chr. [17] |
+| Keltendorf, um 600 | 2 Blockhäuser, Schmiede, Pfostenspeicher, Lehmziegelmauer | Heuneburg: Pfosten-, Block- und Schwellenbauten, Speicher auf Stelzen, verputzte Lehmziegelmauer [18]; Eisen bei Neuenbürg ab dem 7. oder 6. Jh. v. Chr. [19] |
+| Römerzeit, um 150 n. Chr. | 2 Streifenhäuser, Gutshof, Badehaus, Wachturm | Streifenhaus als typisches Haus im Lagerdorf [20]; Gutshof mit Säulengang, Ecktürmen, Glasfenstern und Bodenheizung [21]; Türme am Limes [22] |
+| Dorf unter der Burg, um 1050 n. Chr. | Turmhügelburg, Holzkirche, 2 Webhütten | Motten im 11. und 12. Jh. [23]; Holzkirchen in Bayern bis weit ins 11. Jh. [24]; Grubenhäuser zum Weben [25] |
 | Fachwerkhaus, um 1300 n. Chr. | Fachwerkhaus nach Adrians Vorlage | Heugasse 3 in Esslingen, 1261/62 datiert [9]; Dachziegel im 13. Jh. zuerst in Städten, spätestens ab dem 15. Jh. gegen Brände vorgeschrieben [10] |
 | Marktstadt, um 1400 n. Chr. | 5 Fachwerkhäuser, Markthalle, Wassermühle am Fluss, Aussichtsturm | Domesday Book 1086: rund 6000 Mühlen in England [11]; Turm frei erfunden |
+| Freie Stadt, um 1500 n. Chr. | Rathaus, Steinkirche, Druckerei, Windmühle, Marktbrunnen | Rathaus Michelstadt, 1484 [26]; Windmühlen ab den 1180ern [27]; Buchdruck ab etwa 1450 [28]; Marktbrunnen Hildesheim, 1402 genannt [29] |
 
 Weitere Fakten im Spiel: Eiche mit Steinbeil in etwa 20 Minuten gefällt [6]; Lehm mit Sand und Häcksel [3]; Lehmgruben direkt neben dem Haus [5]; Spondylus-Muscheln vom Mittelmeer wurden weit getauscht [5].
 
-Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Teil steht für viele, und dass Muscheln Geld waren, ist nicht belegt. Der Lehmofen ist typisch jungsteinzeitlich, seine Form hier ist frei gestaltet. Zwischen der fünften und sechsten Epoche liegen rund 6000 Jahre, die das Spiel überspringt. Der Rundspeicher kommt aus dem Nahen Osten und ist dort viel älter. Ahnensteine, geschnitzte Säulen und Wandmuster sind erfunden, ebenso der gemauerte Schornstein und die Glasfenster an einem Haus auf dem Land um 1300: Sie folgen der Bildvorlage.
+Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Teil steht für viele, und dass Muscheln Geld waren, ist nicht belegt. Der Lehmofen ist typisch jungsteinzeitlich, seine Form hier ist frei gestaltet. Zwischen den Epochen springt das Spiel um Jahrhunderte, die Bauten stammen aus verschiedenen Gegenden. Der Rundspeicher kommt aus dem Nahen Osten und ist dort viel älter. Ahnensteine, geschnitzte Säulen und Wandmuster sind erfunden, ebenso der gemauerte Schornstein und die Glasfenster an einem Haus auf dem Land um 1300: Sie folgen der Bildvorlage.
 
 1. https://archaeologicalresearchservices.com/projects/howick/
 2. https://www.cambridge.org/core/journals/proceedings-of-the-prehistoric-society/article/abs/linear-pottery-culture-houses-reconstruction-and-manpower/55DFDD359A620D04364DB6CDA64CA589
@@ -68,6 +74,24 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 9. https://www.stuttgarter-zeitung.de/lokales/esslingen/rekordverdaechtiges-fachwerk-in-esslingen-warum-eine-historische-sensation-beinahe-unerkannt-geblieben-waere-79002472.html
 10. https://www.spessartprojekt.de/forschung/ausgrabungen/der-graefenberg-bei-rottenberg/der-graefenberg-bei-rottenberg-funde/der-graefenberg-funde-dachziegel
 11. https://en.wikipedia.org/wiki/Watermill
+12. https://pfahlbauten.denkmalpflege-bw.de/en/general-information/discover-explore-and-conserve
+13. https://whc.unesco.org/uploads/nominations/1363.pdf
+14. https://www.researchgate.net/publication/318421632_Ein_jungsteinzeitlicher_Einbaum_aus_dem_Zugersee
+15. https://scholarlypublications.universiteitleiden.nl/access/item:2716880/view
+16. https://www.landesmuseum-vorgeschichte.de/en/nebra-sky-disc/from-copper-ore-to-celestial-image
+17. https://www.museum-vilsbiburg.de/wp-content/uploads/2022/02/4b-Treidlkofen-Geschichte_compressed-1.pdf
+18. https://www.kavalierstour.de/heuneburg
+19. https://ahnp.ub.uni-heidelberg.de/journals/nbdpfbw/article/download/11882/5739
+20. http://www.limesstrasse.de/en/deutsche-limes-strasse/about-us/the-history-of-the-limes
+21. http://www.novaesium.de/villae.htm
+22. https://www.worldhistory.org/article/1810/a-visitors-guide-to-romes-frontier-in-germany
+23. https://www.regionalgeschichte.net/bibliothek/glossar/begriffe/eintrag/motte.html
+24. http://mikulcice.arub.cz/wp-content/uploads/2016/06/ITM-8_16_Codreanu_web.pdf
+25. https://stadtgeschichtebasel.ch/index/geschichten/2019-2022/01/fruehe_burgen.html
+26. https://www.michelstadt.de/sehenswertes-altstadt/historisches-rathaus-id_59
+27. https://millsarchive.org/2016/09/06/from-quern-to-computer-the-history-of-flour-milling/7
+28. https://www.historisches-lexikon-bayerns.de/Lexikon/Buchdruck_(15./16._Jahrhundert)
+29. https://digital.ub.uni-paderborn.de/download/pdf/8228625.pdf
 
 ## Regeln der Steam-Fassung
 
@@ -78,13 +102,17 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 - Muscheln für Meilenstein n (ab 0) = `milestoneBase + milestoneStep × n` (15 + 8 × n)
 - Kosten eines Teils = `partCost` Stück der passenden Ware (2). Ein Langhaus mit 115 Teilen braucht also 230 Waren
 - Muscheln je fertige Epoche = gesetzte Teile × `epochRewardShare` (0,5)
-- Bewohner je Haus (`Plans`): Rundhütte 1, Langhaus 3, 4 und 6, Fachwerkhaus 3. Mit den doppelten Kosten dauert ein Durchgang nach Überschlag etwa dreimal so lange wie vorher
+- Bewohner je Haus (`Plans`): Rundhütte 1, Langhaus 3, 4 und 6, Fachwerkhaus 3, Pfahlhaus 3, Wohnstallhaus, Blockhaus und Streifenhaus 4, Gutshof 6. Mit den doppelten Kosten dauert ein Durchgang nach Überschlag etwa dreimal so lange wie vorher
 
 **Wünsche** (`Folk.Think`): bauen, etwas bringen, eine Aufgabe, eine Pause, Gesellschaft am Feuer, ein Ausflug. Ein Wunsch folgt immer aus der Lage: was dem Dorf fehlt, was die Person den ganzen Tag tut, die Tageszeit. Höchstens 5 zugleich, nach 7 Minuten verfällt er. Erfüllt: Stimmung +0,25, 15 Muscheln, Freundschaft mit genau diesem Spieler. Verfallen: Stimmung −0,12. Tempo = 0,85 + 0,3 × Stimmung.
 
 **Bauern und Brot** (`Core/Farm.cs`, `Crop` und `Bakery` in `Use.cs`). Auf fertigen Feldern reift Weizen in `fieldSeconds` (180 s) und gibt `fieldGrain` (8) Getreide, danach wächst er neu. Bauern (sechste Aufgabe) und Spieler ernten ihn und bringen ihn zum Ofen, der bis zu `ovenGrain` (16) fasst. Je `loafGrain` (2) Getreide werden in `bakeSeconds` (15 s) ein Brot im Vorrat, mit einer fertigen Mühle `millBread` (2). Jeder isst alle `mealSeconds` (480 s) ein Brot, wird davon um `moodMeal` (0,04) zufriedener und arbeitet um `fedPace` (25 %) schneller. Niemand verhungert, ohne Brot ist alles wie vorher. Ein Feld ernährt so 10 bis 11 Bewohner, mit Mühle doppelt so viele (8 ÷ 2 ÷ 180 × 480).
 
-**Häuser ausbauen** (`Plans.Loft`, `Village.NextLoft`, `Village.Extend`). Jedes fertige Wohnhaus bekommt ab Epoche 2 nacheinander zwei Dachkammern mit Gaube, im Langhaus auch mit Zwischenboden und Leiter. Sie kosten `loftShells` (40, dann 80) Muscheln und je nach Haus 8 bis 16 Teile, gebaut wird wie bei jedem Bau, auch von den Bewohnern. In jede zieht ein Bewohner ein. Eine Dachkammer ist im Code ein eigener Bau am selben Platz (`Plan.on`), sie zählt nicht als Haus für die Ziele einer Epoche und lässt sich nicht abreißen.
+**Metall** (`Item.Ore`, `Item.Metal`, `Land.Stations[4]`). Ab der Bronzezeit liegt Erz am Seeufer, der Schmelzofen macht Metall daraus. Bewohner übernehmen die Kette als siebte Aufgabe. Eine fertige Bronzegießerei und eine fertige Schmiede machen alle beim Ernten um je `metalPace` (15 %) schneller.
+
+**Bauten mit Nutzen seit dem Dorf am See.** Räucherhütte: eine Mahlzeit hält `smokedMeal` (1,5) mal so lange. Badehaus: eine Mahlzeit hebt die Stimmung `bathMood` (2) mal so stark. Windmühle: so viel mehr Brot wie die Wassermühle, beide zählen zusammen. Auf Aussichtsturm, Wachturm, Burgturm und Pfahlhaus kann man hinaufsteigen.
+
+**Häuser ausbauen** (`Plans.Loft`, `Village.NextLoft`, `Village.Extend`). Jede Rundhütte, jedes Langhaus und jedes Fachwerkhaus bekommt ab Epoche 2 nacheinander zwei Dachkammern mit Gaube, im Langhaus auch mit Zwischenboden und Leiter. Sie kosten `loftShells` (40, dann 80) Muscheln und je nach Haus 8 bis 16 Teile, gebaut wird wie bei jedem Bau, auch von den Bewohnern. In jede zieht ein Bewohner ein. Eine Dachkammer ist im Code ein eigener Bau am selben Platz (`Plan.on`), sie zählt nicht als Haus für die Ziele einer Epoche und lässt sich nicht abreißen.
 
 **Wege** (`Plans.Way`, `Paths`, `Village.RoadPace`). Flache Steine oder Bohlen (Pfosten), je Stück 3 m und zwei Teile. Die Stücke rasten Ende an Ende ein, dürfen sich kreuzen und durch das Tor führen. Darauf gehen Spieler und Bewohner um `roadPace` (35 %) schneller. In der Wegsuche kostet ein Meter Weg drei Viertel eines Meters Wiese, deshalb nehmen Bewohner ihn genau dann, wenn er Zeit spart. Auf kurzen Strecken unter 10 m gehen sie geradeaus.
 
@@ -112,7 +140,7 @@ Bewusst vereinfacht: Die Zeiten sind stark gerafft, die Häuser kürzer, ein Tei
 - [x] Wald mit bemoosten Stämmen, Pilzen und Wildtieren, die jeden Spieler einzeln bemerken
 - [x] Zusammen spielen: 1 bis 4 Spieler, über Steam oder per Adresse
 - [x] Ernten, Verarbeiten, Tragen, Setzen mit sichtbarem Bauplan
-- [x] Sieben Epochen; Stein und Dachziegel als neue Waren. Ältere Spielstände laden weiter
+- [x] 13 Epochen; Stein, Dachziegel und Metall als neue Waren. Ältere Spielstände laden weiter
 - [x] Muscheln, Meilensteine, sieben Verbesserungen, Kraft steigt durch Arbeit
 - [x] Bewohner mit Aufgaben
 - [x] Wege aus Stein und Bohlen, auf denen alle schneller sind

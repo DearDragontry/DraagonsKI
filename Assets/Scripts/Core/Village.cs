@@ -8,7 +8,7 @@ namespace Villages
     [Serializable]
     public class SaveData
     {
-        public int version = 2;
+        public int version = 3;
         public SiteData[] sites;
         public Person[] folk;
         public Hero[] heroes;
@@ -94,9 +94,9 @@ namespace Villages
         public int me;
         public readonly Station[] stations;
         public readonly int[] upgrades;
-        /// <summary>Villagers per chain: wood, rods, clay, reed, stone, farming.</summary>
+        /// <summary>Villagers per chain: wood, rods, clay, reed, stone, farming, metal.</summary>
         public readonly int[] jobs = new int[JobRaw.Length];
-        public static readonly Item[] JobRaw = { Item.Log, Item.Rods, Item.Clay, Item.Reed, Item.Stone, Item.Grain };
+        public static readonly Item[] JobRaw = { Item.Log, Item.Rods, Item.Clay, Item.Reed, Item.Stone, Item.Grain, Item.Ore };
         /// <summary>What players have put on the ground.</summary>
         public readonly List<Heap> heaps = new List<Heap>();
         /// <summary>Where people can walk.</summary>
@@ -148,7 +148,7 @@ namespace Villages
         {
             B = b;
             upgrades = new int[b.upgrades.Length];
-            stations = new[] { new Station(this, 0, Item.Log, Item.Post), new Station(this, 1, Item.Clay, Item.Daub), new Station(this, 2, Item.Reed, Item.Thatch), new Station(this, 3, Item.Clay, Item.Tile) };
+            stations = new[] { new Station(this, 0, Item.Log, Item.Post), new Station(this, 1, Item.Clay, Item.Daub), new Station(this, 2, Item.Reed, Item.Thatch), new Station(this, 3, Item.Clay, Item.Tile), new Station(this, 4, Item.Ore, Item.Metal) };
             Ways();
         }
 
@@ -288,7 +288,9 @@ namespace Villages
         }
         public int CapacityOf(Hero h) => B.baseCarry + B.carryPerStrength * (h.strength - 1) + (int)Up("basket");
         public int Capacity => CapacityOf(Me);
-        public float GatherSpeed => 1 + Up("axe");
+        public float GatherSpeed => (1 + Up("axe")) * MetalPace;
+        /// <summary>How much faster everybody harvests with tools of bronze and iron.</summary>
+        public float MetalPace { get; private set; } = 1;
         public float WalkSpeed => B.walkSpeed * (1 + Up("shoes"));
         public int StationSlots => B.stationSlots + (int)Up("slots");
         public float ProcessSpeed => 1 + Up("lore");
@@ -331,7 +333,12 @@ namespace Villages
             if (p.group == null && p.on == null || p.epoch > Epoch) return "This comes in a later epoch";
             if (sites.Count >= B.maxSites) return "The village has as many buildings as it can take";
             if (p.on != null) return !sites.Exists(s => s.plan.id == p.on && Same(s.plan, p) && NextLoft(s)?.id == p.id) ? "Only a finished house gets a loft room" : Shells < B.loftShells[p.stage - 1] ? "Not enough shells" : null;
-            if (p.deck > 0)
+            if (p.id == "jetty")
+            {
+                for (int i = 0; i < 4; i++) { var c = p.Corner(i); if (i is 0 or 1 ? Land.FromWater(c.x, c.z) < 0.4f : c.z > Land.Shore(c.x) - 3) return "It has to lead from the shore out into the lake"; }
+                if (new Vector2(p.pos.x - Land.Middle.x, p.pos.z - Land.Middle.z).magnitude > Land.BuildRadius) return "Too far away from the village";
+            }
+            else if (p.deck > 0)
             {
                 if (Mathf.Min(Land.FromRiver(p.pos.x, p.pos.z), Land.FromBrook(p.pos.x, p.pos.z)) > -0.5f || p.pos.z < Land.ShoreZ + 4) return "A bridge has to cross river or brook";
                 for (int i = 0; i < 4; i++) { var c = p.Corner(i); if (Land.FromWater(c.x, c.z) >= 0.4f) continue; if (p.cut >= Plans.Span(p.id).most) return "The water is too wide here"; return "Both ends have to reach dry land"; }
@@ -363,7 +370,7 @@ namespace Villages
         }
         static Plan Round(Vector3 at, float r) => new Plan { pos = at, half = new Vector2(r, r) };
         /// <summary>Pieces that are set in a row and may touch each other.</summary>
-        static bool IsLine(Plan p) => p.id is "wall" or "gate" or "fence";
+        static bool IsLine(Plan p) => p.id is "wall" or "gate" or "fence" or "mudwall";
         /// <summary>Two pieces that go on from one another: of a fence or palisade, or of a way.</summary>
         static bool Kin(Plan a, Plan b) => IsLine(a) && IsLine(b) || a.Road && b.Road;
         /// <summary>How much faster somebody walks at a place.</summary>
@@ -373,9 +380,14 @@ namespace Villages
         static Vector3 End(Plan p, int side) => p.pos + Quaternion.Euler(0, p.yaw, 0) * Vector3.right * (Arm(p) * side);
         static bool Ring(Plan p) { bool inside = false, outside = false; for (int i = 0; i < 4; i++) { float d = (p.Corner(i) - Plans.PalisadeCenter).magnitude; inside |= d < Plans.PalisadeRadius + 0.6f; outside |= d > Plans.PalisadeRadius - 0.6f; } return inside && outside; }
 
-        /// <summary>Moves a planned building a little so that it fits: walls onto the end of the last one or into a gap, bridges from bank to bank, the mill to the bank.</summary>
+        /// <summary>Moves a planned building a little so that it fits: walls onto the end of the last one or into a gap, bridges from bank to bank, the mill to the bank, the landing stage to the shore.</summary>
         public Plan Snap(Plan p)
         {
+            if (p.id == "jetty" && p.pos.z < Land.ShoreZ + 14)
+            {
+                float x = p.pos.x, slope = Land.Shore(x + 0.5f) - Land.Shore(x - 0.5f); var lake = new Vector3(slope, 0, -1).normalized;
+                return p.At(new Vector3(x, 0, Land.Shore(x)) + lake * Plans.JettyShore, Mathf.Atan2(lake.x, lake.z) * Mathf.Rad2Deg);
+            }
             Func<float, float, float> river = Land.FromRiver, brook = Land.FromBrook;
             var water = river(p.pos.x, p.pos.z) < brook(p.pos.x, p.pos.z) || p.id == "mill" ? river : brook;
             float Far(Vector3 q) => water(q.x, q.z);
@@ -466,7 +478,8 @@ namespace Villages
         /// <summary>Buildings of the fixed first village, used by old saves and by the picture runs.</summary>
         public void Lay(Plan p) => Found(p);
 
-        void Ways() => paths.Lay(sites, Epoch);
+        /// <summary>After every change of what stands.</summary>
+        void Ways() { paths.Lay(sites, Epoch); MetalPace = 1 + B.metalPace * (Mathf.Min(1, Count("foundry")) + Mathf.Min(1, Count("smithy"))); }
 
         // ---------- building ----------
         /// <summary>Places one part, a player with practised hands also the next ones. A player pays with what they carry, a villager with -1. False when the part is not open.</summary>
@@ -555,14 +568,14 @@ namespace Villages
         /// <summary>How much of a good all building sites can take right now.</summary>
         public int Needs(Item item) { int n = 0; foreach (var s in sites) n += s.Needs(item); return n * B.partCost; }
 
-        /// <summary>Height of a bridge at a place, or 0 beside it.</summary>
+        /// <summary>Height of a bridge or landing stage at a place, or 0 beside it.</summary>
         public float Deck(float x, float z)
         {
             foreach (var s in sites)
             {
                 if (s.plan.deck <= 0 || s.Phase < 3) continue;
                 var l = Quaternion.Euler(0, -s.plan.yaw, 0) * new Vector3(x - s.plan.pos.x, 0, z - s.plan.pos.z);
-                if (Mathf.Abs(l.x) < s.plan.half.x && Mathf.Abs(l.z) < s.plan.half.y) return s.plan.deck * Mathf.Clamp01((s.plan.half.y - Mathf.Abs(l.z)) / 1.5f);
+                if (Mathf.Abs(l.x) < s.plan.half.x && Mathf.Abs(l.z) < s.plan.half.y) return s.plan.deck * Mathf.Clamp01((s.plan.half.y - (s.plan.id == "jetty" ? -l.z : Mathf.Abs(l.z))) / 1.5f);   // no ramp into the lake
             }
             return 0;
         }
@@ -618,8 +631,8 @@ namespace Villages
         /// <summary>Loads a save into a new village. Throws when it does not fit this version, before anything is changed. One from before free building is turned into its buildings, people and player.</summary>
         public void Load(SaveData d)
         {
-            if (d == null || d.version < 1 || d.version > 2 || d.upgrades == null || d.upgrades.Length != upgrades.Length || d.stations == null || d.stations.Length > stations.Length) throw new FormatException("Unknown save");
-            if (d.version == 1) Convert(d);
+            if (d == null || d.version < 1 || d.version > 3 || d.upgrades == null || d.upgrades.Length != upgrades.Length || d.stations == null || d.stations.Length > stations.Length) throw new FormatException("Unknown save");
+            if (d.version == 1) Convert(d); else if (d.version == 2 && d.epoch >= 5) d.epoch += 5;   // five epochs have come in between the craft village and the timber house
             if (d.sites == null || d.folk == null || d.heroes == null || d.heroes.Length == 0 || d.epoch < 0 || d.epoch > Plans.EpochNames.Length) throw new FormatException("Unknown save");
             var read = new List<Site>();
             foreach (var s in d.sites)
