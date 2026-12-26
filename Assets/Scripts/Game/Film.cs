@@ -205,18 +205,18 @@ namespace Villages
             G.SetTime(0.755f); var fire = Aside(Vector3.zero, 8, 2); int seat = 0; foreach (var one in cast) { if (one.hero > 2) { float a = Yaw(fire) + (one.hero == 3 ? 100 : -100); Put(one, Dir(a) * 4.4f, a + 180); continue; } while (seat < 6 && !Villager.Vacant(seat)) seat++; if (Villager.SeatAt(Mathf.Min(seat++, 5), out var place, out var ahead)) { Put(one, place, Yaw(ahead)); one.sits = true; } }
             Time.timeScale = 4; for (int i = 0; i < 330; i++) { if (i == 200) V.Do(new Op { what = Deed.Wave, who = 3 }); G.SetTime(0.755f); Look(On(fire, 2.5f), Vector3.up * 0.8f); yield return Frame(); } Time.timeScale = 1;
             // nobody between the camera and the flames, nobody who still comes along
-            foreach (var v in G.villagers) { var p = Flat(v.transform.position); float far = p.magnitude; if (far > 6.5f && far < 25 || far > 1.5f && Vector3.Angle(p, Flat(fire)) < 28) v.gameObject.SetActive(false); }
-            Cue(2.2f, en, de); yield return Take(4, i => { if (i is 10 or 70) foreach (var one in cast) if (!one.sits) V.Do(new Op { what = Deed.Wave, who = one.hero }); Look(On(Quaternion.Euler(0, 0.12f * i, 0) * fire, 2.5f), Vector3.up * 0.8f); });
+            foreach (var v in G.villagers) { var p = Flat(v.transform.position); float far = p.magnitude; if (far > 6.5f && far < 25 || far > 1.5f && Vector3.Angle(p, Flat(fire)) < (Page != null ? 100 : 28)) v.gameObject.SetActive(false); }
+            Cue(2.2f, en, de); yield return Take(4, i => { if (i is 10 or 70) foreach (var one in cast) if (!one.sits) V.Do(new Op { what = Deed.Wave, who = one.hero }); Look(On(Quaternion.Euler(0, 0.12f * i, 0) * fire, 2.5f), Vector3.up * (Page != null ? 2 : 0.8f)); });
         }
 
         /// <summary>Two friends gather something.</summary>
         IEnumerator Dig(Item item, int first, string en, string de, float seconds = 1)
         {
             var g = G.world.gathers.Where(o => o.item == item).OrderBy(o => o.transform.position.magnitude).First().transform.position; var home = Toward(g, new Vector3(0, 0, -8)); float yaw = Yaw(home);
-            for (int i = 0; i < 2; i++) { var p = g + Dir(yaw + (i == 0 ? 75 : -75)) * 1.3f; Put(cast[first + i], p, Yaw(g - p), true); }
-            var lens = g + home * 4.2f; for (int i = 0; i < 40; i++) { Look(On(lens, 1.3f), g + Vector3.up * 0.8f); yield return Frame(); }
+            for (int i = 0; i < 2; i++) { var p = g + Dir(yaw + (i == 0 ? 75 : -75)) * 1.3f; Put(cast[first + i], p, Yaw(g - p), true); cast[first + i].tool = Villages.Names.ToolFor(item); }
+            var lens = g + home * (Page != null ? 5.2f : 4.2f); for (int i = 0; i < 40; i++) { Look(On(lens, 1.3f), g + Vector3.up * 0.8f); yield return Frame(); }
             if (en != null) Cue(1.2f, en, de);
-            yield return Take(seconds, i => { Look(On(lens - home * (0.03f * i), 1.3f), g + Vector3.up * 0.8f); if (i % 7 == 2) { Sfx.At(item == Item.Clay ? "soft" : "cut", g, 1); Fx.Work(item, g + Vector3.up * 0.7f, lens, 1.3f); if (item == Item.Reed) Fx.Splash(g); } });
+            yield return Take(seconds, i => { Look(On(lens - home * ((Page != null ? 0.008f : 0.03f) * i), 1.3f), g + Vector3.up * 0.8f); if (i % 7 == 2) { Sfx.At(item == Item.Clay ? "soft" : "cut", g, 1); Fx.Work(item, g + Vector3.up * 0.7f, lens, 1.3f); if (item == Item.Reed) Fx.Splash(g); } });
             Away();
         }
 
@@ -228,9 +228,10 @@ namespace Villages
             {
                 float room = 0; bool Free(float r) { for (int b = -15; b <= 35; b += 10) { var p = at + Dir(a + b) * r; if (!V.paths.Open(p) || Land.FromWater(p.x, p.z) < 0 || G.world.trees.Exists(t => t.Standing && Flat(t.transform.position - p).magnitude < 1.6f) || G.world.gathers.Exists(g => g.isActiveAndEnabled && Flat(g.transform.position - p).magnitude < 2.8f)) return false; } return true; }
                 while (room < 8 && Free(wide + 0.8f + room)) room++;
-                if (room > most) { most = room; open = a; }
+                if (room > most || Page != null && room == most && Off(a) < Off(open)) { most = room; open = a; }
             }
             return most;
+            float Off(float a) => Mathf.Abs(Mathf.DeltaAngle(a, 145));   // the sun shines from there
         }
 
         /// <summary>Founds a building near the market where the camera has room, or null.</summary>
@@ -241,10 +242,10 @@ namespace Villages
         }
 
         /// <summary>All four build a house, the camera goes around it.</summary>
-        IEnumerator Raise(Site s, float seconds, string en, string de)
+        IEnumerator Raise(Site s, float seconds, string en, string de, int hands = 4)
         {
             var at = s.plan.pos; float wide = s.plan.half.magnitude; Room(at, wide, out float open); Clear(at + Dir(open + 9) * wide, 12);
-            for (int i = 0; i < 4; i++) { var p = at + Dir(open + (s.plan.id == "timber" ? new[] { -50, 55, -20, 30 } : new[] { -62, 80, -30, 48 })[i]) * (wide + 0.5f); Put(cast[i], p, Yaw(at - p), true); }
+            Away(); for (int i = 0; i < hands; i++) { var p = at + Dir(open + (Page != null ? new[] { 10, -10, 21, 33 } : s.plan.id == "timber" ? new[] { -50, 55, -20, 30 } : new[] { -62, 80, -30, 48 })[i]) * (wide + 0.5f); Put(cast[i], p, Yaw(at - p), true); }
             void View(float k) => Look(On(at + Dir(open - 6 + 30 * k) * (wide + 6.5f - k), 1.9f + k), at + Vector3.up * Mathf.Lerp(1.3f, 2.2f, k));
             for (int i = 0; i < 25; i++) { View(0); yield return Frame(); }
             float loud = Options.I.effects; Options.I.effects = loud * 0.45f; Cue(1.1f, en, de); int n = Mathf.RoundToInt(seconds * Rate);

@@ -15,7 +15,7 @@ END = 4  # seconds of title
 # Words: from, to, German, English; *so* is gold. They stay clear of the buttons that the apps lay over the lower quarter.
 SHORTS = {
     "hand": dict(music="11", shots=[("town", 0, 2, 0.6), ("one", 0.25, 3, 1.3), ("reed", 0.2, 1, 1.2), ("clay", 0.2, 1, 1.2), ("beside", 0, 2, 1.2), ("house4", 0, 5, 1), ("dusk", 0, END, 0.6)], words=[
-        (0, 2, "Dieses Dorf hat über\n*3400 Teile*", "This village has over\n*3,400 parts*"),
+        (0, 2, "Dieses Dorf hat\n*3400 Teile*", "This village has\n*3,400 parts*"),
         (2, 5, "*Jedes* setzt du\nvon Hand", "You place *every one*\nby hand"),
         (5, 6, "Schilf schneiden", "Cut the reeds"), (6, 7, "Lehm stechen", "Dig the clay"), (7, 9, "Nach Hause tragen", "Carry it home"),
         (9, 14, "Und *bauen!*", "And *build!*")]),
@@ -132,10 +132,10 @@ def make(name, lang, raw, scenes, own, out, stills=()):
             count, first = round(long * RATE), scenes[scene] + round(start * RATE)
             wanted = range(count) if only is None else [k for k in range(count) if n + k in only]
             if only is None:
-                pipe = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", f"{first / RATE:.4f}", "-i", raw, "-frames:v", str(count), "-an", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+                pipe = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", f"{max(0, first - 0.5) / RATE:.4f}", "-i", raw, "-frames:v", str(count), "-an", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
                 read = lambda k: pipe.stdout.read(W * H * 3)
             else:
-                read = lambda k: subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{(first + k) / RATE:.4f}", "-i", raw, "-frames:v", "1", "-an", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], capture_output=True).stdout
+                read = lambda k: subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{max(0, first + k - 0.5) / RATE:.4f}", "-i", raw, "-frames:v", "1", "-an", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], capture_output=True).stdout
             for k in wanted:
                 data = read(k)
                 assert len(data) == W * H * 3, (scene, k, "is missing")
